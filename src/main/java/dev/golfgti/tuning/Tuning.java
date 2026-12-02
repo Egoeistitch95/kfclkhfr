@@ -19,12 +19,32 @@ public final class Tuning {
 		BODY, PERFORMANCE
 	}
 
-	/** The workshop takes in what it has parts for: the Golf and every vehicle of the fleet. */
+	/** The workshop takes in what it has parts for: the Golf, every vehicle of the fleet, and the car trailer. */
 	public static boolean fits(VehicleSpec spec) {
 		return spec == VehicleSpec.GOLF || switch (spec.id) {
 			case "coupe", "saloon", "estate" -> true;
-			default -> offroader(spec) || truck(spec) || dozer(spec);
+			default -> offroader(spec) || truck(spec) || dozer(spec) || rally(spec) || bus(spec) || bike(spec) || trailer(spec);
 		};
+	}
+
+	/** A rally hatchback: arch extensions, a roof scoop, an adjustable wing, gravel tyres and a long-travel kit. */
+	public static boolean rally(VehicleSpec spec) {
+		return spec.id.equals("rally_car");
+	}
+
+	/** The coach: bull bars and roof gear, visors and lamps, its livery on the flanks, air suspension. */
+	public static boolean bus(VehicleSpec spec) {
+		return spec.id.equals("bus");
+	}
+
+	/** A motorcycle: fairings, bars, seats, luggage, crash bars and shocks for the parts a car has bumpers, a bonnet and sills for. */
+	public static boolean bike(VehicleSpec spec) {
+		return spec.bike;
+	}
+
+	/** The car trailer, which has paint, wheels, mudguards, a deck, ramps and fittings but no engine. */
+	public static boolean trailer(VehicleSpec spec) {
+		return spec.id.equals("car_trailer");
 	}
 
 	/**
@@ -53,8 +73,17 @@ public final class Tuning {
 				default -> true;
 			};
 		}
-		if (truck(spec)) {
+		if (truck(spec) || bus(spec)) {
 			return slot != Slot.RIM_COLOR;
+		}
+		if (bike(spec)) {
+			return slot != Slot.TINT;
+		}
+		if (trailer(spec)) {
+			return switch (slot) {
+				case FINISH, LIVERY, FRONT_BUMPER, REAR_BUMPER, SKIRTS, SPOILER, BONNET, WHEELS, RIM_COLOR, NEON, TYRES -> true;
+				default -> false;
+			};
 		}
 		return true;
 	}
@@ -68,6 +97,10 @@ public final class Tuning {
 	public static int options(VehicleSpec spec, Slot slot) {
 		if (!applies(spec, slot)) {
 			return 1;
+		}
+		int[] own = own(spec, slot);
+		if (own != null) {
+			return own.length;
 		}
 		if (truck(spec)) {
 			return switch (slot) {
@@ -92,6 +125,30 @@ public final class Tuning {
 	private static String variant(VehicleSpec spec, Slot slot) {
 		if (slot == Slot.ENGINE) {
 			return spec == VehicleSpec.GOLF ? "" : spec.id;
+		}
+		if (rally(spec)) {
+			return switch (slot) {
+				case LIVERY, FRONT_BUMPER, REAR_BUMPER, SKIRTS, SPOILER, BONNET, WHEELS, SUSPENSION, TYRES -> "rally";
+				default -> "";
+			};
+		}
+		if (bus(spec)) {
+			return switch (slot) {
+				case FRONT_BUMPER, REAR_BUMPER, SKIRTS, SPOILER, BONNET, WHEELS, EXHAUST, LIVERY, SUSPENSION, TYRES -> "bus";
+				default -> "";
+			};
+		}
+		if (bike(spec)) {
+			return switch (slot) {
+				case FRONT_BUMPER, REAR_BUMPER, SKIRTS, SPOILER, BONNET, WHEELS, EXHAUST, LIVERY, BRAKES, SUSPENSION, TYRES, ARMOUR -> "bike";
+				default -> "";
+			};
+		}
+		if (trailer(spec)) {
+			return switch (slot) {
+				case FRONT_BUMPER, REAR_BUMPER, SKIRTS, SPOILER, BONNET, WHEELS, LIVERY, TYRES -> "trailer";
+				default -> "";
+			};
 		}
 		if (spec.id.equals("crew_pickup") && (slot == Slot.SPOILER || slot == Slot.BONNET)) {
 			// The Defender carries a rack on its cab roof, and breathes through a snorkel
@@ -127,6 +184,10 @@ public final class Tuning {
 			case "defender" -> slot == Slot.SPOILER;
 			case "truck" -> slot == Slot.SKIRTS || slot == Slot.SPOILER || slot == Slot.BONNET || slot == Slot.LIVERY;
 			case "dozer" -> slot == Slot.FRONT_BUMPER || slot == Slot.REAR_BUMPER || slot == Slot.SPOILER || slot == Slot.BONNET;
+			case "rally" -> slot == Slot.SKIRTS || slot == Slot.SPOILER;
+			case "bus" -> slot == Slot.SKIRTS || slot == Slot.SPOILER || slot == Slot.BONNET;
+			case "bike" -> slot != Slot.WHEELS && slot != Slot.EXHAUST && slot != Slot.BRAKES && slot != Slot.TYRES && slot != Slot.ARMOUR;
+			case "trailer" -> slot != Slot.WHEELS && slot != Slot.TYRES;
 			default -> false;
 		};
 		return renamed ? slot.nameKey() + "_" + variant : slot.nameKey();
@@ -185,7 +246,7 @@ public final class Tuning {
 
 		public int of(long mods) {
 			int value = (int) (mods >>> ordinal() * 3 & 7);
-			return value < this.prices.length ? value : 0;
+			return value < LIMIT[ordinal()] ? value : 0;
 		}
 
 		public long with(long mods, int option) {
@@ -203,6 +264,57 @@ public final class Tuning {
 	}
 
 	/** The paint shop's colour chart: what a respray costs, and the colours on it. */
+	private static java.util.Map<Slot, int[]> prices(Object... pairs) {
+		java.util.Map<Slot, int[]> out = new java.util.EnumMap<>(Slot.class);
+		for (int i = 0; i < pairs.length; i += 2) {
+			out.put((Slot) pairs[i], (int[]) pairs[i + 1]);
+		}
+		return out;
+	}
+
+	private static int[] p(int... prices) {
+		return prices;
+	}
+
+	/**
+	 * Slots whose options, and what they cost, are a vehicle's own: the length of the list is how many the slot has there.
+	 * Those not listed have the standard options.
+	 */
+	private static final java.util.Map<String, java.util.Map<Slot, int[]>> OWN = java.util.Map.of(
+			"rally_car", prices(Slot.LIVERY, p(0, 3, 3, 3, 4, 3, 6), Slot.FRONT_BUMPER, p(0, 4, 6, 8, 7), Slot.REAR_BUMPER, p(0, 5, 7, 6),
+					Slot.SKIRTS, p(0, 4, 9, 3, 12), Slot.SPOILER, p(0, 6, 12, 5, 7, 12), Slot.BONNET, p(0, 4, 6, 9),
+					Slot.WHEELS, p(0, 6, 8, 8, 10, 7, 9, 5)),
+			"bus", prices(Slot.LIVERY, p(0, 5, 4, 6, 4, 5), Slot.FRONT_BUMPER, p(0, 6, 10, 8, 5), Slot.REAR_BUMPER, p(0, 4, 6, 5),
+					Slot.SKIRTS, p(0, 5, 6, 4), Slot.SPOILER, p(0, 10, 5, 8, 16), Slot.BONNET, p(0, 6, 5, 10, 12, 6),
+					Slot.WHEELS, p(0, 6, 10, 12), Slot.EXHAUST, p(0, 5, 8, 12), Slot.SUSPENSION, p(0, 12, 18, 14), Slot.TYRES, p(0, 10, 8)),
+			"motorbike", prices(Slot.LIVERY, p(0, 3, 3, 4, 4), Slot.FRONT_BUMPER, p(0, 8, 14, 10, 6), Slot.REAR_BUMPER, p(0, 4, 5, 6),
+					Slot.SKIRTS, p(0, 6, 8, 7), Slot.SPOILER, p(0, 6, 8, 10, 8, 16), Slot.BONNET, p(0, 5, 6, 5),
+					Slot.WHEELS, p(0, 6, 8, 9, 8, 10), Slot.EXHAUST, p(0, 5, 8, 10, 14), Slot.SUSPENSION, p(0, 6, 10, 16)),
+			"car_trailer", prices(Slot.LIVERY, p(0, 3, 3, 4), Slot.FRONT_BUMPER, p(0, 5, 8, 6, 10), Slot.REAR_BUMPER, p(0, 4, 6, 6),
+					Slot.SKIRTS, p(0, 6, 8), Slot.SPOILER, p(0, 6, 5, 10), Slot.BONNET, p(0, 5, 6, 8), Slot.TYRES, p(0, 6, 8)));
+
+	/** The most options any vehicle has in a slot, which is what a stored option may be and still be read as it is. */
+	private static final int[] LIMIT = limits();
+
+	private static int[] limits() {
+		int[] out = new int[Slot.ALL.length];
+		for (Slot slot : Slot.ALL) {
+			int most = slot.options();
+			for (java.util.Map<Slot, int[]> own : OWN.values()) {
+				if (own.containsKey(slot)) {
+					most = Math.max(most, own.get(slot).length);
+				}
+			}
+			out[slot.ordinal()] = most;
+		}
+		return out;
+	}
+
+	private static int[] own(VehicleSpec spec, Slot slot) {
+		java.util.Map<Slot, int[]> own = OWN.get(spec.id);
+		return own == null ? null : own.get(slot);
+	}
+
 	public static final int PAINT_PRICE = 2;
 	public static final int[] PAINTS = {
 			0xC4161C, 0xE8E8E4, 0x16181B, 0x8A8F96, 0x3D4248, 0x1C3F94, 0x2E7BC4, 0x0E5B3A,
@@ -226,7 +338,7 @@ public final class Tuning {
 	private static final double[] BOOST = {0.0, 0.28, 0.45};
 	private static final double[] BOOST_FROM = {0, 2200, 3000};
 	private static final double[] BOOST_LAG = {0, 0.16, 0.09};
-	private static final double[] EXHAUST = {1.0, 1.02, 1.04, 1.07};
+	private static final double[] EXHAUST = {1.0, 1.02, 1.04, 1.07, 1.07};
 	private static final double[] FINAL_DRIVE = {1.0, 1.0, 1.04, 1.08};
 	private static final double[] SHIFT_TIME = {1.0, 0.6, 0.45, 0.25};
 	private static final double[] BRAKES = {1.0, 1.10, 1.20, 1.32};
@@ -240,7 +352,7 @@ public final class Tuning {
 	private static final double[] WING_GRIP = {0, 0.02, 0.03, 0.07};
 	private static final double[] WING_DRAG = {0, 0.0, 0.01, 0.04};
 	private static final float[] TINT = {0f, 0.25f, 0.42f, 0.6f};
-	private static final float[] EXHAUST_LOUDNESS = {1f, 1.12f, 1.22f, 1.45f};
+	private static final float[] EXHAUST_LOUDNESS = {1f, 1.12f, 1.22f, 1.45f, 1.5f};
 	// The off-road truck's suspension slot holds lift kits, and its tyres are standard, all-terrain, mud-terrain and street
 	private static final float[] LIFT = {0f, 0.04f, 0.08f, 0.12f, 0.16f};
 	private static final double[] LIFT_OFFROAD = {0, 0.05, 0.10, 0.15, 0.20};
@@ -248,6 +360,44 @@ public final class Tuning {
 	private static final float[] LIFT_ROLL = {1f, 1.05f, 1.15f, 1.25f, 1.1f};
 	private static final double[] MUD_GRIP = {1.0, 1.0, 0.95, 1.10};
 	private static final double[] MUD_OFFROAD = {0, 0.20, 0.40, -0.10};
+
+	/** What suspension options do to a vehicle with a set of its own: drop (negative when raised), cornering, roll and soft-ground reach. */
+	private record Kit(float[] drop, double[] cornering, float[] roll, double[] offroad) {
+	}
+
+	private static final java.util.Map<String, Kit> KITS = java.util.Map.of(
+			"rally_car", new Kit(new float[] {0f, 0.03f, 0.06f, -0.04f, -0.07f}, new double[] {1.0, 1.03, 1.08, 1.03, 1.06},
+					new float[] {1f, 0.85f, 0.65f, 1.1f, 0.9f}, new double[] {0, 0, 0, 0.12, 0.2}),
+			"bus", new Kit(new float[] {0f, 0.06f, 0.03f, -0.08f}, new double[] {1.0, 1.04, 1.07, 0.97},
+					new float[] {1f, 0.7f, 0.6f, 1.15f}, new double[] {0, 0, 0, 0.05}),
+			"motorbike", new Kit(new float[] {0f, 0.015f, 0.03f, 0.05f}, new double[] {1.0, 1.02, 1.06, 1.10},
+					new float[] {1f, 0.9f, 0.75f, 0.55f}, new double[] {0, 0, 0, 0}));
+	/** A coach's tyres are standard, touring and all-terrain. */
+	private static final double[] BUS_GRIP = {1.0, 1.06, 0.99};
+	private static final double[] BUS_OFFROAD = {0, 0, 0.3};
+	/** The rally hatchback's roof and hatch: bare, roof spoiler, adjustable wing, ducktail, roof scoop, scoop and spoiler. */
+	private static final double[] RALLY_WING = {0, 0.02, 0.07, 0.03, 0, 0.02};
+	private static final double[] RALLY_DRAG = {0, 0, 0.04, 0.01, 0.015, 0.02};
+	/** A coach's roof: bare, air-con pods, hatches, luggage rack, rack and pod. */
+	private static final double[] BUS_DRAG = {0, 0.03, 0.02, 0.05, 0.07};
+	/** A motorcycle's seat and luggage: standard, hump, king and queen, panniers, top box, both. */
+	private static final double[] BIKE_LUGGAGE = {0, -0.01, 0.01, 0.05, 0.03, 0.09};
+	/** ...and its fairing: none, bikini, half, number board, flyscreen. */
+	private static final double[] BIKE_FAIRING = {0, -0.03, -0.08, -0.02, -0.04};
+
+	private static int at(int option, int length) {
+		return Math.min(option, length - 1);
+	}
+
+	/** The stored fittings with every option held to what this vehicle offers; what is not offered reads as standard. */
+	public static long sanitize(VehicleSpec spec, long mods) {
+		for (Slot slot : Slot.ALL) {
+			if (slot.of(mods) >= options(spec, slot)) {
+				mods = slot.with(mods, 0);
+			}
+		}
+		return mods;
+	}
 
 	public static double enginePower(long mods) {
 		return ENGINE[Slot.ENGINE.of(mods)] * EXHAUST[Slot.EXHAUST.of(mods)];
@@ -291,28 +441,46 @@ public final class Tuning {
 	/** How far the body sits below its standard ride height, in metres. */
 	/** Negative for a truck on a lift kit. */
 	public static float rideDrop(VehicleSpec spec, long mods) {
+		Kit kit = KITS.get(spec.id);
+		if (kit != null) {
+			return kit.drop[at(Slot.SUSPENSION.of(mods), kit.drop.length)];
+		}
 		return lifted(spec) ? -LIFT[Slot.SUSPENSION.of(mods)] : RIDE_DROP[Slot.SUSPENSION.of(mods)];
 	}
 
 	public static double cornering(VehicleSpec spec, long mods) {
+		Kit kit = KITS.get(spec.id);
+		if (kit != null) {
+			return kit.cornering[at(Slot.SUSPENSION.of(mods), kit.cornering.length)];
+		}
 		return lifted(spec) ? LIFT_CORNERING[Slot.SUSPENSION.of(mods)] : CORNERING[Slot.SUSPENSION.of(mods)];
 	}
 
 	public static float bodyRoll(VehicleSpec spec, long mods) {
+		Kit kit = KITS.get(spec.id);
+		if (kit != null) {
+			return kit.roll[at(Slot.SUSPENSION.of(mods), kit.roll.length)];
+		}
 		return lifted(spec) ? LIFT_ROLL[Slot.SUSPENSION.of(mods)] : BODY_ROLL[Slot.SUSPENSION.of(mods)];
 	}
 
 	private static double tyreGrip(VehicleSpec spec, long mods) {
+		if (bus(spec)) {
+			return BUS_GRIP[at(Slot.TYRES.of(mods), BUS_GRIP.length)];
+		}
 		return lifted(spec) ? MUD_GRIP[Slot.TYRES.of(mods)] : TYRE_GRIP[Slot.TYRES.of(mods)];
 	}
 
 	/** What a wing presses out of the air; a truck carries gear in its bed instead. */
 	private static double wing(VehicleSpec spec, long mods) {
-		if (lifted(spec) || dozer(spec)) {
+		if (lifted(spec) || dozer(spec) || bus(spec) || bike(spec) || trailer(spec)) {
 			return 0;
 		}
+		if (rally(spec)) {
+			return RALLY_WING[at(Slot.SPOILER.of(mods), RALLY_WING.length)];
+		}
 		// An estate's rack and roof box press nothing down; only its roof spoiler does
-		return spec.id.equals("estate") ? (Slot.SPOILER.of(mods) == 1 ? WING_GRIP[1] : 0) : WING_GRIP[Slot.SPOILER.of(mods)];
+		return spec.id.equals("estate") ? (Slot.SPOILER.of(mods) == 1 ? WING_GRIP[1] : 0) : WING_GRIP[at(Slot.SPOILER.of(mods), WING_GRIP.length)];
 	}
 
 	/** Vehicles whose suspension slot holds lift kits and whose tyres are chosen for mud: off-road trucks and lorries. */
@@ -330,7 +498,12 @@ public final class Tuning {
 		if (dozer(spec)) {
 			return 0;
 		}
-		return lifted(spec) ? MUD_OFFROAD[Slot.TYRES.of(mods)] + LIFT_OFFROAD[Slot.SUSPENSION.of(mods)] : TYRE_OFFROAD[Slot.TYRES.of(mods)];
+		if (lifted(spec)) {
+			return MUD_OFFROAD[Slot.TYRES.of(mods)] + LIFT_OFFROAD[Slot.SUSPENSION.of(mods)];
+		}
+		Kit kit = KITS.get(spec.id);
+		double tyres = bus(spec) ? BUS_OFFROAD[at(Slot.TYRES.of(mods), BUS_OFFROAD.length)] : TYRE_OFFROAD[Slot.TYRES.of(mods)];
+		return kit == null ? tyres : tyres + kit.offroad[at(Slot.SUSPENSION.of(mods), kit.offroad.length)];
 	}
 
 	public static double drag(VehicleSpec spec, long mods) {
@@ -339,9 +512,19 @@ public final class Tuning {
 		}
 		if (spec.id.equals("estate")) {
 			// A rack or a box on the roof stands in the wind
-			return 1 + new double[] {0, 0, 0.03, 0.05}[Slot.SPOILER.of(mods)];
+			return 1 + new double[] {0, 0, 0.03, 0.05}[at(Slot.SPOILER.of(mods), 4)];
 		}
-		return dozer(spec) ? 1 : 1 + WING_DRAG[Slot.SPOILER.of(mods)];
+		if (rally(spec)) {
+			return 1 + RALLY_DRAG[at(Slot.SPOILER.of(mods), RALLY_DRAG.length)];
+		}
+		if (bus(spec)) {
+			return 1 + BUS_DRAG[at(Slot.SPOILER.of(mods), BUS_DRAG.length)];
+		}
+		if (bike(spec)) {
+			// A fairing parts the air and panniers catch it
+			return 1 + BIKE_LUGGAGE[at(Slot.SPOILER.of(mods), BIKE_LUGGAGE.length)] + BIKE_FAIRING[at(Slot.FRONT_BUMPER.of(mods), BIKE_FAIRING.length)];
+		}
+		return dozer(spec) || trailer(spec) ? 1 : 1 + WING_DRAG[at(Slot.SPOILER.of(mods), WING_DRAG.length)];
 	}
 
 	/** How much harder than standard the vehicle is to crush. */
@@ -356,15 +539,20 @@ public final class Tuning {
 
 	/** In emeralds. Plating a crawler costs far more than the wing that has its place on a car's list. */
 	public static int price(VehicleSpec spec, Slot slot, int option) {
+		int[] own = own(spec, slot);
+		if (own != null) {
+			return option >= 0 && option < own.length ? own[option] : 0;
+		}
 		return dozer(spec) && slot == Slot.SPOILER && option == 2 ? 40 : slot.price(option);
 	}
 
-	/** Which of the workshop's four sets of parts a vehicle is dressed from. */
+	/** Which of the workshop's sets of parts a vehicle is dressed from. */
 	public enum Style {
-		ROAD, OFFROAD, TRUCK, DOZER;
+		ROAD, OFFROAD, TRUCK, DOZER, RALLY, BUS, BIKE, TRAILER;
 
 		public static Style of(VehicleSpec spec) {
-			return dozer(spec) ? DOZER : truck(spec) ? TRUCK : offroader(spec) ? OFFROAD : ROAD;
+			return dozer(spec) ? DOZER : truck(spec) ? TRUCK : offroader(spec) ? OFFROAD : rally(spec) ? RALLY : bus(spec) ? BUS
+					: bike(spec) ? BIKE : trailer(spec) ? TRAILER : ROAD;
 		}
 	}
 
