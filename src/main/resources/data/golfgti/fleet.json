@@ -1097,12 +1097,18 @@
     0.6,
     -6.624
    ],
-   "nose": 6.69,
-   "tail": -6.834,
-   "half_width": 1.505,
+   "nose": 6.773,
+   "tail": -6.9,
+   "half_width": 1.532,
    "roll_pivot": 1.81,
    "headroom": 3.42,
-   "door_x": 2.255,
+   "door_x": 2.282,
+   "cuts": [
+    5.0,
+    -4.2,
+    1.9,
+    3.05
+   ],
    "passenger_doors": true
   },
   {
@@ -1191,15 +1197,21 @@
    ],
    "exhaust": [
     -0.48,
-    0.264,
+    0.24,
     -2.364
    ],
    "nose": 2.592,
    "tail": -2.606,
-   "half_width": 1.069,
+   "half_width": 1.084,
    "roll_pivot": 0.836,
    "headroom": 1.548,
-   "door_x": 1.819,
+   "door_x": 1.834,
+   "cuts": [
+    0.7,
+    -0.78,
+    1.08,
+    1.46
+   ],
    "loose_grip": 0.8,
    "anti_lag": true
   },

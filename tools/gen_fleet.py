@@ -39,6 +39,7 @@ K = 2              # texture pixels per unit of the drawing code below
 # ---------------------------------------------------------------- atlas ----
 tex = Image.new("RGBA", (ATLAS, ATLAS_H), (0, 0, 0, 0))
 pnt = Image.new("RGBA", (ATLAS, ATLAS_H), (0, 0, 0, 0))
+ATLASES = {}      # further atlases by name, each a function giving its image (gen_newvehicles.py has one): a model names its own in "atlas"
 _shelf = [2, 2, 0]
 
 
@@ -7049,7 +7050,7 @@ def finish_anchors(v):
 
 
 def export(v):
-    out = {"scale": S, "texture": "fleet", "parts": {}, "anchors": {}}
+    out = {"scale": S, "texture": v.get("atlas", "fleet"), "parts": {}, "anchors": {}}
     for name, quads in parts.items():
         flat = []
         for p, uv, n in quads:
@@ -7211,7 +7212,7 @@ def _instances(mesh, steer=0.0, tool=None, pods=0.0):
 
 def render(mesh, eye, target, tint, W=720, H=440, fov=32, bg=(150, 176, 204), tool=None, pods=0.0, alpha_bg=False):
     """A small z-buffered software render, good enough to judge shapes and to cut item icons from."""
-    T = np.asarray(tex, float) / 255.0
+    T = np.asarray(ATLASES[mesh["texture"]]() if mesh["texture"] in ATLASES else tex, float) / 255.0
     Pm = np.asarray(pnt, float) / 255.0
     r, u, f = _look(eye, target)
     color = np.zeros((H, W, 4))
@@ -7400,6 +7401,9 @@ def main():
     print("atlas %dx%d: shelf to row %d, 944, 190 E and Ram art packed in rows %d-%d (%.0f%% of that block free)" % (ATLAS, ATLAS_H, _shelf[1] + _shelf[2], PACK_Y0, ATLAS_H, free))
     tex.save(os.path.join(ASSETS, "textures/entity/fleet.png"))
     pnt.save(os.path.join(ASSETS, "textures/entity/fleet_paint.png"))
+    for name, image in ATLASES.items():
+        image().save(os.path.join(ASSETS, "textures/entity/%s.png" % name))
+        pnt.save(os.path.join(ASSETS, "textures/entity/%s_paint.png" % name))
     write_lang()
     with open(os.path.join(DATA, "fleet.json"), "w") as f:
         json.dump({"vehicles": specs}, f, indent=1)
