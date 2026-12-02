@@ -1290,6 +1290,9 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 
 	@Override
 	protected void addPassenger(Entity passenger) {
+		// Where they stood, relative to the car: they glide from there into the seat
+		Vec3d from = passenger.getPos().subtract(getPos());
+		this.boarding.put(passenger, new double[] {from.x, from.y, from.z, this.age});
 		super.addPassenger(passenger);
 		// Sit down facing forwards, whichever way the player walked up to the door
 		passenger.setYaw(getYaw());
@@ -1344,9 +1347,28 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 		return at.rotateY((float) -Math.toRadians(getYaw()));
 	}
 
+	/** How long getting in takes, in ticks. */
+	static final int BOARD_TICKS = 8;
+	private final java.util.Map<Entity, double[]> boarding = new java.util.WeakHashMap<>();
+
 	@Override
 	protected void updatePassengerPosition(Entity passenger, PositionUpdater positionUpdater) {
 		super.updatePassengerPosition(passenger, positionUpdater);
+		double[] from = this.boarding.get(passenger);
+		if (from != null) {
+			float t = (this.age - (float) from[3]) / BOARD_TICKS;
+			if (t >= 1f || t < 0f) {
+				this.boarding.remove(passenger);
+			} else {
+				// Ease in and out; a start further off than a door's reach would look like flying
+				double left = 1.0 - t * t * (3.0 - 2.0 * t);
+				Vec3d seat = passenger.getPos();
+				Vec3d offset = getPos().add(from[0], from[1], from[2]).subtract(seat);
+				if (offset.lengthSquared() <= 16.0) {
+					positionUpdater.accept(passenger, seat.x + offset.x * left, seat.y + offset.y * left, seat.z + offset.z * left);
+				}
+			}
+		}
 		if (passenger.getType().isIn(net.minecraft.registry.tag.EntityTypeTags.CAN_TURN_IN_BOATS)) {
 			return;
 		}
