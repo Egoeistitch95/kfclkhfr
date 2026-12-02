@@ -1191,15 +1191,21 @@
    ],
    "exhaust": [
     -0.48,
-    0.264,
+    0.24,
     -2.364
    ],
    "nose": 2.592,
    "tail": -2.606,
-   "half_width": 1.069,
+   "half_width": 1.084,
    "roll_pivot": 0.836,
    "headroom": 1.548,
-   "door_x": 1.819,
+   "door_x": 1.834,
+   "cuts": [
+    0.7,
+    -0.78,
+    1.08,
+    1.46
+   ],
    "loose_grip": 0.8,
    "anti_lag": true
   },
