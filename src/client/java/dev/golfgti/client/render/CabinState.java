@@ -37,8 +37,8 @@ final class CabinState {
 		float windowR;
 		float tool;
 		float door;
-		/** How many were aboard at the last frame, and when the door of each flap last let somebody in. */
-		int riders = -1;
+		/** Who was aboard at the last frame, and when the door of each flap last let somebody in or out. */
+		java.util.List<net.minecraft.entity.Entity> riders;
 		final float[] entered = {Float.NaN, Float.NaN, Float.NaN, Float.NaN, Float.NaN, Float.NaN};
 		/** Dozer blade tilt, -1 to 1. */
 		float bladeTilt;
@@ -48,25 +48,39 @@ final class CabinState {
 	static final float ENTRY_TICKS = 18f;
 	private static final String[] DOOR_HINGES = {null, "door_l_hinge", "door_r_hinge", null, "door_rl_hinge", "door_rr_hinge"};
 
-	/** Swings open, and shut again, the door beside the seat somebody has just taken. */
+	/** Swings open, and shut again, the door beside a seat somebody has just taken or left. */
 	static void boardingDoors(CabinState cabin, GolfEntity car, float tickDelta, float[] flap) {
 		float now = car.age + tickDelta;
-		int count = car.getPassengerList().size();
-		for (int seat = Math.max(cabin.riders, 0); cabin.riders >= 0 && seat < count && !car.spec.passengerDoors; seat++) {
-			int door = car.seat(seat)[0] > 0 ? 1 : 2;
-			if (seat >= 2 && CarMesh.hasAnchor(DOOR_HINGES[door + 3])) {
-				door += 3;
+		java.util.List<net.minecraft.entity.Entity> aboard = car.getPassengerList();
+		if (cabin.riders != null && !car.spec.passengerDoors) {
+			for (int seat = 0; seat < aboard.size(); seat++) {
+				if (!cabin.riders.contains(aboard.get(seat))) {
+					swing(cabin, car, seat, now);
+				}
 			}
-			if (CarMesh.hasAnchor(DOOR_HINGES[door])) {
-				cabin.entered[door] = now;
+			// Those left behind move up a seat, so the one who got out is looked up where they sat
+			for (int seat = 0; seat < cabin.riders.size(); seat++) {
+				if (!aboard.contains(cabin.riders.get(seat))) {
+					swing(cabin, car, seat, now);
+				}
 			}
 		}
-		cabin.riders = count;
+		cabin.riders = java.util.List.copyOf(aboard);
 		for (int door = 1; door < 6; door++) {
 			float t = (now - cabin.entered[door]) / ENTRY_TICKS;
 			if (t >= 0f && t < 1f) {
 				flap[door] = Math.max(flap[door], 58f * smoothDoor(MathHelper.sin(MathHelper.PI * t)));
 			}
+		}
+	}
+
+	private static void swing(CabinState cabin, GolfEntity car, int seat, float now) {
+		int door = car.seat(seat)[0] > 0 ? 1 : 2;
+		if (seat >= 2 && CarMesh.hasAnchor(DOOR_HINGES[door + 3])) {
+			door += 3;
+		}
+		if (CarMesh.hasAnchor(DOOR_HINGES[door])) {
+			cabin.entered[door] = now;
 		}
 	}
 
