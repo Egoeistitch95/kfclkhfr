@@ -536,6 +536,11 @@ def build_atlas():
     atlas.add("tread_mud", t_tread_mud)
     atlas.add("red", t_red)
     atlas.add("armour", t_armour)
+    # Later tiles are drawn from a state put back afterwards, so what is made after the atlas does not change
+    state = RNG.get_state()
+    for name, painter in NEW_TILES:
+        atlas.add(name, painter)
+    RNG.set_state(state)
     return atlas
 
 
@@ -1402,7 +1407,8 @@ def coupe_skirts(mesh, stock, wheels, radius):
     wide_arches(mesh, stock, (wheels[0], wheels[2]), radius, "skirts_2", wide, shell, ["paint", "paint", "satin"])
 
 
-def coupe_spoilers(mesh, stock):
+def hatch_heights(stock):
+    """The rear deck's height field: (top names, tail z, deck height, h(x, z))."""
     top = ["body_paint", "hatch_paint", "hatch", "hatch_glass", "glass"]
     tail = stock.bounds(["body_paint"])[0][2]
     deck = stock.height(top, 0.0, tail + 0.2, stock.bounds(["hatch_paint"])[1][1])
@@ -1410,7 +1416,12 @@ def coupe_spoilers(mesh, stock):
     def h(x, z):
         return stock.height(top, x, z, deck)
 
-    # 1: a lip carrying the roof line out over the top of the rear glass, be it a hatch's or a saloon's
+    return top, tail, deck, h
+
+
+def glass_lip(mesh, stock, part):
+    """A lip carrying the roof line out over the top of the rear glass, be it a hatch's or a saloon's."""
+    top, tail, deck, h = hatch_heights(stock)
     pts = [p for quad, _ in stock.quads(["hatch_glass"]) for p in quad]
     if not pts:
         pts = [p for quad, _ in stock.quads(["glass"]) for p in quad if p[2] < -0.3 and abs(p[0]) < 0.5]
@@ -1418,23 +1429,38 @@ def coupe_spoilers(mesh, stock):
     zt = crest[2]
     hw = stock.side(["body_paint", "hatch_glass", "hatch", "glass"], zt, crest[1] - 0.08, crest[1] + 0.05, 0.7) * 0.88
     ya = h(0.0, zt + 0.05)
-    mesh.begin("spoiler_1", (0.0, ya - 0.08, zt - 0.05), (ya - 0.06, ya + 0.03))
+    mesh.begin(part, (0.0, ya - 0.08, zt - 0.05), (ya - 0.06, ya + 0.03))
     sections = []
     for x, tuck in ((-hw, 0.03), (-hw * 0.93, 0.0), (0.0, -0.01), (hw * 0.93, 0.0), (hw, 0.03)):
         y = h(x * 0.9, zt + 0.05)
         sections.append([(x, y + 0.004, zt + 0.05), (x, y + 0.012 - tuck * 0.3, zt - 0.10 + tuck), (x, y + 0.004 - tuck * 0.3, zt - 0.21 + tuck * 2),
                          (x, y - 0.02 - tuck * 0.3, zt - 0.215 + tuck * 2), (x, h(x * 0.9, zt - 0.10) + 0.002, zt - 0.10)])
     mesh.loft(sections, ["paint", "paint", "satin", "satin"], caps="paint")
+    return zt
 
-    # 2: a ducktail swept up off the tail
+
+def ducktail(mesh, stock, part):
+    """A ducktail swept up off the tail; returns the half width and the height at its root."""
+    top, tail, deck, h = hatch_heights(stock)
     hw = stock.side(["hatch_paint", "body_paint"], tail + 0.2, deck - 0.1, deck + 0.04, 0.9) * 0.93
     h0 = h(0.0, tail + 0.15)
-    mesh.begin("spoiler_2", (0.0, h0 - 0.06, tail + 0.2), (h0 - 0.05, h0 + 0.13))
+    mesh.begin(part, (0.0, h0 - 0.06, tail + 0.2), (h0 - 0.05, h0 + 0.13))
     sections = []
     for x, tuck in ((-hw, 0.05), (-hw * 0.93, 0.0), (0.0, -0.015), (hw * 0.93, 0.0), (hw, 0.05)):
         sections.append([(x, h(x * 0.9, tail + 0.36) + 0.004, tail + 0.36), (x, h0 + 0.085 - tuck * 0.4, tail + 0.10 + tuck),
                          (x, h0 + 0.115 - tuck * 0.6, tail - 0.02 + tuck * 1.6), (x, h0 + 0.085 - tuck * 0.6, tail - 0.025 + tuck * 1.6), (x, h0 - 0.03, tail + 0.03)])
     mesh.loft(sections, ["paint", "paint", "satin", "paint"], caps="paint")
+    return hw, h0
+
+
+def coupe_spoilers(mesh, stock):
+    top, tail, deck, h = hatch_heights(stock)
+
+    # 1: a lip carrying the roof line out over the top of the rear glass, be it a hatch's or a saloon's
+    glass_lip(mesh, stock, "spoiler_1")
+
+    # 2: a ducktail swept up off the tail
+    hw, h0 = ducktail(mesh, stock, "spoiler_2")
 
     # 3: a carbon wing on alloy uprights
     yw = h0 + 0.34
@@ -1754,10 +1780,13 @@ def fitted_offroad(atlas, vehicle):
 
 def size_wheels(mesh, stock, radius):
     """The alloys, tyres and brakes are the Golf's, made to the size of this vehicle's wheels."""
-    across = stock.bounds(["tyre"])[1][0] / TYRE_HALF
-    round_ = radius / TYRE_R
+    scale_wheels(mesh, stock.bounds(["tyre"])[1][0] / TYRE_HALF, radius / TYRE_R)
+
+
+def scale_wheels(mesh, across, round_):
+    """Stretches the wheel parts across the tread and round the rim."""
     for name, data in mesh.parts.items():
-        if name == "tyre" or name.startswith("rim_") or name.startswith("brake_"):
+        if name == "tyre" or name.startswith(("rim_", "brake_", "tyre_")):
             for q in range(len(data) // 23):
                 for v in range(4):
                     i = q * 23 + v * 5
@@ -2315,6 +2344,316 @@ def dozer(atlas, vehicle):
 
 # ------------------------------------------------------------------ main
 
+# ==== BEGIN new vehicles
+# ------------------------------------------------------------------ tiles for the newer ranges
+
+def t_solid(rgb):
+    def paint(size):
+        return to_image(flat(size, rgb, 2.0))
+    return paint
+
+
+def t_check(size):
+    y, x = np.mgrid[0:size, 0:size]
+    cell = size // 8
+    on = ((x // cell) + (y // cell)) % 2 == 0
+    v = np.where(on, 238.0, 22.0)
+    out = np.zeros((size, size, 4))
+    out[..., :3] = v[..., None]
+    out[..., 3] = 255
+    return to_image(out)
+
+
+def t_tread_plate(size):
+    """Aluminium chequer plate: raised lozenges, each row turned across the last."""
+    y, x = np.mgrid[0:size, 0:size].astype(float)
+    period = 16.0
+    u = (x % period) / period - 0.5
+    v = (y % period) / period - 0.5
+    odd = ((x // period) + (y // period)) % 2 == 1
+    a = np.where(odd, v, u)
+    b = np.where(odd, u, v)
+    bump = (np.abs(a) * 0.9 + np.abs(b) * 3.2) < 0.55
+    base = flat(size, (150, 154, 160), 3.0)
+    base[..., :3] += np.where(bump, 38.0, -12.0)[..., None]
+    return to_image(base)
+
+
+def t_planks(size):
+    base = flat(size, (146, 106, 66), 5.0)
+    y = np.arange(size)[:, None]
+    seam = (y % (size // 4)) < 2
+    base[..., :3] *= np.where(seam, 0.45, 1.0)[..., None]
+    grain = RNG.normal(0, 7, (size, 1))
+    base[..., :3] += grain[..., None] * np.ones((1, size, 3))
+    return to_image(base)
+
+
+def t_grip(size):
+    """Black rubber matting with fine ribs."""
+    base = flat(size, (26, 26, 28), 3.0)
+    y = np.arange(size)[:, None]
+    rib = (y % 6) < 2
+    base[..., :3] += np.where(rib, 14.0, 0.0)[..., None]
+    return to_image(base)
+
+
+def t_hazard(size):
+    y, x = np.mgrid[0:size, 0:size]
+    on = ((x + y) // (size // 8)) % 2 == 0
+    out = np.zeros((size, size, 4))
+    out[..., 0] = np.where(on, 240, 24)
+    out[..., 1] = np.where(on, 192, 24)
+    out[..., 2] = np.where(on, 18, 26)
+    out[..., 3] = 255
+    return to_image(out)
+
+
+NEW_TILES = (("white", t_solid((236, 236, 232))), ("navy", t_solid((20, 42, 112))), ("sky", t_solid((92, 164, 216))),
+             ("yellow", t_solid((240, 196, 20))), ("orange", t_solid((232, 112, 26))), ("check", t_check), ("tread_plate", t_tread_plate),
+             ("planks", t_planks), ("grip", t_grip), ("hazard", t_hazard), ("green", t_solid((22, 110, 62))))
+
+
+# ------------------------------------------------------------------ measuring a body
+
+def skin_x(stock, names, y, z):
+    """How far out the left flank stands at this height and distance along (outermost face facing left), or None."""
+    cache = stock.__dict__.setdefault("_flank", {})
+    key = tuple(names)
+    if key not in cache:
+        tris = []
+        for quad, normal in stock.quads(names):
+            if normal[0] < 0.25:
+                continue
+            for a, b, c in ((0, 1, 2), (0, 2, 3)):
+                tris.append(np.array([quad[a], quad[b], quad[c]]))
+        cache[key] = np.array(tris).reshape(-1, 3, 3) if tris else np.zeros((0, 3, 3))
+    t = cache[key]
+    if not len(t):
+        return None
+    # Barycentric in the (z, y) plane
+    z0, y0 = t[:, 0, 2], t[:, 0, 1]
+    z1, y1 = t[:, 1, 2], t[:, 1, 1]
+    z2, y2 = t[:, 2, 2], t[:, 2, 1]
+    det = (y1 - y2) * (z0 - z2) + (z2 - z1) * (y0 - y2)
+    ok = np.abs(det) > 1e-9
+    det = np.where(ok, det, 1.0)
+    a = ((y1 - y2) * (z - z2) + (z2 - z1) * (y - y2)) / det
+    b = ((y2 - y0) * (z - z2) + (z0 - z2) * (y - y2)) / det
+    c = 1 - a - b
+    inside = ok & (a >= -1e-6) & (b >= -1e-6) & (c >= -1e-6)
+    if not inside.any():
+        return None
+    x = a * t[:, 0, 0] + b * t[:, 1, 0] + c * t[:, 2, 0]
+    return float(x[inside].max())
+
+
+# ------------------------------------------------------------------ the rally hatchback
+
+def mud_flaps(mesh, part, stock, wheels, radius, shell, wide):
+    """Rubber flaps hanging behind each wheel, flush with the flank over the arch."""
+    for side in (1, -1):
+        for wheel in wheels:
+            z = wheel[2] - radius - 0.075
+            top = wheel[1] - 0.04
+            skin = (skin_x(stock, shell, top - 0.1, z) or wide) - 0.012
+            mesh.begin(part, (side * (skin - 0.3), top - 0.1, z))
+            x0, x1 = sorted((side * skin, side * (skin + 0.014)))
+            mesh.box((x0, top - 0.27, z - 0.15), (x1, top, z + 0.15), "grip", density=300)
+
+
+def roof_scoop(mesh, stock, part, z_front=0.05, length=0.55, half=0.2, rise=0.115):
+    """An air scoop on the roof, its mouth forward."""
+    top = ["body_paint", "hatch_paint", "glass"]
+    y0 = stock.height(top, 0.0, z_front - length * 0.5)
+    mesh.begin(part, (0.0, y0 - 0.2, z_front - length * 0.5), (y0 - 0.02, y0 + rise))
+    steps = 5
+    sections = []
+    for k in range(steps + 1):
+        t = k / steps
+        z = z_front - length * t
+        up = rise * (1 - t) ** 1.4
+        w = half * (1 - 0.35 * t)
+        sections.append([(-w, y0 - 0.004, z), (-w * 0.82, y0 + up * 0.8, z), (w * 0.82, y0 + up * 0.8, z), (w, y0 - 0.004, z)])
+    mesh.loft(sections, ["paint", "paint", "paint"], caps="paint")
+    # The mouth: a dark mesh set back in the front face, with a lip across the top
+    w = half
+    mesh.quad((-w * 0.8, y0 + 0.004, z_front + 0.001), (w * 0.8, y0 + 0.004, z_front + 0.001), (w * 0.66, y0 + rise * 0.76, z_front + 0.001),
+              (-w * 0.66, y0 + rise * 0.76, z_front + 0.001), "mesh", mode="rect", inside=(0.0, y0, z_front - 0.5))
+    mesh.box((-w * 0.72, y0 + rise * 0.76, z_front - 0.012), (w * 0.72, y0 + rise * 0.84, z_front + 0.012), "satin")
+    return y0
+
+
+def evo_wing(mesh, stock, part):
+    """A two-plane adjustable wing on the roof's edge, uprights and end plates in black."""
+    top, tail, deck, h = hatch_heights(stock)
+    lo, hi = stock.bounds(["body_paint"])
+    roof = hi[1]
+    zr = roof_rear(stock)
+    span = stock.side(["body_paint"], zr + 0.1, roof - 0.12, roof - 0.02, 0.9) * 0.97
+    mesh.begin(part, (0.0, roof + 0.1, zr - 0.2))
+    yw = roof + 0.06
+    for y_off, z_off, chord in ((0.0, 0.0, 0.30), (0.075, -0.22, 0.20)):
+        y, z = yw + y_off, zr - 0.04 + z_off
+        sections = [[(x, y - 0.012, z + chord * 0.1), (x, y + 0.026, z - chord * 0.2), (x, y + 0.018, z - chord * 0.85), (x, y - 0.012, z - chord), (x, y - 0.02, z - chord * 0.4)]
+                    for x in (-span, -span * 0.5, 0.0, span * 0.5, span)]
+        mesh.loft(sections, "carbon", closed=True, density=300)
+    for side in (1, -1):
+        x = side * span
+        xa, xb = sorted((x, x + side * 0.014))
+        mesh.box((xa, yw - 0.09, zr - 0.62), (xb, yw + 0.18, zr + 0.06), "satin")
+        px = side * span * 0.55
+        mesh.loft([[(px - 0.016, roof - 0.01, zr - 0.02), (px - 0.016, roof - 0.01, zr - 0.10), (px - 0.016, yw - 0.02, zr - 0.15), (px - 0.016, yw - 0.02, zr - 0.05)],
+                   [(px + 0.016, roof - 0.01, zr - 0.02), (px + 0.016, roof - 0.01, zr - 0.10), (px + 0.016, yw - 0.02, zr - 0.15), (px + 0.016, yw - 0.02, zr - 0.05)]],
+                  "satin", closed=True, caps="satin", inside=(px, roof, zr - 0.08))
+        mesh.box((px - 0.04, roof - 0.012, zr - 0.13), (px + 0.04, roof + 0.012, zr + 0.0), "satin")
+    # The flap's adjusters: three alloy stays between the planes
+    for x in (-span * 0.55, 0.0, span * 0.55):
+        mesh.tube((x, yw + 0.02, zr - 0.30), (x, yw + 0.095, zr - 0.40), 0.008, "alloy", segs=6)
+
+
+def roof_rear(stock):
+    """Where the flat of the roof ends at the back, z."""
+    top = ["body_paint", "hatch_paint", "hatch", "glass", "hatch_glass"]
+    ymax = stock.bounds(["body_paint"])[1][1]
+    z = -1.0
+    while z > -3.0 and (stock.height(top, 0.0, z - 0.05, 0.0) or 0.0) > ymax - 0.03:
+        z -= 0.05
+    return z
+
+
+def carbon_bonnet(mesh, stock, part):
+    """A carbon bonnet laid over the standard one: pins at its corners and a long vent down the middle."""
+    skin = ["bonnet_paint"]
+    lo, hi = stock.bounds(skin)
+    mid = (lo[1] + hi[1]) / 2
+
+    def on(x, z, lift):
+        return (x, stock.height(skin + ["body_paint"], x, z, mid) + lift, z)
+
+    mesh.begin(part, (0.0, mid - 0.4, (lo[2] + hi[2]) / 2))
+    xs = [-0.86, -0.43, 0.0, 0.43, 0.86]
+    zs = [lo[2] + 0.04 + (hi[2] - lo[2] - 0.12) * k / 6 for k in range(7)]
+    for ia in range(len(xs) - 1):
+        for ib in range(len(zs) - 1):
+            pts = [on(xs[ia], zs[ib], 0.007), on(xs[ia + 1], zs[ib], 0.007), on(xs[ia + 1], zs[ib + 1], 0.007), on(xs[ia], zs[ib + 1], 0.007)]
+            mesh.quad(*pts, "carbon", density=300, inside=(0.0, mid - 0.4, zs[ib]))
+    # Louvres down the middle
+    for k in range(6):
+        z = zs[1] + (zs[-2] - zs[1]) * k / 5
+        mesh.box((-0.13, stock.height(skin + ["body_paint"], 0.0, z, mid) + 0.007, z - 0.018), (0.13, stock.height(skin + ["body_paint"], 0.0, z, mid) + 0.018, z + 0.018), "satin")
+    for x, z in ((-0.86, zs[0] + 0.05), (0.86, zs[0] + 0.05), (-0.86, zs[-1] - 0.05), (0.86, zs[-1] - 0.05)):
+        y = stock.height(skin + ["body_paint"], x * 0.95, z, mid) + 0.007
+        mesh.tube((x * 0.95, y, z), (x * 0.95, y + 0.02, z), 0.016, "chrome", segs=8, wrap="round")
+
+
+def gravel_front(mesh, stock):
+    """A plate-steel bash bumper with a pair of driving lamps on stays."""
+    names = ["bumper_front", "bumper_front_paint"]
+    lo, hi = stock.bounds(names)
+    half = hi[0] * 0.95
+    yb, yt = lo[1], hi[1]
+    line = outline(stock, names, yb, yb + 0.2, 1, half)
+    zc = steel_bumper(mesh, "bumper_front_4", line, yb, yt, 1)
+    for x in (-0.55, 0.55):
+        rally_lamp(mesh, "bumper_front_4", x, yt + 0.16, at(line, x) + 0.04)
+        mesh.box((x - 0.012, yt + 0.02, at(line, x) - 0.02), (x + 0.012, yt + 0.07, at(line, x) + 0.05), "steel", part="bumper_front_4")
+
+
+def gravel_rear(mesh, stock):
+    names = ["bumper_rear", "bumper_rear_paint"]
+    lo, hi = stock.bounds(names)
+    half = hi[0] * 0.95
+    yb, yt = lo[1], hi[1]
+    line = outline(stock, names, yb, yb + 0.2, -1, half)
+    steel_bumper(mesh, "bumper_rear_3", line, yb, yt, -1)
+
+
+def rally_rims(mesh):
+    """Two more wheels in the Golf's size: a period rally alloy and a slotted gravel steel."""
+    tau = 2 * math.pi
+    # 6: five flat spokes round a bolted centre, a wide stepped lip
+    rim_base(mesh, "rim_6", 0.05, hub_r=0.07)
+    mesh.tube((0.05, 0, 0), (0.108, 0, 0), 0.236, "alloy", segs=20, inward=True, radius_b=BARREL_R)
+    for k in range(5):
+        a = tau * k / 5 + 0.2
+        spoke(mesh, a, a, 0.04, 0.236, 0.115, 0.082, 0.05, 0.062, depth=0.026)
+        c = pol(0.095, a + tau / 10, 0.057)
+        mesh.tube((0.05, c[1], c[2]), (0.066, c[1], c[2]), 0.012, "chrome", segs=6, wrap="round", part="rim_6")
+    # 7: a steel disc with eight round slots, painted
+    rim_base(mesh, "rim_7", 0.066, hub_r=0.05)
+    mesh.disc((0.068, 0, 0), (1, 0, 0), 0.225, "steel", part="rim_7")
+    mesh.disc((0.0685, 0, 0), (1, 0, 0), 0.066, "back", part="rim_7")
+    for k in range(8):
+        a = tau * (k + 0.5) / 8
+        c = pol(0.15, a, 0.0692)
+        mesh.disc(c, (1, 0, 0), 0.04, "back", part="rim_7")
+    for k in range(5):
+        a = tau * k / 5
+        c = pol(0.046, a, 0.0692)
+        mesh.tube((0.0692, c[1], c[2]), (0.078, c[1], c[2]), 0.01, "chrome", segs=6, wrap="round", part="rim_7")
+
+
+def lancia_livery(mesh, stock):
+    """Livery 6: three parallel stripes along each flank at the belt line, and across the tail, in navy, sky blue and red."""
+    shell = ["body_paint", "door_l_paint", "door_r_paint"]
+    glass_low = min(p[1] for quad, _ in stock.quads(["door_l_glass"]) for p in quad)
+    lo, hi = stock.bounds(["body_paint"])
+    z0, z1 = lo[2] + 0.12, hi[2] - 0.3
+    bands = (("navy", glass_low - 0.10), ("sky", glass_low - 0.155), ("red", glass_low - 0.21))
+    steps = 60
+    mesh.begin("livery_6", (0.0, glass_low - 0.2, 0.0))
+    for material, y in bands:
+        h = 0.04
+        last = None
+        for k in range(steps + 1):
+            z = z0 + (z1 - z0) * k / steps
+            skin = skin_x(stock, shell, y - h / 2, z)
+            if skin is None:
+                last = None
+                continue
+            point = (skin + 0.006, y, z)
+            if last is not None:
+                for side in (1, -1):
+                    mesh.quad((side * last[0], last[1], last[2]), (side * point[0], point[1], point[2]), (side * point[0], point[1] - h, point[2]),
+                              (side * last[0], last[1] - h, last[2]), material, mode="rect", inside=(0.0, y, last[2]))
+            last = point
+
+
+def lancia(atlas, vehicle):
+    stock = Stock(vehicle)
+    mesh = Mesh(atlas)
+    wheel_at = stock.anchors["wheels"]
+    radius = stock.anchors["wheel_radius"]
+    shell = ["body_paint", "door_l_paint", "door_r_paint"]
+    coupe_front(mesh, stock)
+    gravel_front(mesh, stock)
+    coupe_rear(mesh, stock)
+    gravel_rear(mesh, stock)
+    coupe_skirts(mesh, stock, wheel_at, radius)
+    wide = stock.side(shell, (wheel_at[0][2] + wheel_at[2][2]) / 2, 0.5, 0.9, 1.0)
+    mud_flaps(mesh, "skirts_3", stock, (wheel_at[0], wheel_at[2]), radius, shell, wide)
+    wide_arches(mesh, stock, (wheel_at[0], wheel_at[2]), radius, "skirts_4", wide, shell, ["paint", "paint", "satin"])
+    mud_flaps(mesh, "skirts_4", stock, (wheel_at[0], wheel_at[2]), radius, shell, wide)
+    glass_lip(mesh, stock, "spoiler_1")
+    evo_wing(mesh, stock, "spoiler_2")
+    ducktail(mesh, stock, "spoiler_3")
+    roof_scoop(mesh, stock, "spoiler_4")
+    roof_scoop(mesh, stock, "spoiler_5")
+    glass_lip(mesh, stock, "spoiler_5")
+    coupe_bonnets(mesh, stock)
+    carbon_bonnet(mesh, stock, "bonnet_3")
+    coupe_exhausts(mesh, stock)
+    coupe_neon(mesh, stock, wheel_at, radius)
+    wheels(mesh)
+    rally_rims(mesh)
+    brakes(mesh)
+    size_wheels(mesh, stock, radius)
+    lancia_livery(mesh, stock)
+    return mesh
+# ==== END new vehicles
+
+
 # Fleet vehicles the workshop takes in besides the Golf: the Porsche 944, the Mercedes-Benz 190 E, and the Dodge Ram
 # with its off-road parts. "bed" has what is in the spoiler slot drawn on the body: in a load bed, or on an estate's roof.
 FITTED = {"coupe": (fitted, {"additive": 1}), "saloon": (fitted, {"additive": 1}), "pickup": (fitted_offroad, {"additive": 1, "bed": 1}),
@@ -2323,7 +2662,8 @@ FITTED = {"coupe": (fitted, {"additive": 1}), "saloon": (fitted, {"additive": 1}
           # "tool_livery": the livery's parts ride on the tipper body; "tool_front": the front slot's parts on the blade
           "box_truck": (lorry, {"additive": 1, "bed": 1, "roof": 1}), "dump_truck": (lorry, {"additive": 1, "bed": 1, "tool_livery": 1, "roof": 1}),
           # "roof": what is in the bonnet slot stands on the cab or the canopy, and stays there when the bonnet is lifted
-          "bulldozer": (dozer, {"additive": 1, "bed": 1, "tool_front": 1, "roof": 1})}
+          "bulldozer": (dozer, {"additive": 1, "bed": 1, "tool_front": 1, "roof": 1}),
+          "rally_car": (lancia, {"additive": 1, "bed": 1})}
 
 
 def golf(atlas):
