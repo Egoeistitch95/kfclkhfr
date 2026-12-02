@@ -54,10 +54,17 @@ KNOWN_STALE = {
 }
 
 
+# OpenBLAS picks its matrix kernels from the CPU it runs on, and they round differently (a pixel off by one in
+# the icons, -0.0 for 0.0 in a mesh), so the same commit passed on one CI runner and failed on another. Pin one
+# kernel that every AVX2 x86-64 machine has. Set OPENBLAS_CORETYPE yourself to override.
+ENV = dict(os.environ)
+ENV.setdefault("OPENBLAS_CORETYPE", "Haswell")
+
+
 def run(step, interpreter):
     name, script = step[0], step[1]
     print("== %s: %s" % (name, script), flush=True)
-    subprocess.run([interpreter, os.path.join("tools", script)], cwd=ROOT, check=True)
+    subprocess.run([interpreter, os.path.join("tools", script)], cwd=ROOT, check=True, env=ENV)
 
 
 def changed_under_src():
