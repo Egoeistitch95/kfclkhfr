@@ -228,7 +228,6 @@ public class GolfEntity extends Entity {
 	static final double DRIVELINE_EFFICIENCY = 0.9;
 	static final double RPM_PER_RAD = 9.5493;
 	static final double G = 9.81;
-	static final float[][] TORQUE_CURVE = {{0, 60}, {900, 105}, {2000, 140}, {3100, 155}, {4000, 151}, {5500, 143}, {6500, 116}, {7200, 70}};
 
 	// Scaled body geometry, kept in step with tools/gen_assets.py
 

@@ -1,89 +1,10 @@
 package dev.golfgti.entity;
 
 import dev.golfgti.GolfGti;
-import dev.golfgti.block.HeadlightGlowBlock;
 import dev.golfgti.net.CarActionPayload;
 import dev.golfgti.tuning.Tuning;
-import dev.golfgti.net.CarImpactPayload;
-import dev.golfgti.net.CrashFxPayload;
-import java.util.UUID;
-import java.util.HashMap;
-import dev.golfgti.net.CarStatePayload;
-import java.util.HashSet;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.function.Consumer;
-import java.util.function.IntConsumer;
-import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.FluidBlock;
-import net.minecraft.block.PaneBlock;
-import net.minecraft.block.PlantBlock;
-import net.minecraft.block.TransparentBlock;
-import net.minecraft.entity.Dismounting;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.NbtComponent;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityDimensions;
-import net.minecraft.entity.EntityPose;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.MovementType;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LightningEntity;
-import net.minecraft.entity.projectile.ProjectileEntity;
-import net.minecraft.entity.data.DataTracker;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.item.DyeItem;
-import net.minecraft.item.MaceItem;
-import net.minecraft.item.MiningToolItem;
-import net.minecraft.item.SwordItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.network.packet.s2c.play.BlockUpdateS2CPacket;
-import net.minecraft.particle.BlockStateParticleEffect;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.tag.BlockTags;
-import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.registry.tag.FluidTags;
-import net.minecraft.screen.GenericContainerScreenHandler;
-import net.minecraft.screen.ScreenHandlerType;
-import net.minecraft.screen.SimpleNamedScreenHandlerFactory;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.BlockSoundGroup;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Hand;
-import net.minecraft.util.ItemScatterer;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.GameRules;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.world.World;
-import net.minecraft.world.event.GameEvent;
-import org.jetbrains.annotations.Nullable;
-import org.joml.Vector3f;
 import static dev.golfgti.entity.GolfEntity.*;
 
 /** Gearbox: torque curve, gear ratios, gate and shift logic, engine power. */
@@ -95,38 +16,19 @@ final class Gearbox {
 	}
 
 	double torqueAt(double rpm) {
-		double[][] own = car.spec.curve;
-		if (own != null) {
-			for (int i = 1; i < own.length; i++) {
-				if (rpm <= own[i][0]) {
-					return own[i - 1][1] + (own[i][1] - own[i - 1][1]) * (rpm - own[i - 1][0]) / (own[i][0] - own[i - 1][0]);
-				}
-			}
-			return 0;
-		}
-		rpm /= car.spec.rev;
-		for (int i = 1; i < TORQUE_CURVE.length; i++) {
-			if (rpm <= TORQUE_CURVE[i][0]) {
-				float[] a = TORQUE_CURVE[i - 1];
-				float[] b = TORQUE_CURVE[i];
-				return (a[1] + (b[1] - a[1]) * (rpm - a[0]) / (b[0] - a[0])) * car.spec.torque;
-			}
-		}
-		return 0;
+		return DriveMath.torqueAt(car.spec, rpm);
 	}
 
-	/** Pumping and friction losses with the throttle closed, in N·m. */
 	double engineBrakeTorque(double rpm) {
-		return (18 + 0.011 * rpm / car.spec.rev) * car.spec.torque;
+		return DriveMath.engineBrakeTorque(car.spec, rpm);
 	}
 
 	double maxSteerAngle(double absSpeed, double grip) {
-		// Full lock when slow; at speed the wheel only turns a little past the tyres' grip limit
-		return Math.min(car.spec.maxSteer, Math.atan(1.3 * Math.max(grip, 0.3) * G * car.spec.wheelbase / Math.max(absSpeed * absSpeed, 1.0)));
+		return DriveMath.maxSteerAngle(car.spec, absSpeed, grip);
 	}
 
 	double totalRatio(int g) {
-		return g == 0 ? 0 : (g < 0 ? -car.spec.reverse : car.spec.ratios[g]) * car.spec.finalDrive * Tuning.finalDrive(car.getMods());
+		return DriveMath.totalRatio(car.spec, Tuning.finalDrive(car.getMods()), g);
 	}
 
 	/** Whether the lever will go into the given gear right now. */
