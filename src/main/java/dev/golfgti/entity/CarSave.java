@@ -81,7 +81,7 @@ final class CarSave {
 		car.getDataTracker().set(ROLL, car.roll);
 		car.getDataTracker().set(LOOSE, nbt.getInt("Loose"));
 		car.getDataTracker().set(BELTS, nbt.getInt("Belts") & 15);
-		car.getDataTracker().set(MODS, Tuning.fits(car.spec) ? nbt.getLong("Mods") : 0L);
+		car.getDataTracker().set(MODS, Tuning.fits(car.spec) ? Tuning.sanitize(car.spec, nbt.getLong("Mods")) : 0L);
 		car.tempExact = MathHelper.clamp(nbt.getFloat("Temp"), 0f, 1.3f);
 		car.tyreWearExact = MathHelper.clamp(nbt.getFloat("TyreWear"), 0f, 1f);
 		car.padWearExact = MathHelper.clamp(nbt.getFloat("PadWear"), 0f, 1f);

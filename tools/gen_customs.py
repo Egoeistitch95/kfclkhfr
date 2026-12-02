@@ -536,6 +536,11 @@ def build_atlas():
     atlas.add("tread_mud", t_tread_mud)
     atlas.add("red", t_red)
     atlas.add("armour", t_armour)
+    # Later tiles are drawn from a state put back afterwards, so what is made after the atlas does not change
+    state = RNG.get_state()
+    for name, painter in NEW_TILES:
+        atlas.add(name, painter)
+    RNG.set_state(state)
     return atlas
 
 
@@ -1402,7 +1407,8 @@ def coupe_skirts(mesh, stock, wheels, radius):
     wide_arches(mesh, stock, (wheels[0], wheels[2]), radius, "skirts_2", wide, shell, ["paint", "paint", "satin"])
 
 
-def coupe_spoilers(mesh, stock):
+def hatch_heights(stock):
+    """The rear deck's height field: (top names, tail z, deck height, h(x, z))."""
     top = ["body_paint", "hatch_paint", "hatch", "hatch_glass", "glass"]
     tail = stock.bounds(["body_paint"])[0][2]
     deck = stock.height(top, 0.0, tail + 0.2, stock.bounds(["hatch_paint"])[1][1])
@@ -1410,7 +1416,12 @@ def coupe_spoilers(mesh, stock):
     def h(x, z):
         return stock.height(top, x, z, deck)
 
-    # 1: a lip carrying the roof line out over the top of the rear glass, be it a hatch's or a saloon's
+    return top, tail, deck, h
+
+
+def glass_lip(mesh, stock, part):
+    """A lip carrying the roof line out over the top of the rear glass, be it a hatch's or a saloon's."""
+    top, tail, deck, h = hatch_heights(stock)
     pts = [p for quad, _ in stock.quads(["hatch_glass"]) for p in quad]
     if not pts:
         pts = [p for quad, _ in stock.quads(["glass"]) for p in quad if p[2] < -0.3 and abs(p[0]) < 0.5]
@@ -1418,23 +1429,38 @@ def coupe_spoilers(mesh, stock):
     zt = crest[2]
     hw = stock.side(["body_paint", "hatch_glass", "hatch", "glass"], zt, crest[1] - 0.08, crest[1] + 0.05, 0.7) * 0.88
     ya = h(0.0, zt + 0.05)
-    mesh.begin("spoiler_1", (0.0, ya - 0.08, zt - 0.05), (ya - 0.06, ya + 0.03))
+    mesh.begin(part, (0.0, ya - 0.08, zt - 0.05), (ya - 0.06, ya + 0.03))
     sections = []
     for x, tuck in ((-hw, 0.03), (-hw * 0.93, 0.0), (0.0, -0.01), (hw * 0.93, 0.0), (hw, 0.03)):
         y = h(x * 0.9, zt + 0.05)
         sections.append([(x, y + 0.004, zt + 0.05), (x, y + 0.012 - tuck * 0.3, zt - 0.10 + tuck), (x, y + 0.004 - tuck * 0.3, zt - 0.21 + tuck * 2),
                          (x, y - 0.02 - tuck * 0.3, zt - 0.215 + tuck * 2), (x, h(x * 0.9, zt - 0.10) + 0.002, zt - 0.10)])
     mesh.loft(sections, ["paint", "paint", "satin", "satin"], caps="paint")
+    return zt
 
-    # 2: a ducktail swept up off the tail
+
+def ducktail(mesh, stock, part):
+    """A ducktail swept up off the tail; returns the half width and the height at its root."""
+    top, tail, deck, h = hatch_heights(stock)
     hw = stock.side(["hatch_paint", "body_paint"], tail + 0.2, deck - 0.1, deck + 0.04, 0.9) * 0.93
     h0 = h(0.0, tail + 0.15)
-    mesh.begin("spoiler_2", (0.0, h0 - 0.06, tail + 0.2), (h0 - 0.05, h0 + 0.13))
+    mesh.begin(part, (0.0, h0 - 0.06, tail + 0.2), (h0 - 0.05, h0 + 0.13))
     sections = []
     for x, tuck in ((-hw, 0.05), (-hw * 0.93, 0.0), (0.0, -0.015), (hw * 0.93, 0.0), (hw, 0.05)):
         sections.append([(x, h(x * 0.9, tail + 0.36) + 0.004, tail + 0.36), (x, h0 + 0.085 - tuck * 0.4, tail + 0.10 + tuck),
                          (x, h0 + 0.115 - tuck * 0.6, tail - 0.02 + tuck * 1.6), (x, h0 + 0.085 - tuck * 0.6, tail - 0.025 + tuck * 1.6), (x, h0 - 0.03, tail + 0.03)])
     mesh.loft(sections, ["paint", "paint", "satin", "paint"], caps="paint")
+    return hw, h0
+
+
+def coupe_spoilers(mesh, stock):
+    top, tail, deck, h = hatch_heights(stock)
+
+    # 1: a lip carrying the roof line out over the top of the rear glass, be it a hatch's or a saloon's
+    glass_lip(mesh, stock, "spoiler_1")
+
+    # 2: a ducktail swept up off the tail
+    hw, h0 = ducktail(mesh, stock, "spoiler_2")
 
     # 3: a carbon wing on alloy uprights
     yw = h0 + 0.34
@@ -1754,10 +1780,13 @@ def fitted_offroad(atlas, vehicle):
 
 def size_wheels(mesh, stock, radius):
     """The alloys, tyres and brakes are the Golf's, made to the size of this vehicle's wheels."""
-    across = stock.bounds(["tyre"])[1][0] / TYRE_HALF
-    round_ = radius / TYRE_R
+    scale_wheels(mesh, stock.bounds(["tyre"])[1][0] / TYRE_HALF, radius / TYRE_R)
+
+
+def scale_wheels(mesh, across, round_):
+    """Stretches the wheel parts across the tread and round the rim."""
     for name, data in mesh.parts.items():
-        if name == "tyre" or name.startswith("rim_") or name.startswith("brake_"):
+        if name == "tyre" or name.startswith(("rim_", "brake_", "tyre_")):
             for q in range(len(data) // 23):
                 for v in range(4):
                     i = q * 23 + v * 5
@@ -2323,7 +2352,8 @@ FITTED = {"coupe": (fitted, {"additive": 1}), "saloon": (fitted, {"additive": 1}
           # "tool_livery": the livery's parts ride on the tipper body; "tool_front": the front slot's parts on the blade
           "box_truck": (lorry, {"additive": 1, "bed": 1, "roof": 1}), "dump_truck": (lorry, {"additive": 1, "bed": 1, "tool_livery": 1, "roof": 1}),
           # "roof": what is in the bonnet slot stands on the cab or the canopy, and stays there when the bonnet is lifted
-          "bulldozer": (dozer, {"additive": 1, "bed": 1, "tool_front": 1, "roof": 1})}
+          "bulldozer": (dozer, {"additive": 1, "bed": 1, "tool_front": 1, "roof": 1}),
+          "rally_car": (lancia, {"additive": 1, "bed": 1})}
 
 
 def golf(atlas):
