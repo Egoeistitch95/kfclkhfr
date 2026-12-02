@@ -12,6 +12,8 @@ import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
+import net.minecraft.entity.mob.WitchEntity;
+import net.minecraft.entity.passive.MerchantEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -45,6 +47,17 @@ public class CorpseEntity extends Entity {
 	/** The height of the vehicle's surface it lies on, above the vehicle's own position; negative on the ground. */
 	private static final TrackedData<Float> RIDES = DataTracker.registerData(CorpseEntity.class, TrackedDataHandlerRegistry.FLOAT);
 
+	/** Which part of a body this is by itself (0 for the body), and which parts the body has lost. */
+	private static final TrackedData<Integer> PIECE = DataTracker.registerData(CorpseEntity.class, TrackedDataHandlerRegistry.INTEGER);
+	private static final TrackedData<Integer> MISSING = DataTracker.registerData(CorpseEntity.class, TrackedDataHandlerRegistry.INTEGER);
+	public static final int HEAD = 1;
+	public static final int ARM_R = 2;
+	public static final int ARM_L = 4;
+	public static final int LEG_R = 8;
+	public static final int LEG_L = 16;
+	/** No part in particular: a piece of flesh. */
+	public static final int CHUNK = 32;
+
 	private static final int LIFETIME = 12000;
 	private static final float BLOOD_RED = 0.42f;
 
@@ -64,7 +77,7 @@ public class CorpseEntity extends Entity {
 	}
 
 	/** Leaves the body of someone a vehicle has just killed, moving as the blow sent them. */
-	public static void leave(LivingEntity dead, Vec3d velocity, float blood) {
+	public static void leave(LivingEntity dead, Vec3d velocity, float blood, float violence) {
 		if (!(dead.getWorld() instanceof ServerWorld world) || dead.getWidth() > 4f) {
 			return;
 		}
@@ -82,18 +95,58 @@ public class CorpseEntity extends Entity {
 					"active_effects", "Motion", "Pos", "Rotation", "SleepingX", "SleepingY", "SleepingZ"}) {
 				saved.remove(key);
 			}
-			saved.putShort("DeathTime", (short) 20);
+			saved.putShort("DeathTime", (short) 0);
 			saved.putShort("HurtTime", (short) 0);
 			saved.putFloat("Health", 0f);
 			corpse.dataTracker.set(BODY, saved);
 			// The creature itself dies unseen, so that what it drops and the experience it gives are as ever
 			dead.setInvisible(true);
 		}
+		// From some 70 km/h a body does not stay in one piece, and at 100 it loses most of what can come off
+		int torn = 0;
+		int chunks = 0;
+		if (!dead.isBaby() && !(dead instanceof PlayerEntity player && player.isCreative())) {
+			int[] limbs = dead instanceof MerchantEntity || dead instanceof WitchEntity ? new int[] {HEAD, ARM_R, LEG_R, LEG_L} : new int[] {HEAD, ARM_R, ARM_L, LEG_R, LEG_L};
+			int count = violence >= 27f ? 2 + world.random.nextInt(3) : violence >= 20f ? 1 + world.random.nextInt(2) : 0;
+			for (int i = 0; i < count; i++) {
+				torn |= limbs[world.random.nextInt(limbs.length)];
+			}
+			chunks = MathHelper.clamp((int) ((violence - 14f) / 5f), 0, 4);
+		}
 		corpse.weight = Impact.bodyMass(dead.getWidth(), dead.getHeight(), 0);
-		corpse.dataTracker.set(BLOOD, MathHelper.clamp(blood, 0.2f, 1f));
+		corpse.dataTracker.set(MISSING, torn);
+		corpse.dataTracker.set(BLOOD, MathHelper.clamp(blood + (torn != 0 ? 0.3f : 0f), 0.2f, 1f));
 		corpse.refreshPositionAndAngles(dead.getX(), dead.getY(), dead.getZ(), dead.getYaw(), 0f);
 		corpse.setVelocity(velocity);
 		world.spawnEntity(corpse);
+		for (int part = HEAD; part <= LEG_L; part <<= 1) {
+			if ((torn & part) != 0) {
+				corpse.shed(world, dead, part, velocity);
+			}
+		}
+		for (int i = 0; i < chunks; i++) {
+			corpse.shed(world, dead, CHUNK, velocity);
+		}
+		if (torn != 0) {
+			bleed(world, dead.getPos().add(0, dead.getHeight() * 0.6, 0), 10);
+			world.playSound(null, dead.getX(), dead.getY(), dead.getZ(), SoundEvents.ENTITY_TURTLE_EGG_BREAK, dead.getSoundCategory(), 1f, 0.5f);
+		}
+	}
+
+	/** What is torn off flies on by itself, a little apart from the rest. */
+	private void shed(ServerWorld world, LivingEntity dead, int part, Vec3d velocity) {
+		CorpseEntity piece = new CorpseEntity(MachineryRegistry.CORPSE, world);
+		piece.dataTracker.set(BODY, body().copy());
+		piece.dataTracker.set(PLAYER, player());
+		piece.dataTracker.set(PLAYER_NAME, playerName());
+		piece.dataTracker.set(PIECE, part);
+		piece.dataTracker.set(BLOOD, part == CHUNK ? 0.15f : 0.3f);
+		piece.weight = part == CHUNK ? 2 : 7;
+		piece.refreshPositionAndAngles(dead.getX(), dead.getY() + dead.getHeight() * (part == HEAD ? 0.85 : 0.5), dead.getZ(), world.random.nextFloat() * 360f, 0f);
+		double keep = 0.6 + world.random.nextDouble() * 0.6;
+		piece.setVelocity(velocity.x * keep + (world.random.nextDouble() - 0.5) * 0.5, Math.max(0, velocity.y) + 0.15 + world.random.nextDouble() * 0.35,
+				velocity.z * keep + (world.random.nextDouble() - 0.5) * 0.5);
+		world.spawnEntity(piece);
 	}
 
 	/** Blood where someone was hit: the harder, the more of it. */
@@ -118,6 +171,14 @@ public class CorpseEntity extends Entity {
 		return this.dataTracker.get(PLAYER_NAME);
 	}
 
+	public int piece() {
+		return this.dataTracker.get(PIECE);
+	}
+
+	public int missing() {
+		return this.dataTracker.get(MISSING);
+	}
+
 	public float squash() {
 		return this.dataTracker.get(SQUASH);
 	}
@@ -139,6 +200,8 @@ public class CorpseEntity extends Entity {
 		builder.add(SQUASH, 0f);
 		builder.add(BLOOD, 0.5f);
 		builder.add(RIDES, -1f);
+		builder.add(PIECE, 0);
+		builder.add(MISSING, 0);
 	}
 
 	@Override
@@ -164,9 +227,13 @@ public class CorpseEntity extends Entity {
 			}
 			return;
 		}
-		if (this.age > LIFETIME) {
+		if (this.age > (piece() == CHUNK ? LIFETIME / 5 : LIFETIME)) {
 			discard();
 			return;
+		}
+		// Where something was torn off, it goes on bleeding for a while
+		if (this.age < 160 && this.age % 6 == 0 && (missing() != 0 || piece() != 0 && piece() != CHUNK)) {
+			bleed(getWorld(), getPos().add(0, 0.25, 0), 1);
 		}
 		GolfEntity under = null;
 		double top = 0;
@@ -278,7 +345,7 @@ public class CorpseEntity extends Entity {
 		// The car feels the bump by how much the body weighs against it
 		double drag = Math.min(0.6, this.weight / car.effectiveMass() * moving * 20);
 		car.crash.shove(-carX / moving * drag, -carZ / moving * drag, 0f);
-		if (now >= 1f && was < 1f) {
+		if (now >= 1f && was < 1f && piece() == 0) {
 			// Nothing left that holds together
 			playSound(SoundEvents.ENTITY_TURTLE_EGG_BREAK, 1f, 0.5f);
 			bleed(getWorld(), getPos().add(0, 0.3, 0), 10);
@@ -334,6 +401,8 @@ public class CorpseEntity extends Entity {
 		this.dataTracker.set(PLAYER_NAME, nbt.getString("PlayerName"));
 		this.dataTracker.set(SQUASH, nbt.getFloat("Squash"));
 		this.dataTracker.set(BLOOD, nbt.getFloat("Blood"));
+		this.dataTracker.set(PIECE, nbt.getInt("Piece"));
+		this.dataTracker.set(MISSING, nbt.getInt("Missing"));
 		this.weight = nbt.contains("Weight") ? nbt.getDouble("Weight") : 80;
 		this.age = nbt.getInt("Age");
 	}
@@ -345,6 +414,8 @@ public class CorpseEntity extends Entity {
 		nbt.putString("PlayerName", playerName());
 		nbt.putFloat("Squash", squash());
 		nbt.putFloat("Blood", blood());
+		nbt.putInt("Piece", piece());
+		nbt.putInt("Missing", missing());
 		nbt.putDouble("Weight", this.weight);
 		nbt.putInt("Age", this.age);
 	}

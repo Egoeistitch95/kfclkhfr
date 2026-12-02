@@ -110,7 +110,11 @@ final class CrashDamage {
 		double edge = car.sliceAt(dir >= 0 ? lead - 0.4 : 0.4 - lead)[3];
 		boolean scooped = !car.spec.bike && body.getHeight() > 1.0 && edge < body.getHeight() * 0.6;
 		boolean screen = scooped && dir > 0 && closing >= 11 && (car.getParts() & P_WINDSCREEN) == 0;
-		float harm = (float) Math.max(0, (gain - 2.5) * 0.8) + (screen ? 3f : 0f);
+		float harm = (float) Math.max(0, (gain - 2.5) * 1.4) + (screen ? 3f : 0f);
+		if (gain >= 19) {
+			// From some 70 km/h nobody who is thrown that fast gets up again, whatever they wear
+			harm = Math.max(harm, body.getMaxHealth() * 4f + 40f);
+		}
 		if (harm > 0 && !body.damage(runOverSource(), harm)) {
 			return;
 		}
@@ -123,7 +127,7 @@ final class CrashDamage {
 			CorpseEntity.bleed(car.getWorld(), body.getPos().add(0, body.getHeight() * 0.6, 0), harm);
 		}
 		if (body.isDead()) {
-			CorpseEntity.leave(body, body.getVelocity(), harm / 20f);
+			CorpseEntity.leave(body, body.getVelocity(), harm / 20f, (float) closing);
 		}
 		if (gain > 5) {
 			body.removeAllPassengers();
@@ -172,7 +176,7 @@ final class CrashDamage {
 		this.crushed.put(body, car.age);
 		CorpseEntity.bleed(car.getWorld(), body.getPos().add(0, 0.2, 0), harm);
 		if (body.isDead()) {
-			CorpseEntity.leave(body, body.getVelocity().multiply(0.2, 0, 0.2), 1f);
+			CorpseEntity.leave(body, body.getVelocity().multiply(0.2, 0, 0.2), 1f, 0f);
 		}
 		if (wheel) {
 			Vec3d moving = body.getVelocity();
