@@ -15,6 +15,8 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 
+import static dev.golfgti.client.render.CarPanels.*;
+
 /** Draws a panel or wheel that was torn off a car, tumbling while it moves and lying flat once it has stopped. */
 public class DebrisRenderer extends EntityRenderer<DebrisEntity> {
 	private static final int NO_OVERLAY = OverlayTexture.DEFAULT_UV;
@@ -142,8 +144,8 @@ public class DebrisRenderer extends EntityRenderer<DebrisEntity> {
 		float green = MathHelper.lerp(charred, (color >> 8 & 255) / 255f, GolfRenderer.SOOT);
 		float blue = MathHelper.lerp(charred, (color & 255) / 255f, GolfRenderer.SOOT);
 		int gone = debris.getShellParts();
-		String[] panels = section == CarMesh.SECTION_FRONT ? new String[] {"bonnet", "bumper_front"} : section == CarMesh.SECTION_REAR ? new String[] {"hatch", "bumper_rear"} : new String[0];
-		int[] bits = section == CarMesh.SECTION_FRONT ? new int[] {GolfEntity.P_BONNET, GolfEntity.P_BUMPER_F} : new int[] {GolfEntity.P_HATCH, GolfEntity.P_BUMPER_R};
+		String[] panels = section == CarMesh.SECTION_FRONT ? new String[] {PANELS[BONNET], PANELS[BUMPER_F]} : section == CarMesh.SECTION_REAR ? new String[] {PANELS[HATCH], PANELS[BUMPER_R]} : new String[0];
+		int[] bits = section == CarMesh.SECTION_FRONT ? new int[] {PANEL_BITS[BONNET], PANEL_BITS[BUMPER_F]} : new int[] {PANEL_BITS[HATCH], PANEL_BITS[BUMPER_R]};
 		Identifier texture = CarMesh.texture();
 		CarMesh.setDeform(this.deform.set(debris.getCrush()) ? this.deform : null);
 		CarMesh.setOnly(section);
