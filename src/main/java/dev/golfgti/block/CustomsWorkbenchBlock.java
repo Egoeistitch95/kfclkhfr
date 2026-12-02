@@ -3,6 +3,8 @@ package dev.golfgti.block;
 import com.mojang.serialization.MapCodec;
 import dev.golfgti.GolfGti;
 import dev.golfgti.entity.GolfEntity;
+import dev.golfgti.entity.TrailerEntity;
+import dev.golfgti.tuning.Tunable;
 import dev.golfgti.tuning.Tuning;
 import dev.golfgti.net.OpenCustomsPayload;
 import java.util.Comparator;
@@ -62,8 +64,8 @@ public class CustomsWorkbenchBlock extends HorizontalFacingBlock {
 		return SHAPE;
 	}
 
-	/** Whether a car stands in the bay of some workbench. */
-	public static boolean inBay(World world, GolfEntity car) {
+	/** Whether a car or trailer stands in the bay of some workbench. */
+	public static boolean inBay(World world, Entity car) {
 		BlockPos at = car.getBlockPos();
 		int reach = (int) Math.ceil(BAY);
 		for (BlockPos pos : BlockPos.iterate(at.add(-reach, -3, -reach), at.add(reach, 3, reach))) {
@@ -79,19 +81,21 @@ public class CustomsWorkbenchBlock extends HorizontalFacingBlock {
 		if (world.isClient) {
 			return ActionResult.SUCCESS;
 		}
-		List<GolfEntity> cars = world.getEntitiesByClass(GolfEntity.class, new Box(pos).expand(BAY), Entity::isAlive);
-		GolfEntity car = cars.stream().filter(candidate -> Tuning.fits(candidate.spec))
+		Box reach = new Box(pos).expand(BAY);
+		List<Entity> found = new java.util.ArrayList<>(world.getEntitiesByClass(GolfEntity.class, reach, Entity::isAlive));
+		found.addAll(world.getEntitiesByClass(TrailerEntity.class, reach, Entity::isAlive));
+		Entity nearest = found.stream().filter(candidate -> candidate instanceof Tunable tunable && Tuning.fits(tunable.tuningSpec()))
 				.min(Comparator.comparingDouble(candidate -> candidate.squaredDistanceTo(pos.toCenterPos()))).orElse(null);
-		if (car == null) {
-			player.sendMessage(Text.translatable(cars.isEmpty() ? "golfgti.msg.customs_no_car" : "golfgti.msg.customs_golf_only"), true);
+		if (!(nearest instanceof Tunable car)) {
+			player.sendMessage(Text.translatable(found.isEmpty() ? "golfgti.msg.customs_no_car" : "golfgti.msg.customs_golf_only"), true);
 			return ActionResult.CONSUME;
 		}
-		String refusal = refusal(car, player);
+		String refusal = car.refusal(player);
 		if (refusal != null) {
 			player.sendMessage(Text.translatable(refusal), true);
 		} else if (player instanceof ServerPlayerEntity server) {
 			world.playSound(null, pos, GolfGti.CUSTOMS_OPEN, SoundCategory.BLOCKS, 0.9f, 1.0f);
-			ServerPlayNetworking.send(server, new OpenCustomsPayload(car.getId()));
+			ServerPlayNetworking.send(server, new OpenCustomsPayload(nearest.getId()));
 		}
 		return ActionResult.CONSUME;
 	}

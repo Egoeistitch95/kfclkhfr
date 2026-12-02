@@ -174,7 +174,16 @@ public class GolfRenderer extends EntityRenderer<GolfEntity> {
 		stock[2] &= rearBumper == 0 || CarMesh.customsAdditive();
 		this.customs.fitted.clear();
 		this.customs.fittedAt.clear();
+		if (car.spec.bike && mods != 0L && CarMesh.hasAnchor("steering")) {
+			// A fairing and the handlebars the workshop fits turn with the forks
+			float[] column = CarMesh.anchor("steering");
+			float tilt = CarMesh.anchor("steering_tilt")[0];
+			at[0] = hinged(matrices, column, 0, 0, 0, RotationAxis.POSITIVE_X.rotationDegrees(tilt)
+					.rotateZ((float) Math.toRadians(-car.getWheelAngle(tickDelta))).rotateX((float) Math.toRadians(-tilt)));
+			at[1] = at[0];
+		}
 		if (mods != 0L) {
+			this.customs.fit("mod_suspension_", Tuning.Slot.SUSPENSION.of(mods), body);
 			this.customs.fit("mod_bumper_front_", frontBumper, at[1]);
 			this.customs.fit("mod_bumper_rear_", rearBumper, at[2]);
 			this.customs.fit("mod_skirts_", Tuning.Slot.SKIRTS.of(mods), body);
