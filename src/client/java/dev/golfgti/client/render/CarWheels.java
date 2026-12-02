@@ -67,28 +67,28 @@ final class CarWheels {
 			float turn = left ? spin : -spin;
 			if (alloy) {
 				// The brake stays put behind the spokes while the wheel turns
-				CarMesh.draw("mod_brake_" + Tuning.Slot.BRAKES.of(mods), matrices.peek(), consumer, light, NO_OVERLAY, dull, dull, dull, 1f);
+				CarMeshDraw.draw("mod_brake_" + Tuning.Slot.BRAKES.of(mods), matrices.peek(), consumer, light, NO_OVERLAY, dull, dull, dull, 1f);
 				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(turn));
 				// Twin rear wheels, and those of a second rear axle, have a pair of their own: the outer one dished, the inner beside it
 				String pair = axle >= 2 && CarMesh.has("wheel_rear") && CarMesh.has("mod_tyre_rear") ? "_rear" : "";
-				CarMesh.draw("mod_rim_" + rims + pair, matrices.peek(), consumer, light, NO_OVERLAY, rimR, rimG, rimB, 1f);
-				CarMesh.draw("mod_tyre" + pair, matrices.peek(), consumer, light, NO_OVERLAY, dull, dull, dull, 1f);
+				CarMeshDraw.draw("mod_rim_" + rims + pair, matrices.peek(), consumer, light, NO_OVERLAY, rimR, rimG, rimB, 1f);
+				CarMeshDraw.draw("mod_tyre" + pair, matrices.peek(), consumer, light, NO_OVERLAY, dull, dull, dull, 1f);
 			} else if (car.isWheelLost(i)) {
 				// Only the brake disc is left on the hub
-				CarMesh.draw("brake", matrices.peek(), consumer, light, NO_OVERLAY, dull, dull, dull, 1f);
+				CarMeshDraw.draw("brake", matrices.peek(), consumer, light, NO_OVERLAY, dull, dull, dull, 1f);
 			} else if (flat) {
 				// The rim turns inside a tyre that stays squashed against the road
-				CarMesh.drawFlatTyre(matrices.peek(), consumer, light, NO_OVERLAY, turn * MathHelper.RADIANS_PER_DEGREE, sag, dull);
+				CarMeshDraw.drawFlatTyre(matrices.peek(), consumer, light, NO_OVERLAY, turn * MathHelper.RADIANS_PER_DEGREE, sag, dull);
 				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(turn));
-				CarMesh.draw("wheel_bare", matrices.peek(), consumer, light, NO_OVERLAY, dull, dull, dull, 1f);
+				CarMeshDraw.draw("wheel_bare", matrices.peek(), consumer, light, NO_OVERLAY, dull, dull, dull, 1f);
 			} else {
 				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(turn));
 				if (!bare && rimColor != 0xFFFFFF && whole.equals("wheel") && CarMesh.has("tyre")) {
 					// Standard wheels resprayed: the rim takes the colour, the tyre does not
-					CarMesh.draw("wheel_bare", matrices.peek(), consumer, light, NO_OVERLAY, rimR, rimG, rimB, 1f);
-					CarMesh.draw("tyre", matrices.peek(), consumer, light, NO_OVERLAY, dull, dull, dull, 1f);
+					CarMeshDraw.draw("wheel_bare", matrices.peek(), consumer, light, NO_OVERLAY, rimR, rimG, rimB, 1f);
+					CarMeshDraw.draw("tyre", matrices.peek(), consumer, light, NO_OVERLAY, dull, dull, dull, 1f);
 				} else {
-					CarMesh.draw(bare ? "wheel_bare" : whole, matrices.peek(), consumer, light, NO_OVERLAY, dull, dull, dull, 1f);
+					CarMeshDraw.draw(bare ? "wheel_bare" : whole, matrices.peek(), consumer, light, NO_OVERLAY, dull, dull, dull, 1f);
 				}
 			}
 			matrices.pop();
@@ -137,7 +137,7 @@ final class CarWheels {
 				matrices.push();
 				matrices.translate(x, y, z);
 				matrices.multiply(RotationAxis.POSITIVE_X.rotation(turn));
-				CarMesh.draw("track_pad", matrices.peek(), consumer, light, NO_OVERLAY, dull, dull, dull, 1f);
+				CarMeshDraw.draw("track_pad", matrices.peek(), consumer, light, NO_OVERLAY, dull, dull, dull, 1f);
 				matrices.pop();
 			}
 		}

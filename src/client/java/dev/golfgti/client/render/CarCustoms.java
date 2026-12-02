@@ -22,7 +22,7 @@ final class CarCustoms {
 	private static final Identifier GLOW = GolfGti.id("textures/entity/customs_glow.png");
 	private static final Identifier[] LIVERIES = {null, GolfGti.id("textures/entity/livery_1.png"), GolfGti.id("textures/entity/livery_2.png"),
 			GolfGti.id("textures/entity/livery_3.png"), GolfGti.id("textures/entity/livery_4.png"), GolfGti.id("textures/entity/livery_5.png")};
-	private static final int[] LIVERY_KINDS = {0, CarMesh.OVER_STRIPES, CarMesh.OVER_STRIPES, CarMesh.OVER_SIDE, CarMesh.OVER_SIDE, CarMesh.OVER_ROOF};
+	private static final int[] LIVERY_KINDS = {0, CarMeshDraw.OVER_STRIPES, CarMeshDraw.OVER_STRIPES, CarMeshDraw.OVER_SIDE, CarMeshDraw.OVER_SIDE, CarMeshDraw.OVER_ROOF};
 
 	/** Parts the customs workshop has bolted to the shell this frame, and what each hangs on. */
 	final List<String> fitted = new ArrayList<>();
@@ -54,14 +54,14 @@ final class CarCustoms {
 	void drawPaintwork(long mods, MatrixStack.Entry body, MatrixStack.Entry[] at, boolean[] stock, VertexConsumerProvider vertexConsumers, int light,
 			float red, float green, float blue) {
 		switch (Tuning.Slot.FINISH.of(mods)) {
-			case 1 -> overlay(FLAKE, CarMesh.OVER_FLAKE, 1f, 1f, 1f, 0.42f, body, at, stock, vertexConsumers, light);
+			case 1 -> overlay(FLAKE, CarMeshDraw.OVER_FLAKE, 1f, 1f, 1f, 0.42f, body, at, stock, vertexConsumers, light);
 			case 2 -> {
 				// Pearl throws back another colour where the light falls across it
-				overlay(WHITE, CarMesh.OVER_PEARL, 0.35f + 0.65f * green, 0.35f + 0.65f * blue, 0.35f + 0.65f * red, 0.42f, body, at, stock, vertexConsumers, light);
-				overlay(FLAKE, CarMesh.OVER_FLAKE, 1f, 1f, 1f, 0.22f, body, at, stock, vertexConsumers, light);
+				overlay(WHITE, CarMeshDraw.OVER_PEARL, 0.35f + 0.65f * green, 0.35f + 0.65f * blue, 0.35f + 0.65f * red, 0.42f, body, at, stock, vertexConsumers, light);
+				overlay(FLAKE, CarMeshDraw.OVER_FLAKE, 1f, 1f, 1f, 0.22f, body, at, stock, vertexConsumers, light);
 			}
-			case 3 -> overlay(WHITE, CarMesh.OVER_FLAT, red * 0.8f, green * 0.8f, blue * 0.8f, 0.75f, body, at, stock, vertexConsumers, light);
-			case 4 -> overlay(CHROME, CarMesh.OVER_CHROME, 0.5f + 0.5f * red, 0.5f + 0.5f * green, 0.5f + 0.5f * blue, 0.9f, body, at, stock, vertexConsumers, light);
+			case 3 -> overlay(WHITE, CarMeshDraw.OVER_FLAT, red * 0.8f, green * 0.8f, blue * 0.8f, 0.75f, body, at, stock, vertexConsumers, light);
+			case 4 -> overlay(CHROME, CarMeshDraw.OVER_CHROME, 0.5f + 0.5f * red, 0.5f + 0.5f * green, 0.5f + 0.5f * blue, 0.9f, body, at, stock, vertexConsumers, light);
 			default -> {
 			}
 		}
@@ -76,27 +76,27 @@ final class CarCustoms {
 	private void overlay(Identifier texture, int kind, float r, float g, float b, float a, MatrixStack.Entry body, MatrixStack.Entry[] at, boolean[] stock,
 			VertexConsumerProvider vertexConsumers, int light) {
 		VertexConsumer consumer = vertexConsumers.getBuffer(RenderLayer.getEntityTranslucentCull(texture));
-		CarMesh.drawOverlay("body_paint", body, consumer, light, NO_OVERLAY, kind, r, g, b, a);
-		if (this.pods != null && kind <= CarMesh.OVER_PEARL) {
-			CarMesh.drawOverlay("pod_paint", this.pods, consumer, light, NO_OVERLAY, kind, r, g, b, a);
+		CarMeshDraw.drawOverlay("body_paint", body, consumer, light, NO_OVERLAY, kind, r, g, b, a);
+		if (this.pods != null && kind <= CarMeshDraw.OVER_PEARL) {
+			CarMeshDraw.drawOverlay("pod_paint", this.pods, consumer, light, NO_OVERLAY, kind, r, g, b, a);
 		}
-		if (this.toolAt != null && kind <= CarMesh.OVER_PEARL) {
+		if (this.toolAt != null && kind <= CarMeshDraw.OVER_PEARL) {
 			// The finish covers a tipper's body and a blade's back as it does the cab
 			CrashDeform bent = unbend(this.toolAt);
-			CarMesh.drawOverlay("tool_paint", this.toolAt, consumer, light, NO_OVERLAY, kind, r, g, b, a);
+			CarMeshDraw.drawOverlay("tool_paint", this.toolAt, consumer, light, NO_OVERLAY, kind, r, g, b, a);
 			CarMesh.setDeform(bent);
 		}
 		for (int i = 0; i < PANELS.length; i++) {
 			// Artwork on the flanks stops short of the bumpers
-			if (stock[i] && (kind != CarMesh.OVER_SIDE || i != 1 && i != 2)) {
-				CarMesh.drawOverlay(PANELS[i] + "_paint", at[i], consumer, light, NO_OVERLAY, kind, r, g, b, a);
+			if (stock[i] && (kind != CarMeshDraw.OVER_SIDE || i != 1 && i != 2)) {
+				CarMeshDraw.drawOverlay(PANELS[i] + "_paint", at[i], consumer, light, NO_OVERLAY, kind, r, g, b, a);
 			}
 		}
-		if (!this.fitted.isEmpty() && kind <= CarMesh.OVER_PEARL) {
+		if (!this.fitted.isEmpty() && kind <= CarMeshDraw.OVER_PEARL) {
 			consumer = vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(texture));
 			for (int i = 0; i < this.fitted.size(); i++) {
 				CrashDeform bent = unbend(this.fittedAt.get(i));
-				CarMesh.drawOverlay(this.fitted.get(i) + "_paint", this.fittedAt.get(i), consumer, light, NO_OVERLAY, kind, r, g, b, a);
+				CarMeshDraw.drawOverlay(this.fitted.get(i) + "_paint", this.fittedAt.get(i), consumer, light, NO_OVERLAY, kind, r, g, b, a);
 				CarMesh.setDeform(bent);
 			}
 		}
@@ -105,7 +105,7 @@ final class CarCustoms {
 	/** Light the workshop's fittings give off: rally lamps on main beam, and neon tubes with their pool of colour on the road. */
 	void drawGlows(GolfEntity car, long mods, int frontBumper, MatrixStack.Entry body, MatrixStack.Entry bumper, VertexConsumerProvider vertexConsumers, float road) {
 		if (frontBumper == 3 && car.isHighBeamOn()) {
-			CarMesh.draw("mod_bumper_front_3_glow", bumper, vertexConsumers.getBuffer(RenderLayer.getEyes(CarMesh.CUSTOMS)), FULL_BRIGHT, NO_OVERLAY, 1f, 1f, 1f, 1f);
+			CarMeshDraw.draw("mod_bumper_front_3_glow", bumper, vertexConsumers.getBuffer(RenderLayer.getEyes(CarMesh.CUSTOMS)), FULL_BRIGHT, NO_OVERLAY, 1f, 1f, 1f, 1f);
 		}
 		int neon = Tuning.NEON_COLORS[Tuning.Slot.NEON.of(mods)];
 		if (neon == 0) {
@@ -114,7 +114,7 @@ final class CarCustoms {
 		float r = (neon >> 16 & 255) / 255f;
 		float g = (neon >> 8 & 255) / 255f;
 		float b = (neon & 255) / 255f;
-		CarMesh.draw("mod_neon", body, vertexConsumers.getBuffer(RenderLayer.getEyes(CarMesh.CUSTOMS)), FULL_BRIGHT, NO_OVERLAY, r, g, b, 1f);
+		CarMeshDraw.draw("mod_neon", body, vertexConsumers.getBuffer(RenderLayer.getEyes(CarMesh.CUSTOMS)), FULL_BRIGHT, NO_OVERLAY, r, g, b, 1f);
 		if (car.isOnGround() && !car.isOverturned()) {
 			VertexConsumer pool = vertexConsumers.getBuffer(RenderLayer.getEyes(GLOW));
 			float y = road + 0.03f;

@@ -60,11 +60,11 @@ final class CarLamps {
 	}
 
 	private void lamp(String part, MatrixStack.Entry body, VertexConsumer glow, float strength, int quadrants, int bulb) {
-		CarMesh.drawLamps(part, body, glow, FULL_BRIGHT, NO_OVERLAY, strength * (bulb >> 16 & 255) / 255f, strength * (bulb >> 8 & 255) / 255f, strength * (bulb & 255) / 255f,
+		CarMeshDraw.drawLamps(part, body, glow, FULL_BRIGHT, NO_OVERLAY, strength * (bulb >> 16 & 255) / 255f, strength * (bulb >> 8 & 255) / 255f, strength * (bulb & 255) / 255f,
 				quadrants, this.frontBumperLost);
 	}
 
 	private void lamp(String part, MatrixStack.Entry body, VertexConsumer glow, float strength, int quadrants) {
-		CarMesh.drawLamps(part, body, glow, FULL_BRIGHT, NO_OVERLAY, strength, quadrants, this.frontBumperLost);
+		CarMeshDraw.drawLamps(part, body, glow, FULL_BRIGHT, NO_OVERLAY, strength, quadrants, this.frontBumperLost);
 	}
 }

@@ -31,7 +31,7 @@ final class CabinParts {
 		matrices.translate(column[0], column[1], column[2]);
 		matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(CarMesh.anchor("steering_tilt")[0]));
 		matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(car.spec.bike ? -car.getWheelAngle(tickDelta) : -MathHelper.lerp(tickDelta, car.prevSteer, car.getSteer()) * 130f));
-		CarMesh.draw("steering", matrices.peek(), consumer, light, NO_OVERLAY, 1f, 1f, 1f, 1f);
+		CarMeshDraw.draw("steering", matrices.peek(), consumer, light, NO_OVERLAY, 1f, 1f, 1f, 1f);
 		matrices.pop();
 
 		drawNeedles(cabin, matrices, consumer, light);
@@ -51,7 +51,7 @@ final class CabinParts {
 			matrices.translate(pivot[0], pivot[1], pivot[2]);
 			matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(CarMesh.anchor("wiper_tilt")[0]));
 			matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(angle));
-			CarMesh.draw("wiper", matrices.peek(), consumer, light, NO_OVERLAY, 1f, 1f, 1f, 1f);
+			CarMeshDraw.draw("wiper", matrices.peek(), consumer, light, NO_OVERLAY, 1f, 1f, 1f, 1f);
 			matrices.pop();
 		}
 	}
@@ -70,7 +70,7 @@ final class CabinParts {
 		matrices.translate(pivot[0], pivot[1], pivot[2]);
 		matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(tilt));
 		matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(angle));
-		CarMesh.draw(part, matrices.peek(), consumer, light, NO_OVERLAY, 1f, 1f, 1f, 1f);
+		CarMeshDraw.draw(part, matrices.peek(), consumer, light, NO_OVERLAY, 1f, 1f, 1f, 1f);
 		matrices.pop();
 	}
 
@@ -83,7 +83,7 @@ final class CabinParts {
 		matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees((float) Math.toDegrees(Math.atan2(-cabin.leverX, length))));
 		matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees((float) Math.toDegrees(Math.atan2(cabin.leverZ, length))));
 		// Under the driver's eye the lever stands out from the dark of the cabin
-		CarMesh.draw("gear_lever", matrices.peek(), consumer, lit ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light, NO_OVERLAY, 1f, 1f, 1f, 1f);
+		CarMeshDraw.draw("gear_lever", matrices.peek(), consumer, lit ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light, NO_OVERLAY, 1f, 1f, 1f, 1f);
 		matrices.pop();
 	}
 
@@ -93,7 +93,7 @@ final class CabinParts {
 		matrices.push();
 		matrices.translate(pivot[0], pivot[1], pivot[2]);
 		matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(degrees));
-		CarMesh.draw(part, matrices.peek(), consumer, light, NO_OVERLAY, 1f, 1f, 1f, 1f);
+		CarMeshDraw.draw(part, matrices.peek(), consumer, light, NO_OVERLAY, 1f, 1f, 1f, 1f);
 		matrices.pop();
 	}
 }

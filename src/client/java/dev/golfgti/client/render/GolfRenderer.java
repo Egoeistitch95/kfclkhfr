@@ -230,50 +230,50 @@ public class GolfRenderer extends EntityRenderer<GolfEntity> {
 
 		// Bodywork: tinted paint first, then the trim drawn over the very same faces
 		VertexConsumer paint = vertexConsumers.getBuffer(RenderLayer.getEntityCutout(CarMesh.paint()));
-		CarMesh.draw("body_paint", body, paint, light, NO_OVERLAY, red, green, blue, 1f);
+		CarMeshDraw.draw("body_paint", body, paint, light, NO_OVERLAY, red, green, blue, 1f);
 		for (int i = 0; i < PANELS.length; i++) {
 			if (stock[i]) {
-				CarMesh.draw(PANELS[i] + "_paint", at[i], paint, light, NO_OVERLAY, red, green, blue, 1f);
+				CarMeshDraw.draw(PANELS[i] + "_paint", at[i], paint, light, NO_OVERLAY, red, green, blue, 1f);
 			}
 		}
 		// Mirror housings in the body colour (the fleet's cars); they go with their doors
 		boolean mirrorLeft = attached[3] && !car.isLoose(GolfEntity.L_MIRROR_L);
 		boolean mirrorRight = attached[4] && !car.isLoose(GolfEntity.L_MIRROR_R);
 		if (mirrorLeft) {
-			CarMesh.draw("mirror_l_paint", mirrorAtL, paint, light, NO_OVERLAY, red, green, blue, 1f);
+			CarMeshDraw.draw("mirror_l_paint", mirrorAtL, paint, light, NO_OVERLAY, red, green, blue, 1f);
 		}
 		if (mirrorRight) {
-			CarMesh.draw("mirror_r_paint", mirrorAtR, paint, light, NO_OVERLAY, red, green, blue, 1f);
+			CarMeshDraw.draw("mirror_r_paint", mirrorAtR, paint, light, NO_OVERLAY, red, green, blue, 1f);
 		}
 		drawTool("tool_paint", tool, crash, paint, light, red, green, blue);
 		if (this.customs.pods != null) {
-			CarMesh.draw("pod_paint", this.customs.pods, paint, light, NO_OVERLAY, red, green, blue, 1f);
+			CarMeshDraw.draw("pod_paint", this.customs.pods, paint, light, NO_OVERLAY, red, green, blue, 1f);
 		}
 		if (!this.customs.fitted.isEmpty()) {
 			VertexConsumer fittedPaint = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(CarMesh.CUSTOMS_PAINT));
 			for (int i = 0; i < this.customs.fitted.size(); i++) {
 				CrashDeform bent = this.customs.unbend(this.customs.fittedAt.get(i));
-				CarMesh.draw(this.customs.fitted.get(i) + "_paint", this.customs.fittedAt.get(i), fittedPaint, light, NO_OVERLAY, red, green, blue, 1f);
+				CarMeshDraw.draw(this.customs.fitted.get(i) + "_paint", this.customs.fittedAt.get(i), fittedPaint, light, NO_OVERLAY, red, green, blue, 1f);
 				CarMesh.setDeform(bent);
 			}
 		}
 		VertexConsumer trim = vertexConsumers.getBuffer(RenderLayer.getEntityCutout(texture));
-		CarMesh.draw("body_paint", body, trim, light, NO_OVERLAY, dull, dull, dull, 1f);
+		CarMeshDraw.draw("body_paint", body, trim, light, NO_OVERLAY, dull, dull, dull, 1f);
 		for (int i = 0; i < PANELS.length; i++) {
 			if (stock[i]) {
-				CarMesh.draw(PANELS[i] + "_paint", at[i], trim, light, NO_OVERLAY, dull, dull, dull, 1f);
+				CarMeshDraw.draw(PANELS[i] + "_paint", at[i], trim, light, NO_OVERLAY, dull, dull, dull, 1f);
 			}
 		}
 
 		if (mirrorLeft) {
-			CarMesh.draw("mirror_l_paint", mirrorAtL, trim, light, NO_OVERLAY, dull, dull, dull, 1f);
+			CarMeshDraw.draw("mirror_l_paint", mirrorAtL, trim, light, NO_OVERLAY, dull, dull, dull, 1f);
 		}
 		if (mirrorRight) {
-			CarMesh.draw("mirror_r_paint", mirrorAtR, trim, light, NO_OVERLAY, dull, dull, dull, 1f);
+			CarMeshDraw.draw("mirror_r_paint", mirrorAtR, trim, light, NO_OVERLAY, dull, dull, dull, 1f);
 		}
 		drawTool("tool_paint", tool, crash, trim, light, dull, dull, dull);
 		if (this.customs.pods != null) {
-			CarMesh.draw("pod_paint", this.customs.pods, trim, light, NO_OVERLAY, dull, dull, dull, 1f);
+			CarMeshDraw.draw("pod_paint", this.customs.pods, trim, light, NO_OVERLAY, dull, dull, dull, 1f);
 		}
 
 		if (mods != 0L && charred < 0.3f) {
@@ -286,41 +286,41 @@ public class GolfRenderer extends EntityRenderer<GolfEntity> {
 		float scrapedRight = car.getScrape(GolfEntity.SCRAPE_RIGHT);
 		if (Math.max(scrapedRoof, Math.max(scrapedLeft, scrapedRight)) > 0.02f) {
 			VertexConsumer scratches = vertexConsumers.getBuffer(RenderLayer.getEntityTranslucentCull(SCRATCHES));
-			CarMesh.drawGrime("body_paint", body, scratches, light, NO_OVERLAY, CarMesh.GRIME_SCRAPES, scrapedRoof, scrapedLeft, scrapedRight);
+			CarMeshDraw.drawGrime("body_paint", body, scratches, light, NO_OVERLAY, CarMeshDraw.GRIME_SCRAPES, scrapedRoof, scrapedLeft, scrapedRight);
 			for (int i = 0; i < PANELS.length; i++) {
 				if (stock[i]) {
-					CarMesh.drawGrime(PANELS[i] + "_paint", at[i], scratches, light, NO_OVERLAY, CarMesh.GRIME_SCRAPES, scrapedRoof, scrapedLeft, scrapedRight);
+					CarMeshDraw.drawGrime(PANELS[i] + "_paint", at[i], scratches, light, NO_OVERLAY, CarMeshDraw.GRIME_SCRAPES, scrapedRoof, scrapedLeft, scrapedRight);
 				}
 			}
 		}
 		float dirt = car.getDirt() * (1f - charred);
 		if (dirt > 0.02f) {
 			VertexConsumer mud = vertexConsumers.getBuffer(RenderLayer.getEntityTranslucentCull(DIRT));
-			CarMesh.drawGrime("body_paint", body, mud, light, NO_OVERLAY, CarMesh.GRIME_DIRT, dirt, 0f, 0f);
+			CarMeshDraw.drawGrime("body_paint", body, mud, light, NO_OVERLAY, CarMeshDraw.GRIME_DIRT, dirt, 0f, 0f);
 			for (int i = 0; i < PANELS.length; i++) {
 				if (stock[i]) {
-					CarMesh.drawGrime(PANELS[i] + "_paint", at[i], mud, light, NO_OVERLAY, CarMesh.GRIME_DIRT, dirt, 0f, 0f);
+					CarMeshDraw.drawGrime(PANELS[i] + "_paint", at[i], mud, light, NO_OVERLAY, CarMeshDraw.GRIME_DIRT, dirt, 0f, 0f);
 				}
 			}
 		}
 
 		VertexConsumer solid = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(texture));
-		CarMesh.draw("body", body, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
+		CarMeshDraw.draw("body", body, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
 		for (int i = 0; i < PANELS.length; i++) {
 			if (stock[i]) {
-				CarMesh.draw(PANELS[i], at[i], solid, light, NO_OVERLAY, dull, dull, dull, 1f);
+				CarMeshDraw.draw(PANELS[i], at[i], solid, light, NO_OVERLAY, dull, dull, dull, 1f);
 			}
 		}
 		drawTool("tool", tool, crash, solid, light, dull, dull, dull);
 		LoadHeap.draw(car, tool, vertexConsumers, light);
 		if (this.customs.pods != null) {
-			CarMesh.draw("pod", this.customs.pods, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
+			CarMeshDraw.draw("pod", this.customs.pods, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
 		}
 		if (mirrorLeft) {
-			CarMesh.draw("mirror_l", mirrorAtL, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
+			CarMeshDraw.draw("mirror_l", mirrorAtL, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
 		}
 		if (mirrorRight) {
-			CarMesh.draw("mirror_r", mirrorAtR, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
+			CarMeshDraw.draw("mirror_r", mirrorAtR, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
 		}
 		int exhaust = rearGone ? 0 : Tuning.Slot.EXHAUST.of(mods);
 		MatrixStack.Entry pipe = null;
@@ -329,12 +329,12 @@ public class GolfRenderer extends EntityRenderer<GolfEntity> {
 			pipe = car.isLoose(GolfEntity.L_EXHAUST_HANGING)
 					? hinged(matrices, CarMesh.anchor("exhaust_mount"), 0, 0, 0, RotationAxis.POSITIVE_X.rotationDegrees(-13f)) : body;
 			if (exhaust == 0) {
-				CarMesh.draw("exhaust", pipe, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
+				CarMeshDraw.draw("exhaust", pipe, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
 			}
 		}
 		for (int seat = 0; seat < car.getPassengerList().size() && seat < 4; seat++) {
 			if (car.isBelted(seat)) {
-				CarMesh.draw("belt_worn_" + seat, body, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
+				CarMeshDraw.draw("belt_worn_" + seat, body, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
 			}
 		}
 		CarMesh.setDeform(null);
@@ -355,11 +355,11 @@ public class GolfRenderer extends EntityRenderer<GolfEntity> {
 		if (custom != null) {
 			for (int i = 0; i < this.customs.fitted.size(); i++) {
 				CrashDeform bent = this.customs.unbend(this.customs.fittedAt.get(i));
-				CarMesh.draw(this.customs.fitted.get(i), this.customs.fittedAt.get(i), custom, light, NO_OVERLAY, dull, dull, dull, 1f);
+				CarMeshDraw.draw(this.customs.fitted.get(i), this.customs.fittedAt.get(i), custom, light, NO_OVERLAY, dull, dull, dull, 1f);
 				CarMesh.setDeform(bent);
 			}
 			if (exhaust != 0 && pipe != null) {
-				CarMesh.draw("mod_exhaust_" + exhaust, pipe, custom, light, NO_OVERLAY, dull, dull, dull, 1f);
+				CarMeshDraw.draw("mod_exhaust_" + exhaust, pipe, custom, light, NO_OVERLAY, dull, dull, dull, 1f);
 			}
 		}
 
@@ -443,7 +443,7 @@ public class GolfRenderer extends EntityRenderer<GolfEntity> {
 	private static void drawTool(String part, MatrixStack.Entry at, CrashDeform crash, VertexConsumer consumer, int light, float r, float g, float b) {
 		if (at != null) {
 			CarMesh.setDeform(null);
-			CarMesh.draw(part, at, consumer, light, NO_OVERLAY, r, g, b, 1f);
+			CarMeshDraw.draw(part, at, consumer, light, NO_OVERLAY, r, g, b, 1f);
 			CarMesh.setDeform(crash);
 		}
 	}
@@ -487,10 +487,10 @@ public class GolfRenderer extends EntityRenderer<GolfEntity> {
 		if (panes == 0) {
 			return;
 		}
-		CarMesh.drawGlass("glass", body, consumer, light, NO_OVERLAY, shade, alpha, panes, cracks);
+		CarMeshDraw.drawGlass("glass", body, consumer, light, NO_OVERLAY, shade, alpha, panes, cracks);
 		for (int i = 0; i < PANELS.length; i++) {
 			if (attached[i]) {
-				CarMesh.drawGlass(PANELS[i] + "_glass", at[i], consumer, light, NO_OVERLAY, shade, alpha, panes, cracks);
+				CarMeshDraw.drawGlass(PANELS[i] + "_glass", at[i], consumer, light, NO_OVERLAY, shade, alpha, panes, cracks);
 			}
 		}
 	}

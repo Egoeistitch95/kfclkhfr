@@ -69,7 +69,7 @@ public class DebrisRenderer extends EntityRenderer<DebrisEntity> {
 			drawShell(debris, section, matrices, vertexConsumers, light, charred, dull);
 		} else if (kind == DebrisEntity.WHEEL) {
 			String wheel = charred > 0.6f && CarMesh.has("wheel_bare") ? "wheel_bare" : "wheel";
-			CarMesh.draw(wheel, matrices.peek(), vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(texture)), light, NO_OVERLAY, dull, dull, dull, 1f);
+			CarMeshDraw.draw(wheel, matrices.peek(), vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(texture)), light, NO_OVERLAY, dull, dull, dull, 1f);
 		} else {
 			float[] centre = CarMesh.anchor(name + "_center");
 			matrices.translate(-centre[0], -centre[1], -centre[2]);
@@ -81,9 +81,9 @@ public class DebrisRenderer extends EntityRenderer<DebrisEntity> {
 			// No culling here: a panel on the ground is seen from behind as often as from the front
 			String custom = fitted(debris, name);
 			if (custom == null || !replaces(name)) {
-				CarMesh.draw(name + "_paint", entry, vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(paint)), light, NO_OVERLAY, red, green, blue, 1f);
-				CarMesh.draw(name + "_paint", entry, vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(texture)), light, NO_OVERLAY, dull, dull, dull, 1f);
-				CarMesh.draw(name, entry, vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(texture)), light, NO_OVERLAY, dull, dull, dull, 1f);
+				CarMeshDraw.draw(name + "_paint", entry, vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(paint)), light, NO_OVERLAY, red, green, blue, 1f);
+				CarMeshDraw.draw(name + "_paint", entry, vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(texture)), light, NO_OVERLAY, dull, dull, dull, 1f);
+				CarMeshDraw.draw(name, entry, vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(texture)), light, NO_OVERLAY, dull, dull, dull, 1f);
 			}
 			if (custom != null) {
 				drawFitted(custom, entry, vertexConsumers, light, red, green, blue, dull);
@@ -91,12 +91,12 @@ public class DebrisRenderer extends EntityRenderer<DebrisEntity> {
 			if (kind == DebrisEntity.DOOR_L || kind == DebrisEntity.DOOR_R) {
 				// A door takes its mirror with it
 				String mirror = kind == DebrisEntity.DOOR_L ? "mirror_l" : "mirror_r";
-				CarMesh.draw(mirror + "_paint", entry, vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(paint)), light, NO_OVERLAY, red, green, blue, 1f);
-				CarMesh.draw(mirror + "_paint", entry, vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(texture)), light, NO_OVERLAY, dull, dull, dull, 1f);
-				CarMesh.draw(mirror, entry, vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(texture)), light, NO_OVERLAY, dull, dull, dull, 1f);
+				CarMeshDraw.draw(mirror + "_paint", entry, vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(paint)), light, NO_OVERLAY, red, green, blue, 1f);
+				CarMeshDraw.draw(mirror + "_paint", entry, vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(texture)), light, NO_OVERLAY, dull, dull, dull, 1f);
+				CarMeshDraw.draw(mirror, entry, vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(texture)), light, NO_OVERLAY, dull, dull, dull, 1f);
 			}
 			if (charred < 0.5f) {
-				CarMesh.draw(name + "_glass", entry, vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(texture)), light, NO_OVERLAY, 1f, 1f, 1f, 1f);
+				CarMeshDraw.draw(name + "_glass", entry, vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(texture)), light, NO_OVERLAY, 1f, 1f, 1f, 1f);
 			}
 		}
 		matrices.pop();
@@ -128,8 +128,8 @@ public class DebrisRenderer extends EntityRenderer<DebrisEntity> {
 	}
 
 	private static void drawFitted(String part, MatrixStack.Entry entry, VertexConsumerProvider vertexConsumers, int light, float red, float green, float blue, float dull) {
-		CarMesh.draw(part + "_paint", entry, vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(CarMesh.CUSTOMS_PAINT)), light, NO_OVERLAY, red, green, blue, 1f);
-		CarMesh.draw(part, entry, vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(CarMesh.CUSTOMS)), light, NO_OVERLAY, dull, dull, dull, 1f);
+		CarMeshDraw.draw(part + "_paint", entry, vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(CarMesh.CUSTOMS_PAINT)), light, NO_OVERLAY, red, green, blue, 1f);
+		CarMeshDraw.draw(part, entry, vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(CarMesh.CUSTOMS)), light, NO_OVERLAY, dull, dull, dull, 1f);
 	}
 
 	private final CrashDeform deform = new CrashDeform();
@@ -157,33 +157,33 @@ public class DebrisRenderer extends EntityRenderer<DebrisEntity> {
 		}
 		CarMesh.setRuptures(CarMesh.ruptures(zones));
 		VertexConsumer paint = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(CarMesh.paint()));
-		CarMesh.draw("body_paint", entry, paint, light, NO_OVERLAY, red, green, blue, 1f);
+		CarMeshDraw.draw("body_paint", entry, paint, light, NO_OVERLAY, red, green, blue, 1f);
 		String[] custom = new String[panels.length];
 		boolean[] standard = new boolean[panels.length];
 		for (int i = 0; i < panels.length; i++) {
 			custom[i] = (gone & bits[i]) == 0 ? fitted(debris, panels[i]) : null;
 			standard[i] = (gone & bits[i]) == 0 && (custom[i] == null || !replaces(panels[i]));
 			if (standard[i]) {
-				CarMesh.draw(panels[i] + "_paint", entry, paint, light, NO_OVERLAY, red, green, blue, 1f);
+				CarMeshDraw.draw(panels[i] + "_paint", entry, paint, light, NO_OVERLAY, red, green, blue, 1f);
 			}
 		}
 		VertexConsumer solid = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(texture));
-		CarMesh.draw("body_paint", entry, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
-		CarMesh.draw("body", entry, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
+		CarMeshDraw.draw("body_paint", entry, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
+		CarMeshDraw.draw("body", entry, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
 		for (int i = 0; i < panels.length; i++) {
 			if (standard[i]) {
-				CarMesh.draw(panels[i] + "_paint", entry, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
-				CarMesh.draw(panels[i], entry, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
+				CarMeshDraw.draw(panels[i] + "_paint", entry, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
+				CarMeshDraw.draw(panels[i], entry, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
 			}
 		}
 		if (section == CarMesh.SECTION_REAR && (gone & DebrisEntity.NO_EXHAUST) == 0) {
-			CarMesh.draw("exhaust", entry, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
+			CarMeshDraw.draw("exhaust", entry, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
 		}
 		if (section == CarMesh.SECTION_FRONT && CarMesh.has("pod")) {
 			// Pop-up headlamps stay in the nose, shut
-			CarMesh.draw("pod_paint", entry, paint, light, NO_OVERLAY, red, green, blue, 1f);
-			CarMesh.draw("pod_paint", entry, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
-			CarMesh.draw("pod", entry, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
+			CarMeshDraw.draw("pod_paint", entry, paint, light, NO_OVERLAY, red, green, blue, 1f);
+			CarMeshDraw.draw("pod_paint", entry, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
+			CarMeshDraw.draw("pod", entry, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
 		}
 		CarMesh.setOnly(0);
 		for (String part : custom) {
@@ -205,7 +205,7 @@ public class DebrisRenderer extends EntityRenderer<DebrisEntity> {
 			if (at[0] < 0) {
 				matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180f));
 			}
-			CarMesh.draw(wheel, matrices.peek(), solid, light, NO_OVERLAY, dull, dull, dull, 1f);
+			CarMeshDraw.draw(wheel, matrices.peek(), solid, light, NO_OVERLAY, dull, dull, dull, 1f);
 			matrices.pop();
 		}
 		if (charred < 0.5f) {
@@ -214,9 +214,9 @@ public class DebrisRenderer extends EntityRenderer<DebrisEntity> {
 			CarMesh.setDeform(this.deform.set(debris.getCrush()) ? this.deform : null);
 			CarMesh.setOnly(section);
 			if ((gone & (section == CarMesh.SECTION_ROOF ? GolfEntity.P_WINDSCREEN : GolfEntity.P_REAR_GLASS)) == 0) {
-				CarMesh.draw("glass", entry, glass, light, NO_OVERLAY, 1f, 1f, 1f, 1f);
+				CarMeshDraw.draw("glass", entry, glass, light, NO_OVERLAY, 1f, 1f, 1f, 1f);
 				if (section == CarMesh.SECTION_REAR && (gone & GolfEntity.P_HATCH) == 0) {
-					CarMesh.draw("hatch_glass", entry, glass, light, NO_OVERLAY, 1f, 1f, 1f, 1f);
+					CarMeshDraw.draw("hatch_glass", entry, glass, light, NO_OVERLAY, 1f, 1f, 1f, 1f);
 				}
 			}
 			CarMesh.setOnly(0);
