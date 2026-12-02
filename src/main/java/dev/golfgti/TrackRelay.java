@@ -32,10 +32,14 @@ public final class TrackRelay {
 		final Set<UUID> waiting = new HashSet<>();
 	}
 
-	private record Outgoing(String track, int index) {
+	private record Key(UUID owner, String track) {
 	}
 
-	private static final Map<String, Transfer> transfers = new HashMap<>();
+	private record Outgoing(Key key, int index) {
+	}
+
+	private static final int MAX_QUEUED_TRACKS = 2;
+	private static final Map<Key, Transfer> transfers = new HashMap<>();
 	private static final Map<UUID, ArrayDeque<Outgoing>> queues = new HashMap<>();
 	private static long now;
 
@@ -48,25 +52,29 @@ public final class TrackRelay {
 		if (!(entity instanceof GolfEntity car) || !car.getRadioTrack().equals(payload.track()) || payload.track().isEmpty() || car.distanceTo(player) > 96) {
 			return;
 		}
-		Transfer transfer = transfers.get(payload.track());
-		if (transfer != null && transfer.chunks != null && transfer.received == transfer.chunks.length) {
-			transfer.touched = now;
-			enqueue(player.getUuid(), payload.track(), transfer.chunks.length);
+		UUID owner = car.getRadioOwner();
+		if (owner == null) {
 			return;
 		}
-		UUID owner = car.getRadioOwner();
-		ServerPlayerEntity uploader = owner == null ? null : player.getServer().getPlayerManager().getPlayer(owner);
+		Key key = new Key(owner, payload.track());
+		Transfer transfer = transfers.get(key);
+		if (transfer != null && transfer.chunks != null && transfer.received == transfer.chunks.length) {
+			transfer.touched = now;
+			enqueue(player.getUuid(), key, transfer.chunks.length);
+			return;
+		}
+		ServerPlayerEntity uploader = player.getServer().getPlayerManager().getPlayer(owner);
 		if (uploader == null || uploader == player) {
 			return;
 		}
-		if (transfer == null || !owner.equals(transfer.owner)) {
-			if (transfer == null && transfers.size() >= KEPT) {
+		if (transfer == null) {
+			if (transfers.size() >= KEPT) {
 				// Make room: the one longest out of use goes
 				transfers.entrySet().stream().min((a, b) -> Long.compare(a.getValue().touched, b.getValue().touched)).map(Map.Entry::getKey).ifPresent(transfers::remove);
 			}
 			transfer = new Transfer();
 			transfer.owner = owner;
-			transfers.put(payload.track(), transfer);
+			transfers.put(key, transfer);
 			ServerPlayNetworking.send(uploader, new TrackRequestPayload(car.getId(), payload.track()));
 		}
 		transfer.touched = now;
@@ -75,7 +83,8 @@ public final class TrackRelay {
 
 	/** A piece of a file arriving from the player who was asked for it. */
 	public static void receive(ServerPlayerEntity player, TrackChunkPayload payload) {
-		Transfer transfer = transfers.get(payload.track());
+		Key key = new Key(player.getUuid(), payload.track());
+		Transfer transfer = transfers.get(key);
 		if (transfer == null || !player.getUuid().equals(transfer.owner) || payload.count() < 1 || payload.count() > TrackChunkPayload.MAX_CHUNKS) {
 			return;
 		}
@@ -89,17 +98,33 @@ public final class TrackRelay {
 		transfer.touched = now;
 		if (transfer.received == transfer.chunks.length) {
 			for (UUID waiting : transfer.waiting) {
-				enqueue(waiting, payload.track(), transfer.chunks.length);
+				enqueue(waiting, key, transfer.chunks.length);
 			}
 			transfer.waiting.clear();
 		}
 	}
 
-	private static void enqueue(UUID player, String track, int count) {
+	private static void enqueue(UUID player, Key track, int count) {
 		ArrayDeque<Outgoing> queue = queues.computeIfAbsent(player, key -> new ArrayDeque<>());
+		if (queue.stream().anyMatch(piece -> piece.key().equals(track)) || queue.stream().map(Outgoing::key).distinct().count() >= MAX_QUEUED_TRACKS) {
+			return;
+		}
 		for (int i = 0; i < count; i++) {
 			queue.add(new Outgoing(track, i));
 		}
+	}
+
+	/** Forgets everything about a player who left. */
+	public static void disconnect(UUID player) {
+		queues.remove(player);
+		for (Transfer transfer : transfers.values()) {
+			transfer.waiting.remove(player);
+		}
+	}
+
+	public static void clear() {
+		transfers.clear();
+		queues.clear();
 	}
 
 	/** Sends a few pieces to everybody who is waiting, so that a large file does not swamp the connection. */
@@ -114,9 +139,9 @@ public final class TrackRelay {
 			}
 			for (int i = 0; i < CHUNKS_PER_TICK && !entry.getValue().isEmpty(); i++) {
 				Outgoing piece = entry.getValue().poll();
-				Transfer transfer = transfers.get(piece.track());
+				Transfer transfer = transfers.get(piece.key());
 				if (transfer != null && transfer.chunks != null && transfer.received == transfer.chunks.length) {
-					ServerPlayNetworking.send(player, new TrackChunkPayload(piece.track(), piece.index(), transfer.chunks.length, transfer.chunks[piece.index()]));
+					ServerPlayNetworking.send(player, new TrackChunkPayload(piece.key().track(), piece.index(), transfer.chunks.length, transfer.chunks[piece.index()]));
 				}
 			}
 		}

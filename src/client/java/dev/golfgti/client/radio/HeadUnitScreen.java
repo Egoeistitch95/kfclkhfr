@@ -27,6 +27,9 @@ public class HeadUnitScreen extends Screen {
 	private ButtonWidget shuffleButton;
 	private ButtonWidget playlistButton;
 	private int scroll;
+	private boolean scanned;
+	private String resolvedTrack;
+	private java.nio.file.Path resolvedFile;
 	private int left;
 	private int top;
 
@@ -39,7 +42,10 @@ public class HeadUnitScreen extends Screen {
 	protected void init() {
 		this.left = (this.width - WIDTH) / 2;
 		this.top = (this.height - HEIGHT) / 2;
-		TrackLibrary.rescan();
+		if (!this.scanned) {
+			this.scanned = true;
+			TrackLibrary.rescan();
+		}
 		// Open on the playlist of whatever is playing
 		if (!this.car.getRadioTrack().isEmpty() && TrackLibrary.tracks().contains(this.car.getRadioTrack())) {
 			this.playlist = TrackLibrary.playlist(this.car.getRadioTrack());
@@ -88,8 +94,17 @@ public class HeadUnitScreen extends Screen {
 	}
 
 	/** Length of the playing track in seconds, or 0 while that is not known. */
+	/** Looks the playing track's file up again only when the track changes or its file is still missing. */
+	private void resolve() {
+		String track = this.car.getRadioTrack();
+		if (!track.equals(this.resolvedTrack) || this.resolvedFile == null) {
+			this.resolvedTrack = track;
+			this.resolvedFile = track.isEmpty() ? null : TrackLibrary.find(track);
+		}
+	}
+
 	private float length() {
-		java.nio.file.Path file = TrackLibrary.find(this.car.getRadioTrack());
+		java.nio.file.Path file = this.resolvedFile;
 		return file == null ? 0f : TrackLibrary.duration(file);
 	}
 
@@ -126,7 +141,9 @@ public class HeadUnitScreen extends Screen {
 	public void tick() {
 		if (this.client == null || this.client.player == null || this.client.player.getVehicle() != this.car) {
 			close();
+			return;
 		}
+		resolve();
 	}
 
 	private int listTop() {
@@ -178,7 +195,7 @@ public class HeadUnitScreen extends Screen {
 		Text line;
 		if (playing.isEmpty()) {
 			line = Text.translatable("golfgti.radio.stopped");
-		} else if (TrackLibrary.find(playing) == null) {
+		} else if (this.resolvedFile == null) {
 			line = Text.translatable("golfgti.radio.missing", TrackLibrary.displayName(playing));
 		} else {
 			line = Text.translatable("golfgti.radio.now_playing", TrackLibrary.displayName(playing));

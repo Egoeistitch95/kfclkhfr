@@ -4,8 +4,9 @@ import dev.golfgti.client.config.GolfGtiConfig;
 import dev.golfgti.GolfGti;
 import dev.golfgti.entity.GolfEntity;
 import dev.golfgti.tuning.Tuning;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.MovingSoundInstance;
 import net.minecraft.client.sound.SoundInstance;
@@ -16,7 +17,10 @@ import net.minecraft.util.math.MathHelper;
 
 /** Looping sounds that follow each car: two crossfaded engine layers, the horn, tyre squeal, wind, loose ground and the drone inside the cabin. */
 public final class CarSounds {
-	private static final Map<GolfEntity, Loop[]> ACTIVE = new WeakHashMap<>();
+	private static final Map<GolfEntity, Loop[]> ACTIVE = new HashMap<>();
+	/** Cars this near the camera get their loops; they are dropped again only beyond the second distance, so that none flap on the edge. */
+	private static final double START_RANGE = 24.0;
+	private static final double STOP_RANGE = 32.0;
 
 	private CarSounds() {
 	}
@@ -75,13 +79,23 @@ public final class CarSounds {
 		if (client.world == null || client.isPaused() || client.world.getTime() % 10 != 0) {
 			return;
 		}
+		Entity camera = client.getCameraEntity();
 		for (Entity entity : client.world.getEntities()) {
 			if (!(entity instanceof GolfEntity car)) {
 				continue;
 			}
 			Loop[] loops = ACTIVE.get(car);
-			if (loops != null && client.getSoundManager().isPlaying(loops[0])) {
+			boolean mine = camera != null && camera.getVehicle() == car;
+			double distance = camera == null ? Double.MAX_VALUE : camera.squaredDistanceTo(car);
+			if (loops != null && !mine && distance > STOP_RANGE * STOP_RANGE) {
+				stop(client, ACTIVE.remove(car));
 				continue;
+			}
+			if (!mine && distance > START_RANGE * START_RANGE || loops != null && client.getSoundManager().isPlaying(loops[0])) {
+				continue;
+			}
+			if (loops != null) {
+				stop(client, loops);
 			}
 			loops = new Loop[] {
 					new Loop(car, Kind.ENGINE, GolfGti.ENGINE_LOW, c -> engineLoad(c) * (1 - highMix(c)) * outsideShare(c), c -> c.getRpm() / 1500f),
@@ -114,6 +128,28 @@ public final class CarSounds {
 				client.getSoundManager().play(loop);
 			}
 		}
+		for (Iterator<Map.Entry<GolfEntity, Loop[]>> it = ACTIVE.entrySet().iterator(); it.hasNext();) {
+			Map.Entry<GolfEntity, Loop[]> entry = it.next();
+			if (entry.getKey().isRemoved() || entry.getKey().getWorld() != client.world) {
+				stop(client, entry.getValue());
+				it.remove();
+			}
+		}
+	}
+
+	private static void stop(MinecraftClient client, Loop[] loops) {
+		for (Loop loop : loops) {
+			client.getSoundManager().stop(loop);
+		}
+	}
+
+	/** Leaving a world: every loop goes, and no car is held on to. */
+	public static void clear() {
+		MinecraftClient client = MinecraftClient.getInstance();
+		for (Loop[] loops : ACTIVE.values()) {
+			stop(client, loops);
+		}
+		ACTIVE.clear();
 	}
 
 	static final class Loop extends MovingSoundInstance {

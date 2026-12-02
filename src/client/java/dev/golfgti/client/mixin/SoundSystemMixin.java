@@ -1,6 +1,7 @@
 package dev.golfgti.client.mixin;
 
 import dev.golfgti.client.CabinAcoustics;
+import dev.golfgti.entity.GolfEntity;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.client.sound.Channel;
@@ -29,6 +30,11 @@ public abstract class SoundSystemMixin {
 	@Unique
 	private final Map<SoundInstance, Integer> golfgti$filtered = new WeakHashMap<>();
 
+	@Inject(method = "tick()V", at = @At("HEAD"))
+	private void golfgti$newTick(CallbackInfo ci) {
+		CabinAcoustics.newTick();
+	}
+
 	@Inject(method = "tick()V", at = @At("TAIL"))
 	private void golfgti$filterSounds(CallbackInfo ci) {
 		int room = CabinAcoustics.roomChange();
@@ -37,8 +43,9 @@ public abstract class SoundSystemMixin {
 		}
 		// Sources are handed on from one sound to the next, so a sound that has ended must be filtered afresh if it returns
 		this.golfgti$filtered.keySet().retainAll(this.sources.keySet());
+		GolfEntity cabin = CabinAcoustics.listenerCar();
 		for (Map.Entry<SoundInstance, Channel.SourceManager> entry : this.sources.entrySet()) {
-			int step = CabinAcoustics.step(entry.getKey()) | (CabinAcoustics.echoes(entry.getKey()) ? CabinAcoustics.ECHO : 0);
+			int step = CabinAcoustics.step(entry.getKey(), cabin) | (CabinAcoustics.echoes(entry.getKey()) ? CabinAcoustics.ECHO : 0);
 			Integer before = this.golfgti$filtered.put(entry.getKey(), step);
 			if (before == null || before != step) {
 				entry.getValue().run(source -> CabinAcoustics.apply(((SourceAccessor) source).golfgti$pointer(), step));

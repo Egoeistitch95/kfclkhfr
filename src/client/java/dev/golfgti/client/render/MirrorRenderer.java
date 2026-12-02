@@ -41,6 +41,8 @@ public final class MirrorRenderer {
 	private static final long[] SEEN = {-1000, -1000, -1000};
 	private static final long[] DRAWN = {-1000, -1000, -1000};
 	private static GolfEntity car;
+	private static final int IDLE_FRAMES = 300;
+	private static int idle;
 	private static long frame;
 	private static int next;
 
@@ -137,6 +139,11 @@ public final class MirrorRenderer {
 			return;
 		}
 		frame++;
+		if (occupied(MinecraftClient.getInstance()) != null) {
+			idle = 0;
+		} else if (++idle == IDLE_FRAMES) {
+			release();
+		}
 		GolfGtiConfig.Mirrors quality = GolfGtiConfig.get().mirrors;
 		if (quality == GolfGtiConfig.Mirrors.OFF || quality == GolfGtiConfig.Mirrors.REDUCED && (frame & 1) == 1) {
 			return;
@@ -160,6 +167,23 @@ public final class MirrorRenderer {
 				return;
 			}
 		}
+	}
+
+	/** Frees the mirror pictures and their textures; they are made again when somebody next sits in a car. Render thread. */
+	public static void release() {
+		MinecraftClient client = MinecraftClient.getInstance();
+		for (int i = 0; i < COUNT; i++) {
+			if (TEXTURES[i] != null) {
+				client.getTextureManager().destroyTexture(TEXTURES[i]);
+				TEXTURES[i] = null;
+			}
+			if (TARGETS[i] != null) {
+				TARGETS[i].delete();
+				TARGETS[i] = null;
+			}
+			SEEN[i] = DRAWN[i] = -1000;
+		}
+		car = null;
 	}
 
 	private static boolean render(MinecraftClient client, GolfEntity golf, int mirror, RenderTickCounter tickCounter) {

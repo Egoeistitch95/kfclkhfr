@@ -60,6 +60,8 @@ final class Mp3Stream implements AudioStream {
 				// Skip the frame and carry on with the next one
 			} catch (BitstreamException e) {
 				return false;
+			} catch (RuntimeException e) {
+				throw new IOException("Unreadable MP3 data", e);
 			}
 		}
 		return false;

@@ -64,7 +64,7 @@ public final class DriverControls {
 		seatBelt = key("seat_belt", GLFW.GLFW_KEY_O);
 		tool = key("tool", GLFW.GLFW_KEY_R);
 		lock = key("lock", GLFW.GLFW_KEY_U);
-		bladeFloat = key("blade_float", GLFW.GLFW_KEY_X);
+		bladeFloat = key("blade_float", GLFW.GLFW_KEY_BACKSLASH);
 		bladeTiltLeft = key("blade_tilt_left", GLFW.GLFW_KEY_LEFT_BRACKET);
 		bladeTiltRight = key("blade_tilt_right", GLFW.GLFW_KEY_RIGHT_BRACKET);
 	}

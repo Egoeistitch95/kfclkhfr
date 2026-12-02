@@ -3,6 +3,8 @@ package dev.golfgti.client;
 import dev.golfgti.GolfGti;
 import dev.golfgti.client.radio.RadioSound;
 import dev.golfgti.entity.GolfEntity;
+import java.util.IdentityHashMap;
+import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.SoundInstance;
@@ -47,8 +49,26 @@ public final class CabinAcoustics {
 		return listener != null && listener.getVehicle() instanceof GolfEntity car && client.options.getPerspective().isFirstPerson() ? car : null;
 	}
 
+	private static final int[] PANELS = {GolfEntity.P_DOOR_L, GolfEntity.P_DOOR_R, GolfEntity.P_HATCH};
+	private static final int[] LOOSE_DOORS = {GolfEntity.L_DOOR_L, GolfEntity.L_DOOR_R, GolfEntity.L_HATCH};
+	private static final Map<GolfEntity, Float> OPENNESS = new IdentityHashMap<>();
+
+	/** Client thread, once per sound tick: openness is worked out afresh for the next one. */
+	public static void newTick() {
+		OPENNESS.clear();
+	}
+
 	/** How far the cabin is open to the outside: 0 with everything shut and whole, 1 for a bare shell. */
 	public static float openness(GolfEntity car) {
+		Float known = OPENNESS.get(car);
+		if (known == null) {
+			known = measure(car);
+			OPENNESS.put(car, known);
+		}
+		return known;
+	}
+
+	private static float measure(GolfEntity car) {
 		if (car.getChar() > 0.5f || car.spec.bike) {
 			return 1f;
 		}
@@ -59,10 +79,10 @@ public final class CabinAcoustics {
 		open += Math.max(car.getZoneDamage(GolfEntity.Z_REAR_L), car.getZoneDamage(GolfEntity.Z_REAR_R)) > 0.9f || roof > 0.5f ? 0.2f : 0f;
 		open += car.getZoneDamage(GolfEntity.Z_SIDE_L) > 0.8f || roof > 0.4f ? 0.25f : 0f;
 		open += car.getZoneDamage(GolfEntity.Z_SIDE_R) > 0.8f || roof > 0.4f ? 0.25f : 0f;
-		for (int door : new int[] {GolfEntity.P_DOOR_L, GolfEntity.P_DOOR_R, GolfEntity.P_HATCH}) {
+		for (int door : PANELS) {
 			open += car.isBroken(door) ? 0.35f : 0f;
 		}
-		for (int door : new int[] {GolfEntity.L_DOOR_L, GolfEntity.L_DOOR_R, GolfEntity.L_HATCH}) {
+		for (int door : LOOSE_DOORS) {
 			open += car.isLoose(door) ? 0.12f : 0f;
 		}
 		// A window wound down lets about as much in as one that is broken
@@ -73,7 +93,10 @@ public final class CabinAcoustics {
 
 	/** The share of its treble (0..1) that a sound keeps on its way to the listener. */
 	public static float treble(SoundInstance sound) {
-		GolfEntity cabin = listenerCar();
+		return treble(sound, listenerCar());
+	}
+
+	private static float treble(SoundInstance sound, GolfEntity cabin) {
 		if (sound instanceof RadioSound radio) {
 			// Heard from outside, a car stereo is mostly bass coming through the panels
 			return radio.car() == cabin ? 1f : MathHelper.lerp(openness(radio.car()), 0.08f, 1f) * outside(cabin);
@@ -107,7 +130,12 @@ public final class CabinAcoustics {
 	}
 
 	public static int step(SoundInstance sound) {
-		return Math.round(MathHelper.clamp(treble(sound), 0f, 1f) * STEPS);
+		return step(sound, listenerCar());
+	}
+
+	/** The same, for a caller that has already found the listener's car for this tick. */
+	public static int step(SoundInstance sound, GolfEntity cabin) {
+		return Math.round(MathHelper.clamp(treble(sound, cabin), 0f, 1f) * STEPS);
 	}
 
 	// ------------------------------------------------------------------ rooms

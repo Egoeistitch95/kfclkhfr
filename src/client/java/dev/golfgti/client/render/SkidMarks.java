@@ -57,6 +57,11 @@ public final class SkidMarks {
 
 	public static void register() {
 		WorldRenderEvents.AFTER_ENTITIES.register(SkidMarks::render);
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			world = null;
+			segments.clear();
+			trails.clear();
+		});
 	}
 
 	public static void mark(GolfEntity car, int wheel, double x, double y, double z) {

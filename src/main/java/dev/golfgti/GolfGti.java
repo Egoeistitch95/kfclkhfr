@@ -252,6 +252,8 @@ public class GolfGti implements ModInitializer {
 		ServerPlayNetworking.registerGlobalReceiver(TrackRequestPayload.ID, (payload, context) -> TrackRelay.request(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(TrackChunkPayload.ID, (payload, context) -> TrackRelay.receive(context.player(), payload));
 		ServerTickEvents.END_SERVER_TICK.register(TrackRelay::tick);
+		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> TrackRelay.disconnect(handler.getPlayer().getUuid()));
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> TrackRelay.clear());
 		ServerTickEvents.END_SERVER_TICK.register(ManualGiver::tick);
 
 		// Only the player in the driver's seat may steer the car's state.

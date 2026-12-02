@@ -170,7 +170,12 @@ public final class TrackLibrary {
 	/** Opens a track and runs it forward to a position in seconds. Returns how much audio that passed over, in seconds. */
 	public static AudioStream open(Path file, float seconds) throws IOException {
 		AudioStream stream = open(file);
-		skip(stream, seconds);
+		try {
+			skip(stream, seconds);
+		} catch (IOException | RuntimeException e) {
+			stream.close();
+			throw e;
+		}
 		return stream;
 	}
 

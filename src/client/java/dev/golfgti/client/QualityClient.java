@@ -80,8 +80,15 @@ public final class QualityClient {
 				}
 			}
 		}
+		if (!helpShown) {
+			cachedRows = null;
+		}
 		firstDriveHint(client, config);
 	}
+
+	/** Built when the overlay is shown or the vehicle changes, so that rebinding keys or changing language shows on the next opening. */
+	private static List<Row> cachedRows;
+	private static GolfEntity cachedCar;
 
 	/** On the first few drives, a few seconds in, says where the help is; the cluster's own hint comes first. */
 	private static void firstDriveHint(MinecraftClient client, GolfGtiConfig config) {
@@ -111,7 +118,11 @@ public final class QualityClient {
 			return;
 		}
 		GolfEntity car = client.player.getVehicle() instanceof GolfEntity c ? c : null;
-		List<Row> rows = rows(client, car);
+		if (cachedRows == null || cachedCar != car) {
+			cachedRows = rows(client, car);
+			cachedCar = car;
+		}
+		List<Row> rows = cachedRows;
 		TextRenderer font = client.textRenderer;
 		int lineHeight = font.fontHeight + 3;
 		int available = Math.max(4, (context.getScaledWindowHeight() - 40) / lineHeight);

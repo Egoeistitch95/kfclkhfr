@@ -278,7 +278,7 @@ and the driver's permission to change blocks, like everything else the cars knoc
 | Hazard lights | N |
 | Horn | B |
 | Wipers | Y |
-| Head unit | U |
+| Head unit | Z |
 | Seat belt (any seat) | O |
 | Wind your own side window up / down (any seat) | V |
 | Clutch pedal / manual clutch on/off | G / K |
@@ -425,7 +425,7 @@ Rain stays outside the car: it falls onto the roof, not through the cabin, and t
 
 ## Head unit
 
-Press **U** in any seat to open the head unit. It plays your own music: put `.mp3`, `.ogg` (Vorbis) or `.wav` files into the `golfgti/tracks` folder inside the game directory (the head unit has a button that opens it) and press *Rescan*. Pick a track from the list, skip back and forth, stop, and set the volume; when a track ends the next one starts.
+Press **Z** in any seat to open the head unit. It plays your own music: put `.mp3`, `.ogg` (Vorbis) or `.wav` files into the `golfgti/tracks` folder inside the game directory (the head unit has a button that opens it) and press *Rescan*. Pick a track from the list, skip back and forth, stop, and set the volume; when a track ends the next one starts.
 
 The music is heard inside the car and, more quietly, by anybody standing near it. On a server only the file name is shared: other players hear the track if they have a file of the same name in their own folder, and nothing otherwise. MP3 files are decoded by the bundled JLayer 1.0.1 library (LGPL), which ships inside the mod jar.
 

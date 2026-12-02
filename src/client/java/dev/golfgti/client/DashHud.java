@@ -114,12 +114,28 @@ public final class DashHud {
 		}
 		boolean mph = config.units == GolfGtiConfig.Units.MPH;
 		context.drawCenteredTextWithShadow(text, Integer.toString(Math.round(mph ? kmh * 0.621371f : kmh)), 198, 84, 0xFFE8E8E0);
-		context.drawCenteredTextWithShadow(text, mph ? String.format("%06.1f mi", car.getOdometer() * 0.621371f) : String.format("%06.1f km", car.getOdometer()), 58, 84, 0xFFA8A8B0);
+		context.drawCenteredTextWithShadow(text, odometer(car.getOdometer(), mph), 58, 84, 0xFFA8A8B0);
 		if (!car.getRadioTrack().isEmpty()) {
 			String playing = text.trimToWidth(dev.golfgti.client.radio.TrackLibrary.displayName(car.getRadioTrack()), 160);
 			context.drawTextWithShadow(text, Text.translatable("golfgti.radio.now_playing", playing), 4, -11, 0xFFFFB84A);
 		}
 		matrices.pop();
+	}
+
+	private static int odometerTenths = Integer.MIN_VALUE;
+	private static boolean odometerMph;
+	private static String odometerText = "";
+
+	/** The odometer text changes only every tenth of a unit, so it is formatted only then. */
+	private static String odometer(float km, boolean mph) {
+		float value = mph ? km * 0.621371f : km;
+		int tenths = Math.round(value * 10f);
+		if (tenths != odometerTenths || mph != odometerMph) {
+			odometerTenths = tenths;
+			odometerMph = mph;
+			odometerText = String.format(mph ? "%06.1f mi" : "%06.1f km", value);
+		}
+		return odometerText;
 	}
 
 	private static void needle(DrawContext context, int cx, int cy, int length, float degrees) {

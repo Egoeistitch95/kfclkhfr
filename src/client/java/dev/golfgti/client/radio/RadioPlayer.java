@@ -11,10 +11,14 @@ import java.io.OutputStream;
 import java.io.IOException;
 import dev.golfgti.net.TrackRequestPayload;
 import dev.golfgti.net.TrackChunkPayload;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.MinecraftClient;
@@ -45,6 +49,15 @@ public final class RadioPlayer {
 	private static byte[] upload;
 	private static int uploaded;
 	private static final Map<String, byte[][]> incoming = new HashMap<>();
+	/** Tracks this client asked the server for and is still waiting on, with the tick it asked at. */
+	private static final Map<String, Long> requested = new HashMap<>();
+	/** The tracks this player chose from a head unit lately; the only ones they will upload unasked. */
+	private static final java.util.LinkedHashSet<String> chosen = new java.util.LinkedHashSet<>();
+	private static final int MAX_REQUESTED = 16;
+	private static final long REQUEST_TICKS = 6000;
+	private static final long MAX_BUFFERED = 32L << 20;
+	private static final long MAX_SHARED = 256L << 20;
+	private static long ticks;
 
 	private static final Map<GolfEntity, Playing> playing = new WeakHashMap<>();
 	private static KeyBinding openKey;
@@ -53,15 +66,23 @@ public final class RadioPlayer {
 	}
 
 	public static void register() {
-		openKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.golfgti.radio", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_U, "key.categories.golfgti"));
+		openKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.golfgti.radio", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_Z, "key.categories.golfgti"));
 		TrackLibrary.rescan();
 		ClientTickEvents.END_CLIENT_TICK.register(RadioPlayer::tick);
 		ClientPlayNetworking.registerGlobalReceiver(TrackRequestPayload.ID, (payload, context) -> offer(payload.track()));
 		ClientPlayNetworking.registerGlobalReceiver(TrackChunkPayload.ID, (payload, context) -> receive(payload));
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> reset());
 	}
 
 	/** Sends a head unit command for the car the player is sitting in. */
 	public static void send(String track, int volume, boolean restart) {
+		if (!track.isEmpty()) {
+			chosen.remove(track);
+			chosen.add(track);
+			if (chosen.size() > 8) {
+				chosen.remove(chosen.iterator().next());
+			}
+		}
 		ClientPlayNetworking.send(new RadioPayload(track, volume, restart, -1));
 	}
 
@@ -72,12 +93,34 @@ public final class RadioPlayer {
 
 	/** The server asks for a track this player chose, for somebody who does not have it. One file goes at a time. */
 	private static void offer(String track) {
+		if (!uploadable(track)) {
+			return;
+		}
 		if (!wanted.contains(track) && wanted.size() < 8) {
 			wanted.add(track);
 		}
 	}
 
 	private static final ArrayDeque<String> wanted = new ArrayDeque<>();
+
+	/** Only a track this player chose, or one that is playing in the car they sit in, is theirs to hand out. */
+	private static boolean uploadable(String track) {
+		if (chosen.contains(track)) {
+			return true;
+		}
+		MinecraftClient client = MinecraftClient.getInstance();
+		return client.player != null && client.player.getVehicle() instanceof GolfEntity car && car.getRadioTrack().equals(track);
+	}
+
+	private static void reset() {
+		incoming.clear();
+		requested.clear();
+		chosen.clear();
+		wanted.clear();
+		playing.clear();
+		uploading = null;
+		upload = null;
+	}
 
 	private static void startUpload() {
 		String track = wanted.poll();
@@ -112,15 +155,24 @@ public final class RadioPlayer {
 		}
 	}
 
-	/** A piece of a track somebody nearby is playing; the last piece completes the file in the shared playlist. */
+	/** A piece of a track this client asked for; the last piece completes the file in the shared playlist. */
 	private static void receive(TrackChunkPayload payload) {
 		String track = payload.track();
-		if (!TrackLibrary.isSafe(track) || payload.count() < 1 || payload.count() > TrackChunkPayload.MAX_CHUNKS || payload.index() < 0 || payload.index() >= payload.count()) {
+		if (!requested.containsKey(track) || !TrackLibrary.isSafe(track) || payload.count() < 1 || payload.count() > TrackChunkPayload.MAX_CHUNKS
+				|| payload.index() < 0 || payload.index() >= payload.count()) {
 			return;
 		}
-		byte[][] pieces = incoming.computeIfAbsent(track, key -> new byte[payload.count()][]);
+		byte[][] pieces = incoming.get(track);
+		if (pieces == null) {
+			if (buffered() + (long) payload.count() * TrackChunkPayload.CHUNK > MAX_BUFFERED) {
+				return;
+			}
+			pieces = new byte[payload.count()][];
+			incoming.put(track, pieces);
+		}
 		if (pieces.length != payload.count()) {
 			incoming.remove(track);
+			requested.remove(track);
 			return;
 		}
 		pieces[payload.index()] = payload.data();
@@ -130,21 +182,77 @@ public final class RadioPlayer {
 			}
 		}
 		incoming.remove(track);
+		requested.remove(track);
 		try {
-			Path folder = TrackLibrary.folder().resolve(TrackLibrary.SHARED);
-			Files.createDirectories(folder);
-			Path file = folder.resolve(TrackLibrary.fileName(track));
-			try (OutputStream out = Files.newOutputStream(file)) {
-				for (byte[] piece : pieces) {
-					out.write(piece);
-				}
-			}
-			TrackLibrary.forget(file);
-			TrackLibrary.rescan();
+			store(track, pieces);
 			// Cars that were silent for want of this file get another go
 			playing.values().removeIf(state -> state.sound == null && state.track.equals(track));
 		} catch (IOException e) {
 			// Then that car stays silent here
+		}
+	}
+
+	/** What the unfinished transfers can come to, counting each as if every piece were full. */
+	private static long buffered() {
+		long total = 0;
+		for (byte[][] pieces : incoming.values()) {
+			total += (long) pieces.length * TrackChunkPayload.CHUNK;
+		}
+		return total;
+	}
+
+	/** Writes a finished transfer beside its destination and moves it into place, never over a file that is there. */
+	private static void store(String track, byte[][] pieces) throws IOException {
+		long size = 0;
+		for (byte[] piece : pieces) {
+			size += piece.length;
+		}
+		Path folder = TrackLibrary.folder().resolve(TrackLibrary.SHARED);
+		Files.createDirectories(folder);
+		Path file = folder.resolve(TrackLibrary.fileName(track));
+		if (Files.exists(file) || size > MAX_SHARED) {
+			return;
+		}
+		makeRoom(folder, size);
+		Path temp = Files.createTempFile(folder, "incoming", ".part");
+		try {
+			try (OutputStream out = Files.newOutputStream(temp)) {
+				for (byte[] piece : pieces) {
+					out.write(piece);
+				}
+			}
+			Files.move(temp, file);
+		} finally {
+			Files.deleteIfExists(temp);
+		}
+		TrackLibrary.forget(file);
+		TrackLibrary.rescan();
+	}
+
+	/** Deletes the oldest shared files until there is room for another of the given size. */
+	private static void makeRoom(Path folder, long size) throws IOException {
+		List<Path> files;
+		try (java.util.stream.Stream<Path> stream = Files.list(folder)) {
+			files = new ArrayList<>(stream.filter(Files::isRegularFile).toList());
+		}
+		files.sort(Comparator.comparingLong(file -> {
+			try {
+				return Files.getLastModifiedTime(file).toMillis();
+			} catch (IOException e) {
+				return 0L;
+			}
+		}));
+		long total = size;
+		for (Path file : files) {
+			total += Files.size(file);
+		}
+		for (Path file : files) {
+			if (total <= MAX_SHARED) {
+				break;
+			}
+			total -= Files.size(file);
+			Files.deleteIfExists(file);
+			TrackLibrary.forget(file);
 		}
 	}
 
@@ -158,6 +266,8 @@ public final class RadioPlayer {
 				client.setScreen(new HeadUnitScreen(car));
 			}
 		}
+		ticks++;
+		requested.values().removeIf(at -> ticks - at > REQUEST_TICKS);
 		pump();
 		if (client.isPaused()) {
 			return;
@@ -188,8 +298,9 @@ public final class RadioPlayer {
 				if (file != null) {
 					state.sound = new RadioSound(car, file);
 					client.getSoundManager().play(state.sound);
-				} else if (!state.asked && ClientPlayNetworking.canSend(TrackRequestPayload.ID)) {
+				} else if (!state.asked && ClientPlayNetworking.canSend(TrackRequestPayload.ID) && (requested.containsKey(track) || requested.size() < MAX_REQUESTED)) {
 					state.asked = true;
+					requested.put(track, ticks);
 					ClientPlayNetworking.send(new TrackRequestPayload(car.getId(), track));
 				}
 				playing.put(car, state);

@@ -27,7 +27,7 @@ opens the 54-slot cargo container; sneak-click at the back closes the doors. The
 Sneak-click anywhere else only prints a hint. The cargo adds up to 3.2 t of mass. Cargo spills when the vehicle is
 destroyed (the existing trunk spill). Gap: there is no door model, so open doors are only signalled by message and sound.
 
-**Dozer (D7G).** R lowers/raises the blade as before. While it is down: X toggles float (the blade stops cutting except
+**Dozer (D7G).** R lowers/raises the blade as before. While it is down: \ toggles float (the blade stops cutting except
 snow layers); [ and ] tilt the blade left/right (press again to level; float and tilt reset when lifted); a tilted
 blade pulls the machine toward its low side. Earth cut by the blade now goes into a pile in front of the blade (15
 slots, 3 t, adds mass, drawn as a heap before the blade) instead of dropping; lifting the blade lets the pile go ahead
@@ -70,7 +70,7 @@ Model: built in Java (`TrailerRenderer`) from boxes with a texture made by `tool
   points call `machinery.cutEarth`; `remove` spills the pile; `tick` skips simulation while carried; `canAddPassenger`
   is false while carried; NBT keys `Machinery`, `BladePile`, `TowLeader`.
 - `CarActionPayload`: `BLADE_FLOAT=60`, `BLADE_TILT_LEFT=61`, `BLADE_TILT_RIGHT=62` (handled in the `default` branch of `handleAction`).
-- `DriverControls`: keys `blade_float` (X), `blade_tilt_left` ([), `blade_tilt_right` (]). **Add these to the key-help
+- `DriverControls`: keys `blade_float` (\), `blade_tilt_left` ([), `blade_tilt_right` (]). **Add these to the key-help
   overlay** (dozer section), together with R (tool).
 - `GolfGti`: `MachineryRegistry.init()` and two creative-tab entries; `GolfGtiClient`: trailer renderer.
 - Physics/keys engineer: the tow rope ignores `isLocked()`; the trailer refuses to winch a locked car; `Machinery.interact`
