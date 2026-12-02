@@ -101,7 +101,7 @@ final class CarCollision {
 		double own = Math.max(car.spec.outlineNose, -car.spec.outlineTail) + 1.0;
 		double reach = own + 9.0;
 		List<Entity> near = car.getWorld().getOtherEntities(car, new Box(car.getX() - reach, car.getY() - 4, car.getZ() - reach, car.getX() + reach,
-				car.getY() + car.spec.outlineTop + 4, car.getZ() + reach), e -> e instanceof GolfEntity && e.isAlive());
+				car.getY() + car.spec.outlineTop + 4, car.getZ() + reach), e -> (e instanceof GolfEntity || e instanceof TrailerEntity trailer && !trailer.isCoupledTo(car)) && e.isAlive());
 		if (near.isEmpty()) {
 			return horizontal;
 		}
@@ -109,17 +109,17 @@ final class CarCollision {
 		double dx = horizontal.x;
 		double dz = horizontal.z;
 		for (Entity entity : near) {
-			GolfEntity other = (GolfEntity) entity;
-			double span = own + Math.max(other.spec.outlineNose, -other.spec.outlineTail) + 1.0;
-			double ox = other.getX() - car.getX();
-			double oz = other.getZ() - car.getZ();
+			GolfEntity other = entity instanceof GolfEntity vehicle ? vehicle : null;
+			double span = own + (other != null ? Math.max(other.spec.outlineNose, -other.spec.outlineTail) : TrailerEntity.DRAWBAR) + 1.0;
+			double ox = entity.getX() - car.getX();
+			double oz = entity.getZ() - car.getZ();
 			if (ox * ox + oz * oz > span * span) {
 				continue;
 			}
 			if (mine == null) {
 				mine = outlineBoxes();
 			}
-			List<Box> theirs = other.outlineBoxes();
+			List<Box> theirs = other != null ? other.outlineBoxes() : ((TrailerEntity) entity).outlineBoxes();
 			if (Math.abs(dx) >= Math.abs(dz)) {
 				dx = OutlineSweep.sweep(mine, theirs, true, dx, 0, 0);
 				dz = OutlineSweep.sweep(mine, theirs, false, dz, dx, 0);

@@ -989,7 +989,11 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 				pushTrackers();
 			}
 		} else {
-			if (this.lerpSteps > 0) {
+			if (getWorld().isClient && this.age - this.seatedAge <= 2) {
+				// On a trailer's deck, which sets this vehicle down itself
+				this.lerpSteps = 0;
+				seatedBefore();
+			} else if (this.lerpSteps > 0) {
 				lerpPosAndRotation(this.lerpSteps, this.lerpX, this.lerpY, this.lerpZ, this.lerpYaw, this.lerpPitch);
 				this.lerpSteps--;
 			}
@@ -1004,6 +1008,9 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 		} else {
 			serverTick();
 			busTick();
+		}
+		if (this.trailer != null && !this.trailer.followBehind(this)) {
+			this.trailer = null;
 		}
 		keepClear();
 		checkBlockCollision();
@@ -1077,6 +1084,41 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 	double carriedZ;
 	float carriedYaw;
 	boolean carriedKnown;
+	/** The trailer on the hitch, which names itself here every tick and is drawn along once this vehicle has moved. */
+	TrailerEntity trailer;
+	/** Client: where a trailer last set this vehicle down on its deck, and where before that. */
+	private Vec3d seatedAt = Vec3d.ZERO;
+	private Vec3d seatedFrom = Vec3d.ZERO;
+	private float seatedYaw;
+	private float seatedYawFrom;
+	private int seatedAge = -100;
+
+	/**
+	 * Client: a trailer sets its load down every tick. Either of the two may be ticked first, so where the load was a
+	 * tick ago is kept here and given back to the renderer after its own tick has overwritten it.
+	 */
+	public void seatOn(Vec3d at, float yaw) {
+		boolean fresh = this.age - this.seatedAge > 2;
+		this.seatedFrom = fresh ? at : this.seatedAt;
+		this.seatedYawFrom = fresh ? yaw : this.seatedYaw;
+		this.seatedAt = at;
+		this.seatedYaw = yaw;
+		this.seatedAge = this.age;
+		this.lerpSteps = 0;
+		setPosition(at);
+		setYaw(yaw);
+		seatedBefore();
+	}
+
+	private void seatedBefore() {
+		this.prevX = this.seatedFrom.x;
+		this.prevY = this.seatedFrom.y;
+		this.prevZ = this.seatedFrom.z;
+		this.lastRenderX = this.seatedFrom.x;
+		this.lastRenderY = this.seatedFrom.y;
+		this.lastRenderZ = this.seatedFrom.z;
+		this.prevYaw = this.seatedYawFrom;
+	}
 	/** How far below a surface feet may be and still step up onto it. */
 	static final double DECK_STEP = 0.5;
 

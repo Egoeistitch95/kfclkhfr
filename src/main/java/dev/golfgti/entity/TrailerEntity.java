@@ -1,9 +1,14 @@
 package dev.golfgti.entity;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.MovementType;
 import net.minecraft.entity.damage.DamageSource;
 import dev.golfgti.block.CustomsWorkbenchBlock;
@@ -14,6 +19,7 @@ import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
@@ -48,7 +54,12 @@ public class TrailerEntity extends Entity implements dev.golfgti.tuning.Tunable 
 	/** The workshop's fittings, packed as a car's are, and the colour of the paintwork; white leaves it as galvanised. */
 	private static final TrackedData<Long> MODS = DataTracker.registerData(TrailerEntity.class, TrackedDataHandlerRegistry.LONG);
 	private static final TrackedData<Integer> COLOR = DataTracker.registerData(TrailerEntity.class, TrackedDataHandlerRegistry.INTEGER);
+	/** The tractor and the car on the deck by their network ids, so that each client can keep them together itself; -1 for none. */
+	private static final TrackedData<Integer> TRACTOR_ID = DataTracker.registerData(TrailerEntity.class, TrackedDataHandlerRegistry.INTEGER);
+	private static final TrackedData<Integer> CARRIED_ID = DataTracker.registerData(TrailerEntity.class, TrackedDataHandlerRegistry.INTEGER);
 	public static final int BARE_COLOR = 0xFFFFFF;
+	/** How far round the trailer folds against its tractor, in degrees, before the drawbar meets the tail. */
+	private static final float MAX_BEND = 55f;
 
 	private UUID tractor;
 	private int tractorLost;
@@ -58,6 +69,8 @@ public class TrailerEntity extends Entity implements dev.golfgti.tuning.Tunable 
 	private boolean unloading;
 	private Vec3d winchFrom = Vec3d.ZERO;
 	private float winchYaw;
+	/** Who stood on the deck last tick, and where. */
+	private Map<Entity, Vec3d> aboard = new HashMap<>();
 
 	private int lerpSteps;
 	private double lerpX;
@@ -108,6 +121,8 @@ public class TrailerEntity extends Entity implements dev.golfgti.tuning.Tunable 
 		builder.add(HITCHED, false);
 		builder.add(MODS, 0L);
 		builder.add(COLOR, BARE_COLOR);
+		builder.add(TRACTOR_ID, -1);
+		builder.add(CARRIED_ID, -1);
 	}
 
 	// ------------------------------------------------------------------ geometry
@@ -129,26 +144,40 @@ public class TrailerEntity extends Entity implements dev.golfgti.tuning.Tunable 
 	@Override
 	public void tick() {
 		super.tick();
-		if (getWorld().isClient) {
-			clientTick();
+		World world = getWorld();
+		GolfEntity car = null;
+		if (world.isClient) {
+			car = isHitched() && world.getEntityById(this.dataTracker.get(TRACTOR_ID)) instanceof GolfEntity found && !found.isRemoved() ? found : null;
+			clientTick(car != null);
+		} else if (world instanceof ServerWorld server) {
+			car = tickTractor(server);
+			tickCarried(server);
+			Vec3d here = getPos();
+			this.speed = this.lastServerPos == null ? 0 : Math.hypot(here.x - this.lastServerPos.x, here.z - this.lastServerPos.z) * 20;
+			this.lastServerPos = here;
+		}
+		if (car != null) {
+			// The tractor draws the trailer after it at the end of its own tick, on both sides, so that the two are
+			// never a tick's travel apart
+			car.trailer = this;
 			return;
 		}
-		if (!(getWorld() instanceof ServerWorld server)) {
-			return;
-		}
-		tickTractor(server);
-		tickCarried(server);
-		Vec3d here = getPos();
-		this.speed = this.lastServerPos == null ? 0 : Math.hypot(here.x - this.lastServerPos.x, here.z - this.lastServerPos.z) * 20;
-		this.lastServerPos = here;
-		if (this.tractor == null || !isHitched()) {
+		Vec3d from = getPos();
+		if (!world.isClient) {
 			// Parked: it settles on the ground and stays there
 			move(MovementType.SELF, new Vec3d(0, isOnGround() ? -0.05 : -0.3, 0));
 		}
+		deck(from, getYaw());
 	}
 
-	private void clientTick() {
-		if (this.lerpSteps > 0) {
+	private void clientTick(boolean towed) {
+		if (towed) {
+			// Behind a tractor it is placed from the tractor; what the server says only corrects a heading gone astray
+			if (this.lerpSteps > 0 && Math.abs(MathHelper.wrapDegrees((float) this.lerpYaw - getYaw())) > 35f) {
+				setYaw((float) this.lerpYaw);
+			}
+			this.lerpSteps = 0;
+		} else if (this.lerpSteps > 0) {
 			lerpPosAndRotation(this.lerpSteps, this.lerpX, this.lerpY, this.lerpZ, this.lerpYaw, 0);
 			this.lerpSteps--;
 		}
@@ -166,19 +195,38 @@ public class TrailerEntity extends Entity implements dev.golfgti.tuning.Tunable 
 		this.ramp += MathHelper.clamp(target - this.ramp, -0.05f, 0.05f);
 	}
 
-	/** Follows the tractor: the axle runs along the trailer's own heading, so the hitch pulls it into line behind. */
-	private void tickTractor(ServerWorld server) {
+	/** Finds the tractor and lays the trailer's weight on it. */
+	private GolfEntity tickTractor(ServerWorld server) {
 		if (this.tractor == null) {
-			return;
+			this.dataTracker.set(TRACTOR_ID, -1);
+			return null;
 		}
 		if (!(server.getEntity(this.tractor) instanceof GolfEntity car) || car.isRemoved()) {
+			this.dataTracker.set(TRACTOR_ID, -1);
 			if (++this.tractorLost > 200) {
 				unhitch(null);
 			}
-			return;
+			return null;
 		}
 		this.tractorLost = 0;
+		this.dataTracker.set(TRACTOR_ID, car.getId());
 		car.machinery.addTowed(TRAILER_KG + (this.carried != null && server.getEntity(this.carried) instanceof GolfEntity on ? on.spec.mass : 0));
+		return car;
+	}
+
+	/**
+	 * Follows the tractor, which calls this once it has moved: the axle runs along the trailer's own heading, so the
+	 * hitch pulls it into line behind. The coupling is rigid. A trailer that cannot follow, against a wall or
+	 * another vehicle, holds its tractor, and one folded round as far as it goes is dragged sideways on its tyres.
+	 * Returns false if this is no longer that vehicle's trailer.
+	 */
+	boolean followBehind(GolfEntity car) {
+		World world = getWorld();
+		if (isRemoved() || !isHitched() || this.dataTracker.get(TRACTOR_ID) != car.getId()) {
+			return false;
+		}
+		Vec3d from = getPos();
+		float yawFrom = getYaw();
 		Vec3d hitch = tractorHitch(car);
 		double yaw = Math.toRadians(getYaw());
 		double hx = -Math.sin(yaw);
@@ -186,40 +234,241 @@ public class TrailerEntity extends Entity implements dev.golfgti.tuning.Tunable 
 		double rx = getX() - hitch.x;
 		double rz = getZ() - hitch.z;
 		double along = rx * hx + rz * hz;
-		double c = rx * rx + rz * rz - DRAWBAR * DRAWBAR;
-		double disc = along * along - c;
-		double s;
+		double disc = along * along - (rx * rx + rz * rz - DRAWBAR * DRAWBAR);
+		double s = -along;
 		if (disc >= 0) {
 			double root = Math.sqrt(disc);
-			double s1 = -along + root;
-			double s2 = -along - root;
-			s = Math.abs(s1) < Math.abs(s2) ? s1 : s2;
-		} else {
-			s = -along;
+			s = Math.abs(root - along) < Math.abs(-root - along) ? root - along : -root - along;
 		}
-		s = MathHelper.clamp(s, -2.0, 2.0);
-		Vec3d before = getPos();
-		move(MovementType.SELF, new Vec3d(hx * s, 0, hz * s));
+		s = MathHelper.clamp(s, -4.0, 4.0);
+		move(MovementType.SELF, limitByTraffic(new Vec3d(hx * s, 0, hz * s)));
 		move(MovementType.SELF, new Vec3d(0, isOnGround() ? -0.05 : -0.3, 0));
 		double dx = hitch.x - getX();
 		double dz = hitch.z - getZ();
 		double gap = Math.sqrt(dx * dx + dz * dz);
-		if (gap > DRAWBAR + 1.5) {
-			// Stuck on something while the tractor drove on: the drawbar slips off
-			unhitch(null);
+		if (gap > DRAWBAR + 6.0) {
+			// The tractor has been taken somewhere else altogether
+			if (!world.isClient) {
+				unhitch(null);
+			}
+			return false;
+		}
+		float heading = gap > 1.0e-3 ? (float) Math.toDegrees(Math.atan2(-dx, dz)) : getYaw();
+		float bend = MathHelper.wrapDegrees(heading - car.getYaw());
+		boolean folded = Math.abs(bend) > MAX_BEND;
+		if (folded) {
+			heading = car.getYaw() + MathHelper.clamp(bend, -MAX_BEND, MAX_BEND);
+		}
+		setYaw(heading);
+		double slack = gap - DRAWBAR;
+		boolean drives = car.isLogicalSideForUpdatingMovement();
+		if (!folded && Math.abs(slack) > 0.02 && drives && gap > 1.0e-3) {
+			// The trailer is stopped by something: the tractor goes no further than the drawbar lets it
+			car.setPosition(car.getX() - dx / gap * slack, car.getY(), car.getZ() - dz / gap * slack);
+			if (car.speed * slack > 0) {
+				car.speed *= 0.5f;
+			}
+		} else if (folded || Math.abs(slack) > 0.02) {
+			seat(car);
+			if (folded && drives) {
+				car.speed *= 0.9f;
+			}
+		}
+		if (!world.isClient) {
+			this.velocityDirty = true;
+			if (from.squaredDistanceTo(getPos()) > 1.0e-6) {
+				this.velocityModified = true;
+			}
+		}
+		deck(from, yawFrom);
+		seatCarried();
+		return true;
+	}
+
+	/** Puts the axle exactly a drawbar's length behind the hitch, on the heading it has. */
+	private void seat(GolfEntity car) {
+		Vec3d hitch = tractorHitch(car);
+		double yaw = Math.toRadians(getYaw());
+		setPosition(hitch.x + Math.sin(yaw) * DRAWBAR, getY(), hitch.z - Math.cos(yaw) * DRAWBAR);
+	}
+
+	/** The car on the deck goes with it in the same tick; each side sets down its own. */
+	private void seatCarried() {
+		if (state() != STATE_LOADED || !(getWorld().getEntityById(this.dataTracker.get(CARRIED_ID)) instanceof GolfEntity load) || load.isRemoved()) {
 			return;
 		}
-		if (gap > 0.5) {
-			setYaw((float) Math.toDegrees(Math.atan2(-dx, dz)));
+		Vec3d at = deckPosition(load);
+		if (getWorld().isClient) {
+			load.seatOn(at, getYaw());
+		} else {
+			place(load, at, getYaw());
 		}
-		this.velocityDirty = true;
-		if (before.squaredDistanceTo(getPos()) > 1.0e-6) {
-			this.velocityModified = true;
+	}
+
+	public boolean isCoupledTo(GolfEntity car) {
+		return car.getId() == this.dataTracker.get(TRACTOR_ID) || car.getId() == this.dataTracker.get(CARRIED_ID);
+	}
+
+	// ------------------------------------------------------------------ collision
+
+	/** The deck and the drawbar as boxes in the world, as a vehicle's outline is given. */
+	List<Box> outlineBoxes() {
+		List<Box> out = new ArrayList<>();
+		for (int i = 0; i < 10; i++) {
+			double from = DECK_REAR + (DECK_FRONT - DECK_REAR) * i / 10;
+			slice(out, from, from + (DECK_FRONT - DECK_REAR) / 10, HALF_WIDTH, DECK_HEIGHT + 0.1);
 		}
+		for (int i = 0; i < 3; i++) {
+			double from = DECK_FRONT + (DRAWBAR - DECK_FRONT) * i / 3;
+			slice(out, from, from + (DRAWBAR - DECK_FRONT) / 3, 0.12, DECK_HEIGHT);
+		}
+		return out;
+	}
+
+	private void slice(List<Box> out, double from, double to, double half, double top) {
+		double yaw = Math.toRadians(getYaw());
+		double fx = -Math.sin(yaw);
+		double fz = Math.cos(yaw);
+		int cells = Math.max(1, (int) Math.round(half * 4));
+		double hw = half / cells;
+		double hl = (to - from) / 2;
+		double middle = (from + to) / 2;
+		double bx = Math.abs(fz) * hw + Math.abs(fx) * hl;
+		double bz = Math.abs(fx) * hw + Math.abs(fz) * hl;
+		for (int cell = 0; cell < cells; cell++) {
+			double across = -half + hw * (2 * cell + 1);
+			double cx = getX() + fx * middle + fz * across;
+			double cz = getZ() + fz * middle - fx * across;
+			out.add(new Box(cx - bx, getY() + 0.15, cz - bz, cx + bx, getY() + top, cz + bz));
+		}
+	}
+
+	/** Other vehicles and trailers stop the trailer outline to outline. */
+	private Vec3d limitByTraffic(Vec3d step) {
+		if (step.x == 0 && step.z == 0) {
+			return step;
+		}
+		List<Entity> near = getWorld().getOtherEntities(this, Box.of(getPos(), 26, 10, 26),
+				e -> e.isAlive() && (e instanceof GolfEntity car ? !isCoupledTo(car) && !car.machinery.isCarried() : e instanceof TrailerEntity));
+		if (near.isEmpty()) {
+			return step;
+		}
+		List<Box> mine = outlineBoxes();
+		double dx = step.x;
+		double dz = step.z;
+		for (Entity entity : near) {
+			List<Box> theirs = entity instanceof GolfEntity car ? car.outlineBoxes() : ((TrailerEntity) entity).outlineBoxes();
+			// Already in one another, there is nothing to be had from standing still
+			if (OutlineSweep.overlaps(mine, theirs, 0, 0)) {
+				continue;
+			}
+			if (Math.abs(dx) >= Math.abs(dz)) {
+				dx = OutlineSweep.sweep(mine, theirs, true, dx, 0, 0);
+				dz = OutlineSweep.sweep(mine, theirs, false, dz, dx, 0);
+			} else {
+				dz = OutlineSweep.sweep(mine, theirs, false, dz, 0, 0);
+				dx = OutlineSweep.sweep(mine, theirs, true, dx, 0, dz);
+			}
+		}
+		return dx == step.x && dz == step.z ? step : new Vec3d(dx, 0, dz);
+	}
+
+	/**
+	 * The deck is a floor: whoever is over it stands on it and is carried along, and whoever walks into its side is
+	 * put back out. With the ramps down it is walked up from behind. The server moves creatures and things, and each
+	 * client its own player.
+	 */
+	private void deck(Vec3d from, float yawFrom) {
+		World world = getWorld();
+		double yaw = Math.toRadians(getYaw());
+		double fx = -Math.sin(yaw);
+		double fz = Math.cos(yaw);
+		float turned = MathHelper.wrapDegrees(getYaw() - yawFrom);
+		double cos = Math.cos(Math.toRadians(turned));
+		double sin = Math.sin(Math.toRadians(turned));
+		// Not after a teleport
+		boolean carries = from.squaredDistanceTo(getPos()) < 64;
+		Map<Entity, Vec3d> before = this.aboard;
+		this.aboard = new HashMap<>();
+		for (Entity entity : world.getOtherEntities(this, getBoundingBox().expand(4.0, 2.5, 4.0),
+				e -> (e instanceof LivingEntity || e instanceof ItemEntity) && e.isAlive() && !e.isSpectator() && !e.noClip && !e.hasVehicle())) {
+			double r = entity.getWidth() / 2;
+			double dx = entity.getX() - getX();
+			double dz = entity.getZ() - getZ();
+			double along = dx * fx + dz * fz;
+			double across = dx * fz - dz * fx;
+			double feet = entity.getY() - getY();
+			if (entity instanceof PlayerEntity player ? !player.isMainPlayer() : world.isClient) {
+				// Moved by their own client: here they are only kept from being thrown out for floating
+				if (entity instanceof ServerPlayerEntity rider && rider.networkHandler != null && feet > 0.4 && feet < 3.0 && along < DECK_FRONT + 2
+						&& along > DECK_REAR - 2 && Math.abs(across) < HALF_WIDTH + 1) {
+					((dev.golfgti.mixin.FloatingAccessor) rider.networkHandler).golfgti$setFloatingTicks(0);
+				}
+				continue;
+			}
+			Vec3d was = before.get(entity);
+			if (was != null && carries) {
+				double px = was.x - from.x;
+				double pz = was.z - from.z;
+				Vec3d carry = new Vec3d(getX() + px * cos - pz * sin - was.x, getY() - from.y, getZ() + pz * cos + px * sin - was.z);
+				if (carry.lengthSquared() > 1.0e-8) {
+					entity.move(MovementType.SELF, carry);
+				}
+				if (turned != 0f) {
+					entity.setYaw(entity.getYaw() + turned);
+					if (entity instanceof LivingEntity living) {
+						living.setHeadYaw(living.getHeadYaw() + turned);
+						living.setBodyYaw(living.bodyYaw + turned);
+					}
+				}
+				dx = entity.getX() - getX();
+				dz = entity.getZ() - getZ();
+				along = dx * fx + dz * fz;
+				across = dx * fz - dz * fx;
+				feet = entity.getY() - getY();
+			}
+			boolean over = along <= DECK_FRONT && along >= DECK_REAR && Math.abs(across) <= HALF_WIDTH;
+			// The ramps lie on the ground behind until a car is on
+			double stepUp = state() != STATE_LOADED && along < DECK_REAR + 0.8 ? 0.9 : 0.5;
+			if (over && feet <= DECK_HEIGHT + 1.6 && (feet >= DECK_HEIGHT - stepUp || was != null)) {
+				if (feet < DECK_HEIGHT + 0.02 && entity.getVelocity().y <= 0.05) {
+					entity.setPosition(entity.getX(), getY() + DECK_HEIGHT, entity.getZ());
+					entity.setVelocity(entity.getVelocity().multiply(1, 0, 1));
+					entity.setOnGround(true);
+					entity.fallDistance = 0f;
+				}
+				this.aboard.put(entity, entity.getPos());
+				continue;
+			}
+			double side = HALF_WIDTH + r - Math.abs(across);
+			double front = DECK_FRONT + r - along;
+			double back = along - DECK_REAR + r;
+			if (feet >= DECK_HEIGHT - 0.2 || feet + entity.getHeight() <= 0.3 || side <= 0 || front <= 0 || back <= 0) {
+				continue;
+			}
+			// Against the side of the deck: out the shortest way
+			double sa = 0;
+			double sc = 0;
+			if (side <= front && side <= back) {
+				sc = Math.copySign(side, across);
+			} else if (front <= back) {
+				sa = front;
+			} else {
+				sa = -back;
+			}
+			entity.move(MovementType.SELF, new Vec3d(fx * sa + fz * sc, 0, fz * sa - fx * sc));
+		}
+	}
+
+	/** Vehicles are met outline to outline, not hitbox to hitbox. */
+	@Override
+	public boolean collidesWith(Entity other) {
+		return !(other instanceof GolfEntity) && super.collidesWith(other);
 	}
 
 	private void tickCarried(ServerWorld server) {
 		if (this.carried == null) {
+			this.dataTracker.set(CARRIED_ID, -1);
 			return;
 		}
 		if (!(server.getEntity(this.carried) instanceof GolfEntity car) || car.isRemoved()) {
@@ -230,6 +479,7 @@ public class TrailerEntity extends Entity implements dev.golfgti.tuning.Tunable 
 			return;
 		}
 		this.carriedLost = 0;
+		this.dataTracker.set(CARRIED_ID, car.getId());
 		car.machinery.setCarried(true);
 		Vec3d deck = deckPosition(car);
 		if (this.winch > 0) {
@@ -315,6 +565,11 @@ public class TrailerEntity extends Entity implements dev.golfgti.tuning.Tunable 
 		this.tractor = best.getUuid();
 		this.tractorLost = 0;
 		this.dataTracker.set(HITCHED, true);
+		this.dataTracker.set(TRACTOR_ID, best.getId());
+		// Onto the ball: the trailer is drawn up to the hitch, not the tractor back to the trailer
+		Vec3d ball = tractorHitch(best);
+		setYaw((float) Math.toDegrees(Math.atan2(getX() - ball.x, ball.z - getZ())));
+		seat(best);
 		playSound(SoundEvents.BLOCK_IRON_TRAPDOOR_CLOSE, 1f, 1.3f);
 		player.sendMessage(Text.translatable("golfgti.msg.trailer_hitched"), true);
 	}
@@ -322,6 +577,7 @@ public class TrailerEntity extends Entity implements dev.golfgti.tuning.Tunable 
 	private void unhitch(PlayerEntity player) {
 		this.tractor = null;
 		this.dataTracker.set(HITCHED, false);
+		this.dataTracker.set(TRACTOR_ID, -1);
 		playSound(SoundEvents.BLOCK_IRON_TRAPDOOR_OPEN, 1f, 1.3f);
 		if (player != null) {
 			player.sendMessage(Text.translatable("golfgti.msg.trailer_unhitched"), true);
@@ -463,7 +719,7 @@ public class TrailerEntity extends Entity implements dev.golfgti.tuning.Tunable 
 
 	@Override
 	public float getStepHeight() {
-		return 0.6f;
+		return 1.1f;
 	}
 
 	@Override
