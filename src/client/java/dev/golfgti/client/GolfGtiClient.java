@@ -50,7 +50,7 @@ public class GolfGtiClient implements ClientModInitializer {
 		ParticleFactoryRegistry.getInstance().register(GolfGti.SHARD, ShardParticle.Factory::new);
 		ClientPlayNetworking.registerGlobalReceiver(CrashFxPayload.ID, (payload, context) -> CrashFx.spawn(context.client().world, payload));
 		ClientPlayNetworking.registerGlobalReceiver(OpenCustomsPayload.ID, (payload, context) -> {
-			if (context.client().world != null && context.client().world.getEntityById(payload.car()) instanceof GolfEntity car) {
+			if (context.client().world != null && context.client().world.getEntityById(payload.car()) instanceof dev.golfgti.tuning.Tunable car) {
 				context.client().setScreen(new CustomsScreen(car));
 			}
 		});
