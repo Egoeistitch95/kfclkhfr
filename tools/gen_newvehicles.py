@@ -9,9 +9,51 @@ gen_fleet.py calls fleet(namespace) with its own globals; everything it draws wi
 borrowed from there so that the meshes share the fleet atlas and the exporter.
 """
 
+from PIL import Image
+
+
+ATLAS2 = "fleet2"
+_STATE = {}
+
+
+def _sync2():
+    """The second atlas: its own art below the shelf, the fleet's shelf (materials, glass, lamp glow) copied above it."""
+    G = _STATE["G"]
+    _STATE["tex2"].paste(G.tex.crop((0, 0, G.ATLAS, G.PACK_Y0)), (0, 0))
+    return _STATE["tex2"]
+
+
+def hp(*a, **k):
+    return _STATE["G"].hp(*a, **k)
+
+
+def on_atlas2(fn):
+    """Runs an art function with every high-resolution panel packed into the second atlas, which only these vehicles use."""
+    def wrapped(v):
+        G = _STATE["G"]
+        saved, packed, orig_hp = [list(r) for r in G._FREE], G._PACKED[0], G.hp
+
+        def hp2(*a, **k):
+            p = orig_hp(*a, **k)
+            commit = p.commit
+            p.commit = lambda target=None: commit(_STATE["tex2"] if target is None else target)
+            return p
+
+        G._FREE[:] = _STATE["free"]
+        G.hp = hp2
+        try:
+            fn(v)
+        finally:
+            _STATE["free"] = [list(r) for r in G._FREE]
+            G._FREE[:] = saved
+            G.hp, G._PACKED[0] = orig_hp, packed
+    return wrapped
+
 
 def _borrow(G):
-    globals().update({k: v for k, v in vars(G).items() if not k.startswith("__")})
+    _STATE.update(G=G, tex2=Image.new("RGBA", (G.ATLAS, G.ATLAS_H), (0, 0, 0, 0)), free=[[2, G.PACK_Y0, G.ATLAS - 4, G.ATLAS_H - 2 - G.PACK_Y0]])
+    G.ATLASES[ATLAS2] = _sync2
+    globals().update({k: v for k, v in vars(G).items() if not k.startswith("__") and k not in globals()})
 
 
 # ------------------------------------------------------------------- bus ----
@@ -141,76 +183,366 @@ def fleet(G):
     return [bus_entry(), delta_entry(), bike_entry()]
 
 
+VIEWS_DELTA = {
+    "nose": ((1.9, 0.85, 3.7), (0.15, 0.55, 2.0), 30, 1.0),
+    "nose_low": ((0.9, 0.5, 3.4), (0.0, 0.45, 2.1), 30, 0.0),
+    "rear34": ((-2.2, 1.2, -4.6), (0, 0.65, -1.9), 30, 0.0),
+    "tail": ((-0.7, 0.8, -3.9), (0, 0.6, -2.1), 30, 0.0),
+    "top": ((0.01, 5.5, -0.2), (0, 0.5, -0.2), 30, 0.0),
+    "wheel": ((3.1, 0.35, 1.24), (0.74, 0.3, 1.24), 18, 0.0),
+    "side_door": ((3.2, 1.0, -0.2), (0.7, 0.75, -0.2), 28, 0.0),
+    "dash": ((0.37, 1.05, -0.5), (0.0, 0.62, 0.1), 62, 0.0),
+    "cabin_r": ((0.37, 1.05, -0.45), (-1.0, 0.55, -0.35), 70, 0.0),
+    "cabin_l": ((-0.3, 1.0, -0.45), (1.0, 0.55, -0.25), 70, 0.0),
+    "load": ((0.1, 1.0, -0.9), (0.0, 0.5, -2.0), 70, 0.0),
+    "seats": ((1.3, 1.1, -1.0), (-0.1, 0.5, -0.4), 60, 0.0),
+}
+
+
 # ------------------------------------------------------------- rally car ----
+DA = {}                   # the Delta's art
+GOLD, GOLD_HI, GOLD_LO = (214, 176, 84, 255), (246, 216, 130, 255), (140, 106, 42, 255)
+
+
+def wheel_delta():
+    """Five-spoke gold alloy with a slotted spoke face and the shield in its cap; the sidewall lettering runs round the rim."""
+    p = hp(96, 96, (0, 0, 0, 0), 3)
+    d = p.d
+    c = 48
+    d.ellipse([0, 0, 95, 95], fill=(24, 24, 25, 255))
+    arc_text(p, c, c, 43.2, "PIRELLI P700-Z · 205/50 ZR 15 · TUBELESS", 3.5, (96, 96, 100, 255), -170, 6.0)
+    arc_text(p, c, c, 37.2, "RADIAL · MADE IN ITALY", 2.6, (70, 70, 74, 255), 205, -7.2)
+    circ(d, c, c, 33.4, fill=(36, 36, 38, 255))
+    circ(d, c, c, 31.6, fill=GOLD_HI)
+    circ(d, c, c, 30.4, fill=GOLD_LO)
+    circ(d, c, c, 29.3, fill=(0, 0, 0, 0))
+    n = 5
+    for i in range(n):
+        a0 = i * 2 * math.pi / n
+        left, right = [], []
+        for t in np.linspace(0, 1, 16):
+            r = 11 + 18.6 * t
+            ang = a0 + 0.18 * t
+            hw = (8.2 - 3.2 * (1 - t) ** 2 - 2.6 * t) / r
+            left.append((c + r * math.sin(ang - hw), c - r * math.cos(ang - hw)))
+            right.append((c + r * math.sin(ang + hw), c - r * math.cos(ang + hw)))
+        d.polygon(left + right[::-1], fill=GOLD)
+        d.line(left, fill=GOLD_HI, width=0.7)
+        d.line(right, fill=GOLD_LO, width=0.7)
+        mid = [((l[0] + r_[0]) / 2, (l[1] + r_[1]) / 2) for l, r_ in zip(left, right)]
+        d.line(mid[3:-3], fill=GOLD_LO, width=1.3)
+        d.line(mid[3:-3], fill=GOLD_HI, width=0.35)
+    circ(d, c, c, 13.6, fill=GOLD_LO)
+    circ(d, c, c, 12.6, fill=GOLD)
+    for i in range(5):
+        a = i * 2 * math.pi / 5 + 0.3
+        circ(d, c + 8.8 * math.sin(a), c - 8.8 * math.cos(a), 1.5, fill=(60, 62, 66, 255))
+        circ(d, c + 8.8 * math.sin(a), c - 8.8 * math.cos(a), 0.85, fill=(168, 172, 178, 255))
+    circ(d, c, c, 5.6, fill=(24, 24, 26, 255), outline=GOLD_HI, width=0.5)
+    d.polygon([(c - 2.8, c - 3.4), (c + 2.8, c - 3.4), (c + 2.8, c + 0.8), (c, c + 3.6), (c - 2.8, c + 0.8)], fill=(230, 230, 224, 255))
+    d.rectangle([c - 1.4, c - 3.0, c + 1.4, c + 0.4], fill=(24, 52, 118, 255))
+    return p.commit()
+
+
+def caliper_red(text):
+    c = hp(20, 9, (192, 30, 36, 255), 8)
+    c.d.rectangle([0, 0, 19, 8], outline=(112, 14, 18, 255), width=0.35)
+    c.d.line([1, 6.8, 18, 6.8], fill=(130, 18, 22, 255), width=0.4)
+    for x in (3.0, 17.0):
+        circ(c.d, x, 2.6, 1.2, fill=(112, 14, 18, 255), outline=(220, 140, 140, 255), width=0.2)
+    ptext(c, 10, 3.4, text, 2.6, (240, 236, 232, 255))
+    return c.commit()
+
+
+def brake_delta():
+    brake_944(0.31, "rotor_d", "caliper_d", "rally_red")
+
+
+@on_atlas2
 def art_delta(v):
-    A = {}
-    A["lamp"] = lamp_rect(36, 18)
-    A["lamp_sq"] = lamp_rect(22, 16)
-    A["plate"] = plate("TO 8V 2391", w=56, h=13)
-    A["grille"] = Panel(64, 16, (22, 22, 24, 255))
-    for x in range(3, 62, 4):
-        A["grille"].d.line([x, 2, x, 13], fill=(70, 72, 76, 255))
-    A["grille"].d.rectangle([0, 0, 63, 15], outline=(190, 194, 198, 255))
-    A["grille"].commit()
-    A["name"] = text_panel("HF INTEGRALE", 12, (236, 236, 232, 255))
-    A["lancia"] = text_panel("LANCIA", 12, (236, 236, 232, 255))
-    A["roundel"] = Panel(18, 18, (0, 0, 0, 0))
-    A["roundel"].d.ellipse([0, 0, 17, 17], fill=(240, 240, 236, 255))
-    A["roundel"].d.text((5, 1), "1", font=font(14), fill=(20, 20, 22, 255))
-    A["roundel"].commit()
-    A["team"] = text_panel("SAN REMO", 11, (240, 240, 236, 255))
-    for name, col in (("rally_blue", (24, 52, 118, 255)), ("rally_sky", (74, 140, 206, 255)), ("rally_red", (206, 34, 44, 255)),
-                      ("rally_mud", (86, 70, 52, 255))):
+    A = DA
+    for name, col in (("rally_blue", (24, 52, 118, 255)), ("rally_sky", (74, 140, 206, 255)), ("rally_red", (206, 34, 44, 255))):
         swatch(name, col)
+    A["wheel"] = v["wheel"] = wheel_delta()
+    v["tread"], v["brake_tex"] = tread_art(), well_art()
+    ART["rotor_d"] = rotor_art(20, 5)
+    ART["caliper_d"] = caliper_red("brembo")
+    # Shield grille, 60 x 14 cm: black mesh in a thin bright frame with the shield at the top
+    g = hp(60, 14, (14, 14, 16, 255), 4)
+    for x in np.arange(2.0, 59, 1.8):
+        g.d.line([x, 1.2, x, 12.8], fill=(54, 56, 60, 255), width=0.4)
+    for y in np.arange(2.0, 13, 1.8):
+        g.d.line([1.2, y, 58.8, y], fill=(40, 42, 46, 255), width=0.3)
+    g.d.rectangle([0, 0, 59, 13], outline=CHR, width=1.0)
+    g.d.polygon([(26, 0.6), (34, 0.6), (34, 5.2), (30, 8.2), (26, 5.2)], fill=(232, 232, 226, 255))
+    g.d.rectangle([27.6, 1.6, 32.4, 4.6], fill=(24, 52, 118, 255))
+    g.d.line([27.6, 3.1, 32.4, 3.1], fill=(206, 34, 44, 255), width=0.6)
+    A["grille"] = g.commit()
+    A["head"] = lamp_front_art(36, 15, "head")
+    A["ind_f"] = lens_art(12, 7, (236, 148, 34, 255), "facet")
+    A["ind_s"] = lens_art(14, 7, (236, 148, 34, 255), "facet")
+    A["rep"] = lens_art(6, 3, (236, 148, 34, 255), "facet")
+    A["fog"] = round_lens((244, 244, 236, 255), 12, 8)
+    A["spot"] = head_round_art(17, 6)
+    A["tail_amber"] = lens_art(10, 8, (236, 148, 34, 255), "rib")
+    A["tail_red"] = lens_art(10, 16, (192, 28, 26, 255), "rib")
+    A["tail_rev"] = lens_art(10, 8, (232, 232, 226, 255), "rib")
+    A["plate_f"] = plate_art("TO 8V 2391", band=(24, 58, 150, 255))
+    A["plate_r"] = plate_art("TO 8V 2391", band=(24, 58, 150, 255))
+    A["rub"] = strip_art(120, 5, (22, 22, 24, 255), (10, 10, 11, 255), 1.6, (70, 72, 76, 255))
+    A["apron"] = strip_art(100, 9, (12, 12, 14, 255), (58, 60, 64, 255), 2.0, (36, 36, 40, 255), across=True)
+    A["scuttle"] = strip_art(124, 8, (20, 20, 22, 255), (6, 6, 7, 255), 1.4, (54, 54, 58, 255))
+    h = hp(24, 8, (0, 0, 0, 0), 8)
+    h.d.rectangle([0, 0, 23, 7], fill=(16, 16, 18, 255), outline=(60, 62, 66, 255), width=0.3)
+    h.d.rectangle([2.0, 2.0, 21.0, 5.0], fill=(34, 34, 37, 255), outline=(8, 8, 9, 255), width=0.3)
+    circ(h.d, 20.0, 6.0, 0.9, fill=(190, 194, 200, 255))
+    A["handle"] = h.commit()
+    fl = hp(16, 16, (0, 0, 0, 0), 5)
+    fl.d.rectangle([0, 0, 15, 15], outline=(12, 12, 14, 255), width=0.4)
+    fl.d.rectangle([12.4, 6.0, 13.6, 10.0], fill=(12, 12, 14, 255))
+    A["flap"] = fl.commit()
+    A["roundel"] = hp(18, 18, (0, 0, 0, 0), 5)
+    A["roundel"].d.ellipse([0, 0, 17, 17], fill=(240, 240, 236, 255))
+    ptext(A["roundel"], 9, 9.4, "1", 14, (20, 20, 22, 255))
+    A["roundel"].commit()
+    A["name"] = txt_panel("HF INTEGRALE", 60, 7, 5.0, (236, 236, 232, 255), 6)
+    A["team"] = txt_panel("SAN REMO", 40, 8, 5.2, (240, 240, 236, 255), 6)
+    cabin_art(A, dict(brand="LANCIA", dash=(24, 24, 28), card=(36, 36, 42), cloth=(52, 52, 62), cloth2=(34, 34, 42), carpet=(30, 30, 34),
+                      head=(176, 176, 172), kmh=["0", "", "40", "", "80", "", "120", "", "160", "", "200", "", "240", ""],
+                      rpm=["0", "1", "2", "3", "4", "5", "6", "7"], red=6, vents="square", radio="LANCIA  RADIO", heater="sliders", seat="pleat",
+                      doors=(77, 70), switches=("LIGHTS", "FOG", "REAR"), seed=84, k=3))
+    t = hp(110, 36, (30, 30, 34, 255), 2)
+    _noise(t, (30, 30, 34), 6, 85)
+    A["load"] = t.commit()
+    t = hp(110, 40, (36, 36, 42, 255), 2)
+    _noise(t, (36, 36, 42), 5, 86)
+    t.d.rectangle([0, 0, 109, 4], fill=(22, 22, 26, 255))
+    t.d.rectangle([34, 14, 76, 34], fill=(32, 32, 38, 255), outline=(22, 22, 26, 255), width=0.6)
+    A["load_side"] = t.commit()
+    t = hp(120, 40, (36, 36, 42, 255), 2)
+    _noise(t, (36, 36, 42), 5, 87)
+    t.d.rectangle([4, 4, 115, 35], outline=(22, 22, 26, 255), width=0.6)
+    t.d.rectangle([50, 6, 70, 10], fill=(18, 18, 20, 255), outline=(90, 92, 96, 255), width=0.4)
+    A["gate_in"] = t.commit()
     v["_A"] = A
 
 
-def details_delta(v, B):
-    A = v["_A"]
-    W, zn, zt = v["W"], B.z_nose, B.z_tail
-    f, r = zn + 0.006, zt - 0.006
-    # Front: the shield grille, the headlamps either side of it, indicators in the bumper
-    zquad("body", -0.32, 0.32, 0.50, 0.66, f, A["grille"], 1)
-    lamp("head", 0.36, 0.70, 0.56, 0.72, f, A["lamp"], 1)
-    lamp("ind", 0.72, 0.82, 0.38, 0.46, f, A["lamp_sq"], 1, part="bumper_front")
-    zquad("body", -0.22, 0.22, 0.40, 0.48, f, A["lancia"], 1)
-    beams(0.53, 0.64, f + 0.05)
-    box("bumper_front", (-W + 0.02, 0.22, zn - 0.04), (W - 0.02, 0.40, zn + 0.09), "plastic")
-    zquad("bumper_front", -0.24, 0.24, 0.24, 0.36, zn + 0.095, A["plate"], 1)
-    # The rally lamp pod: four round spots on a bar in front of the nose
-    box("body", (-0.58, 0.66, zn + 0.00), (0.58, 0.72, zn + 0.12), "black")
-    for sx in (1, -1):
-        for x in (0.14, 0.40):
-            cyl("body", (sx * x, 0.80, zn + 0.09), 2, 0.095, 0.10, 12, "black")
-    lamp("high", 0.04, 0.23, 0.71, 0.89, zn + 0.141, P_ROUND_WHITE, 1, round_=True)
-    lamp("high", 0.30, 0.49, 0.71, 0.89, zn + 0.141, P_ROUND_WHITE, 1, round_=True)
-    # Rear: lamps, plate, a tow eye
-    lamp("brake", 0.60, 0.80, 0.78, 0.92, r, A["lamp_sq"], -1)
-    lamp("ind", 0.60, 0.80, 0.64, 0.76, r, A["lamp_sq"], -1)
-    lamp("rev", 0.46, 0.58, 0.64, 0.76, r, A["lamp_sq"], -1)
-    box("bumper_rear", (-W + 0.02, 0.22, zt - 0.08), (W - 0.02, 0.40, zt + 0.04), "plastic")
-    zquad("bumper_rear", -0.24, 0.24, 0.50, 0.62, zt - 0.085, A["plate"], -1)
-    rod("bumper_rear", (0.42, 0.30, zt - 0.08), (0.42, 0.30, zt - 0.20), 0.025, "rally_red", 6)
-    rod("bumper_front", (-0.42, 0.30, zn + 0.09), (-0.42, 0.30, zn + 0.20), 0.025, "rally_red", 6)
-    # Roof spoiler above the tailgate glass, and the vents in the bonnet
-    z_spoiler = v["hatch_z"] - 0.10
-    box("body", (-W + 0.14, 1.30, z_spoiler - 0.20), (W - 0.14, 1.36, z_spoiler + 0.10), "black")
-    for sx in (1, -1):
-        box("body", (sx * (W - 0.14) - 0.02, 1.16, z_spoiler - 0.20), (sx * (W - 0.14) + 0.02, 1.36, z_spoiler + 0.10), "black")
+def interior_delta(v, B):
+    """Recaro buckets in an anthracite cabin; behind them the load space with its floor, trims and the tailgate's card."""
+    A = DA
+    z_cowl, z_header, z_rh, z_base = [p[0] for p in v["roof"]]
+    C = cabin_fleet(v, B, A, dict(vinyl="vinyl_black", wall=False, load=True, seat_hw=0.225, gaiter_ring="black"))
+    yl = C.floor + 0.04
+    back, gate = C.back, v["hatch_z"] - 0.02
+    xw = lambda z, y: B.skin(z, y) - 0.04
+    zq = sorted({back, gate} | {z for z in B.zs if gate < z < back}, reverse=True)
+    for za, zb in zip(zq, zq[1:]):
+        ua, ub = (back - za) / (back - gate), (back - zb) / (back - gate)
+        Q("body", [V(-xw(za, yl), yl, za), V(xw(za, yl), yl, za), V(xw(zb, yl), yl, zb), V(-xw(zb, yl), yl, zb)],
+          [A["load"].uv(0, 1 - ua), A["load"].uv(1, 1 - ua), A["load"].uv(1, 1 - ub), A["load"].uv(0, 1 - ub)], (0, 1, 0))
+        for sd in (1, -1):
+            yt = lambda z: B.ring(z)[2][1] - 0.02
+            fa_, fb_ = (ua, ub) if sd < 0 else (1 - ua, 1 - ub)
+            Q("body", [V(sd * xw(za, yl), yl, za), V(sd * xw(zb, yl), yl, zb), V(sd * xw(zb, yt(zb)), yt(zb), zb), V(sd * xw(za, yt(za)), yt(za), za)],
+              [A["load_side"].uv(fa_, 0), A["load_side"].uv(fb_, 0), A["load_side"].uv(fb_, 1), A["load_side"].uv(fa_, 1)], (-sd, 0, 0))
+    ra = v["axles"][1]
+    for sd in (1, -1):
+        xa, xb = sorted((sd * (xw(ra, yl) + 0.01), sd * (xw(ra, yl) - 0.15)))
+        box("body", (xa, yl, ra - 0.34), (xb, yl + 0.15, ra + 0.34), "black", skip=("y-",))
+    xg = xw(gate, 0.7) - 0.02
+    Q("hatch", [V(-xg, yl, gate), V(xg, yl, gate), V(xg, 0.90, gate), V(-xg, 0.90, gate)], A["gate_in"].corners(), (0, 0, 1))
+    Q("body", [V(-xg, C.floor, gate - 0.005), V(xg, C.floor, gate - 0.005), V(xg, yl, gate - 0.005), V(-xg, yl, gate - 0.005)], MAT["black"], (0, 0, 1))
+    # The parcel shelf's cover on its cassette, the full-size spare under the floor
+    cyl("body", (0.0, 0.93, back - 0.04), 0, 0.03, 2 * xw(back, 0.9) - 0.06, 8, "black")
+    cyl("body", (0.0, yl - 0.06, ra), 2, 0.26, 0.10, 16, "rubber")
+    return C
 
-    # Livery: a blue, sky and red stripe along the sill, door roundels, the name on the sill
+
+def nose_delta(v, B):
+    A = DA
+    zn = B.z_nose
+    f = zn + 0.006
+    w = B.width(zn) + 0.03
+    skin = lambda z, y: B.skin(z, y) + 0.004
+    # Shield grille in its frame, the big rectangular lamps either side with black surrounds, wrapped indicators
+    box("body", (-0.30, 0.50, zn - 0.02), (0.30, 0.66, zn + 0.022), "chrome", skip=("z-",), mats={"z+": A["grille"]})
+    lamp("head", 0.34, 0.77, 0.545, 0.705, f, A["head"])
+    for sx in (1, -1):
+        xa, xb = sorted((sx * 0.335, sx * 0.785))
+        box("body", (xa, 0.705, zn - 0.01), (xb, 0.725, zn + 0.014), "black")
+        box("body", (xa, 0.525, zn - 0.01), (xb, 0.545, zn + 0.014), "black")
+    side_lamp("ind", skin, zn - 0.005, zn - 0.14, 0.56, 0.68, A["ind_s"])
+    side_lamp("ind", skin, 1.62, 1.55, 0.74, 0.77, A["rep"])
+    beams(0.55, 0.625, f + 0.05)
+    # Bumper cover in the body colour over a black valance with its intake, the plate, fogs and the amber lens
+    fb = bumper("bumper_front", zn, w, 0.27, 0.46, 1, "paint", depth=0.12, wrap=0.28)
+    zquad("bumper_front", -0.26, 0.26, 0.31, 0.42, fb + 0.004, A["plate_f"], 1)
+    lamp("ind", 0.62, 0.80, 0.34, 0.41, fb + 0.002, A["ind_f"], part="bumper_front")
+    zquad("bumper_front", -w + 0.03, w - 0.03, 0.435, 0.455, fb + 0.002, A["rub"], 1)
+    box("bumper_front", (-w + 0.03, 0.16, zn - 0.05), (w - 0.03, 0.27, zn + 0.06), "black", mats={"z+": A["apron"]})
+    round_lamp("none", 0.50, 0.335, fb + 0.012, 0.050, A["fog"], 1, part="bumper_front", depth=0.02)
+    rod("bumper_front", (-0.42, 0.22, zn + 0.05), (-0.42, 0.22, zn + 0.20), 0.025, "rally_red", 6)
+    # The rally lamp pod: four round spots on a bar in front of the nose
+    box("body", (-0.58, 0.68, zn - 0.01), (0.58, 0.725, zn + 0.12), "black")
+    for x in (0.14, 0.40):
+        for sx in (1, -1):
+            cyl("body", (sx * x, 0.80, zn + 0.075), 2, 0.092, 0.12, 12, "black")
+        round_lamp("high", x, 0.80, zn + 0.136, 0.088, A["spot"], 1, part="body", depth=0.01)
+
+
+def bonnet_delta(v, B):
+    A = DA
+    zn = B.z_nose
+    z_cowl = v["roof"][0][0]
+    # The power bulge: a raised centre panel with its sides, and the slatted vents let into it
+    z0, z1 = zn - 0.45, z_cowl + 0.10
+    zs = [z0 + (z1 - z0) * i / 6 for i in range(7)]
+    for sx in (1, -1):
+        for (xa, ha), (xb, hb) in (((0.0, 0.034), (0.25, 0.034)), ((0.25, 0.034), (0.33, 0.0))):
+            for za, zb in zip(zs, zs[1:]):
+                pts = [V(sx * xa, deck_y(B, za, xa) + ha, za), V(sx * xa, deck_y(B, zb, xa) + ha, zb), V(sx * xb, deck_y(B, zb, xb) + hb, zb), V(sx * xb, deck_y(B, za, xb) + hb, za)]
+                paint("bonnet", pts, (0, 1, 0), lining=None)
+        zq0, zq1 = z_cowl + 0.18, z_cowl + 0.62
+        for k in range(5):
+            za, zb = zq0 + (zq1 - zq0) * k / 5, zq0 + (zq1 - zq0) * (k + 0.55) / 5
+            xa, xb = 0.07, 0.24
+            Q("bonnet", [V(sx * xa, deck_y(B, za, xa) + 0.036, za), V(sx * xa, deck_y(B, zb, xa) + 0.036, zb), V(sx * xb, deck_y(B, zb, xb) + 0.036, zb), V(sx * xb, deck_y(B, za, xb) + 0.036, za)],
+              MAT["black"], (0, 1, 0))
+        # Washer jets, wiper spindles
+        x, z = sx * 0.40, z_cowl + 0.22
+        y = deck_y(B, z, x)
+        box("bonnet", (x - 0.012, y, z - 0.008), (x + 0.012, y + 0.012, z + 0.008), "black")
+    zc0, zc1 = z_cowl + 0.075, z_cowl + 0.012
+    patch("body", lambda u, w_: V((u - 0.5) * 1.20, deck_y(B, zc0 + (zc1 - zc0) * w_, (u - 0.5) * 1.20) + 0.007, zc0 + (zc1 - zc0) * w_), 8, 1, A["scuttle"], (0, 1, 0))
+    for x, y, z in ANCH["wipers"]:
+        cyl("body", (x, y - 0.012, z), 1, 0.017, 0.03, 8, "black")
+
+
+def flanks_delta(v, B):
+    A = DA
+    zn, zt = B.z_nose, B.z_tail
+    d0, d1 = v["doors"]
+    z_cowl, z_header, z_rh, z_base = [p[0] for p in v["roof"]]
+    # Blistered arches: a wide painted flare round every wheel with the black lip inside it
+    for a in B.arches:
+        arch_lip(B, a, "paint", 0.085, 0.016)
+        arch_lip(B, a, "black", 0.02, 0.019)
+    side_strip(B, 0.585, 0.635, zn - 0.2, zt + 0.2, "black", proud=0.012, part="body")
+    side_strip(B, 0.205, 0.30, B.arches[0] - B.Ra, B.arches[1] + B.Ra, "black", proud=0.018, part="body")
+    # Livery: a blue, sky and red stripe along the sill, door roundels, the names
     for y0, y1, mat in ((0.30, 0.37, "rally_blue"), (0.37, 0.44, "rally_sky"), (0.44, 0.51, "rally_red")):
         side_strip(B, y0, y1, zn - 0.2, zt + 0.2, mat, proud=0.006)
     for sx in (1, -1):
-        side_decal(B, "body", 0.30, -0.10, 0.66, 0.86, A["roundel"], sx)
-        side_decal(B, "body", 0.60, -0.50, 0.54, 0.61, A["name"], sx)
-        side_decal(B, "body", -1.0, -1.6, 0.84, 0.94, A["team"], sx)
-    # Mud flaps behind every wheel, and splashed on
-    for z in v["axles"]:
-        mud_flap(B, z, w=0.20, drop=0.12)
+        side_decal(B, "body", 0.30, -0.10, 0.70, 0.90, A["roundel"], sx)
+        side_decal(B, "body", 0.62, -0.40, 0.535, 0.575, A["name"], sx)
+        side_decal(B, "body", -1.0, -1.6, 0.86, 0.94, A["team"], sx)
+    # Door handles, the black frames of the pillars, the A-pillar corners
+    zh = d1 + 0.16
+    yh = B.ring(zh)[2][1] - 0.15
+    for i, sx in enumerate((1, -1)):
+        side_decal(B, B.side_part(zh)[i], zh + 0.14, zh - 0.10, yh - 0.04, yh + 0.04, A["handle"], sx, proud=0.0035)
+    glass_strip(B, d1 + 0.005, d1 - 0.085, 0.0, 1.0, "black", part=("body", "body"))
+    glass_strip(B, d0 - 0.005, d0 - 0.055, 0.0, 1.0, "black")
+    glass_strip(B, z_rh + 0.02, z_rh - 0.05, 0.0, 1.0, "black", part=("body", "body"))
+    cuts = sorted({z_cowl, z_header} | {z for z in B.zs if z_header < z < z_cowl}, reverse=True)
+    for za, zb in zip(cuts, cuts[1:]):
+        for sx in (1, -1):
+            pts = []
+            for z in (za, zb):
+                r = B.ring(z)
+                a2, a3 = V(sx * r[2][0], r[2][1], z), V(sx * r[3][0], r[3][1], z)
+                g = v.get("glass_top", 0.88) - 0.14 * (z - z_header) / (z_cowl - z_header)
+                ga = a2 + (a3 - a2) * g
+                ta = V(a3[0] * 0.9, a3[1] + B.crown(z) * 0.19, z)
+                pts.append([bez(ga, a3, ta, k) + V(0, 0.004, 0) for k in (0.0, 0.45)])
+            Q("body", [pts[0][0], pts[1][0], pts[1][1], pts[0][1]], MAT["black"], (sx, 1, 0))
+    side_decal(B, "body", -1.42, -1.62, 0.70, 0.84, A["flap"], -1, proud=0.0062)
+    # Aerial on the right rear wing
+    ax, az = -0.66, -1.50
+    ay = float(np.interp(az, [p[0] for p in v["belt"]][::-1], [p[1] for p in v["belt"]][::-1])) + 0.02
+    cyl("body", (ax, ay + 0.01, az), 1, 0.012, 0.02, 8, "black")
+    rod("body", (ax, ay + 0.02, az), (ax - 0.02, ay + 0.55, az - 0.16), 0.003, "steel", 4)
+    for a in v["axles"]:
+        mud_flap(B, a, w=0.20, drop=0.12)
+
+
+def roof_delta(v, B):
+    z_cowl, z_header, z_rh, z_base = [p[0] for p in v["roof"]]
+    W = v["W"]
+    # Drip rails along the roof, the two-tier spoiler on the tailgate's edge with its end plates, the stop lamp
+    zr_ = sorted({z_header, z_rh} | {z for z in B.zs if z_rh < z < z_header}, reverse=True)
+    for za, zb in zip(zr_, zr_[1:]):
+        for sx in (1, -1):
+            ra_, rb_ = B.ring(za)[3], B.ring(zb)[3]
+            Q("body", [V(sx * (ra_[0] + 0.006), ra_[1] - 0.02, za), V(sx * (rb_[0] + 0.006), rb_[1] - 0.02, zb),
+                       V(sx * (rb_[0] + 0.006), rb_[1] + 0.002, zb), V(sx * (ra_[0] + 0.006), ra_[1] + 0.002, za)], MAT["black"], (sx, 1, 0))
+    top = roof_y(B, z_rh, 0.0)
+    hw = B.ring(z_rh)[3][0] + 0.005
+    zs = z_rh + 0.02
+    sbox("hatch", (0.0, top + 0.012, zs + 0.02), (0.0, top + 0.040, zs - 0.26), hw, 0.012, "paint")
+    sbox("hatch", (0.0, top + 0.070, zs - 0.02), (0.0, top + 0.115, zs - 0.30), hw * 0.98, 0.012, "paint")
+    for sx in (1, -1):
+        x = sx * (hw + 0.006)
+        pts = [V(x, top - 0.01, zs + 0.03), V(x, top - 0.01, zs - 0.30), V(x, top + 0.150, zs - 0.31), V(x, top + 0.075, zs - 0.0)]
+        Q("hatch", pts, MAT["black"], (sx, 0, 0))
+        Q("hatch", pts[::-1], MAT["black"], (-sx, 0, 0))
+    # Roof aerial base and the roof's sunroof-style panel seam
+    box("body", (-0.30, top + 0.004, z_header - 0.12), (0.30, top + 0.010, z_rh + 0.28), "black")
+
+
+def tail_delta(v, B):
+    A = DA
+    zt = B.z_tail
+    r = zt - 0.006
+    w = B.width(zt) + 0.03
+    # Tall lamp clusters up the corners: indicator, stop, reverse; the plate in the bumper, a fog lamp, the tow eye
+    lamp("ind", 0.60, 0.80, 0.80, 0.93, r, A["tail_amber"], -1)
+    lamp("brake", 0.60, 0.80, 0.64, 0.80, r, A["tail_red"], -1)
+    lamp("rev", 0.46, 0.60, 0.64, 0.74, r, A["tail_rev"], -1)
+    rb = bumper("bumper_rear", zt, w, 0.27, 0.47, -1, "paint", depth=0.12, wrap=0.28)
+    zquad("bumper_rear", -0.26, 0.26, 0.31, 0.42, rb - 0.004, A["plate_r"], -1)
+    zquad("bumper_rear", -w + 0.03, w - 0.03, 0.435, 0.455, rb - 0.002, A["rub"], -1)
+    box("bumper_rear", (-w + 0.03, 0.17, zt - 0.06), (w - 0.03, 0.27, zt + 0.05), "black")
+    rod("bumper_rear", (0.42, 0.24, zt - 0.08), (0.42, 0.24, zt - 0.20), 0.025, "rally_red", 6)
+    badge("hatch", -0.26, -0.04, 0.80, 0.86, r - 0.002, "LANCIA", -1, 4.4)
+    badge("hatch", 0.20, 0.48, 0.82, 0.88, r - 0.002, "integrale", -1, 3.6)
+    zquad("hatch", -0.045, 0.045, 0.90, 0.94, r, "black", -1)
+    # Rear wiper on the screen, its arm and blade
+    cyl("hatch", (0.0, 1.05, zt + 0.02), 2, 0.012, 0.03, 8, "black")
+    rod("hatch", (0.0, 1.05, zt + 0.04), (0.38, 1.18, zt + 0.12), 0.006, "black", 4)
+
+
+def under_delta(v, B):
+    zn, zt = B.z_nose, B.z_tail
+    za, zb = v["axles"]
+    exhaust_pipe(v, zt + 0.03, x=-0.40, y=0.20, r=0.04)
+    box("body", (-0.50, 0.12, zn - 0.5), (0.50, 0.15, zn - 0.05), "dark_steel")
+    # Front subframe with its wishbones and the engine's sump, the gearbox and the propshaft, the rear axle's beam and the tank
+    box("body", (-0.44, 0.13, za - 0.3), (0.44, 0.19, za + 0.2), "dark_steel", skip=("y+",))
+    box("body", (-0.20, 0.14, za - 0.65), (0.20, 0.30, za - 0.05), "steel", skip=("y+",))
+    cyl("body", (0, 0.20, za - 0.85), 2, 0.05, 1.5, 8, "dark_steel", caps=False)
+    for sx in (1, -1):
+        rod("body", (sx * 0.28, 0.18, za + 0.2), (sx * 0.68, 0.20, za), 0.016, "dark_steel", 5)
+        rod("body", (sx * 0.28, 0.18, za - 0.25), (sx * 0.68, 0.20, za), 0.016, "dark_steel", 5)
+        rod("body", (sx * 0.62, 0.30, zb), (sx * 0.62, 0.52, zb), 0.02, "steel", 5)
+        damper((sx * 0.60, 0.22, zb + 0.04), (sx * 0.58, 0.52, zb + 0.02))
+        coil_spring(sx * 0.52, 0.22, 0.46, zb - 0.08, 0.07)
+    box("body", (-0.42, 0.20, zb - 0.30), (0.42, 0.26, zb + 0.30), "dark_steel", skip=("y+",))
+    box("body", (-0.32, 0.19, zt + 0.35), (0.32, 0.27, zt + 1.00), "black", skip=("y+",))
+    silencer((-0.40, 0.18, zt + 0.55), 0.075, 0.5)
+
+
+def details_delta(v, B):
+    """Lancia Delta HF Integrale 16V in rally trim: shield grille, wide lamps, the power-bulge bonnet, flared arches, roof spoiler, roll cage."""
+    nose_delta(v, B)
+    bonnet_delta(v, B)
+    flanks_delta(v, B)
+    roof_delta(v, B)
+    tail_delta(v, B)
+    under_delta(v, B)
     # Roll cage: main hoop, front hoops up the screen pillars, roof and door bars, rear stays
     cage = "steel"
-    zm = -0.62
+    zm = -0.58
     for sx in (1, -1):
         rod("body", (sx * 0.70, 0.30, zm), (sx * 0.70, 1.20, zm), 0.022, cage, 6)
         rod("body", (sx * 0.70, 0.40, 0.46), (sx * 0.62, 1.24, -0.02), 0.022, cage, 6)
@@ -222,16 +554,12 @@ def details_delta(v, B):
     rod("body", (-0.62, 1.24, -0.02), (0.62, 1.24, -0.02), 0.022, cage, 6)
     rod("body", (-0.70, 0.84, zm), (0.70, 0.60, zm), 0.018, cage, 6)
     rod("body", (0.70, 0.84, zm), (-0.70, 0.60, zm), 0.018, cage, 6)
-    exhaust_pipe(v, zt + 0.03, x=-0.40, y=0.22, r=0.04)
-    # A skid plate under the nose and a spare wheel in the load space
-    box("body", (-0.50, 0.12, zn - 0.5), (0.50, 0.15, zn - 0.05), "dark_steel")
-
-
 
 
 def delta_entry():
     return dict(
-        id="rally_car", build=car, details=details_delta, art=art_delta,
+        id="rally_car", build=car, details=details_delta, art=art_delta, interior_fn=interior_delta, mirrors_fn=mirrors_190e, brake_fn=brake_delta,
+        polar_wall=True, atlas=ATLAS2,
         name="Lancia Delta HF Integrale", name_ru="Lancia Delta HF Integrale",
         tip="2.0 l 16V turbo · 210 PS · permanent 4WD, gravel specialist", tip_ru="2,0 л 16V турбо · 210 л.с. · постоянный полный привод, король гравия",
         W=0.885, sill=0.15, R=0.31, tw=0.205, track=0.745, track_rear=0.735, axles=[1.24, -1.24], taper=0.06, taper_len=0.30, crease=0.50, arch_gap=0.09,
@@ -240,10 +568,11 @@ def delta_entry():
         roof=[(0.62, 0.90), (0.12, 1.34), (-1.00, 1.32), (-1.78, 0.98)], tumble=0.12,
         doors=(0.50, -0.55), hatch_z=-1.00, handle_mat="black",
         seats=[(0.38, 0.35, -0.20), (-0.38, 0.35, -0.20)],
-        wheel=("spokes", (212, 176, 84), 6), fabric=((24, 24, 28), (170, 30, 30, 255), 8, False), kmh_max=260, rpm_max=7000,
+        kmh_max=260, rpm_max=7000, views=VIEWS_DELTA,
         spec=dict(mass=1230, idle=900, redline=6700, curve=[[0, 110], [1000, 150], [2000, 210], [3000, 290], [3500, 298], [4500, 285], [5750, 262], [6700, 215], [7000, 120]],
                   ratios=[3.909, 2.238, 1.520, 1.156, 0.911], reverse=3.55, final_drive=3.5, tire=0.31, cd_a=0.66, turn=5.2,
                   drive="all", share=1.0, tank=55, color=0xF0EFEA, trunk=2, litres=2.0, diesel=False, box=(1.9, 1.45), offroad=0.0,
+                  cuts=[0.70, -0.78, 1.08, 1.46],
                   extra=dict(loose_grip=0.8, anti_lag=True)))
 
 
