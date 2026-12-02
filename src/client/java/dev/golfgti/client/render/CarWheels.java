@@ -53,11 +53,16 @@ final class CarWheels {
 			// Each wheel rides the ground under it while the body moves on its springs
 			float travel = MathHelper.lerp(tickDelta, car.prevWheelTravel[i], car.wheelTravel[i]) - heave;
 			matrices.push();
+			boolean forked = axle < 2 && car.spec.bike && CarMesh.hasAnchor("steering");
+			if (forked) {
+				// A bike's front wheel swings about the raked steering head with the fork, not about its own centre
+				CabinParts.turnFork(matrices, car, tickDelta);
+			}
 			matrices.translate(at[0], at[1] * wheelScale + travel - sag, at[2]);
 			if (wheelScale != 1f) {
 				matrices.scale(wheelScale, wheelScale, wheelScale);
 			}
-			if (axle < 2) {
+			if (axle < 2 && !forked) {
 				matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(steer));
 			}
 			if (!left) {

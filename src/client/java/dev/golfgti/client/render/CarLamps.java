@@ -12,9 +12,12 @@ import static dev.golfgti.client.render.GolfRenderer.NO_OVERLAY;
 /** Draws the additive lamp overlays: parking, beams, brake, reverse and indicator lamps. */
 final class CarLamps {
 	private boolean frontBumperLost;
+	/** Where a bike's fork has turned to: its lamps are in parts named <lamp>_fork. */
+	private MatrixStack.Entry fork;
 
 	/** Additive overlays for every lamp that is lit, plus the headlight beams. */
-	void drawLamps(GolfEntity car, MatrixStack.Entry body, VertexConsumer glow, int light, MatrixStack.Entry pods) {
+	void drawLamps(GolfEntity car, MatrixStack.Entry body, VertexConsumer glow, int light, MatrixStack.Entry pods, MatrixStack.Entry fork) {
+		this.fork = fork;
 		int lights = car.getLights();
 		boolean blink = car.isBlinkLit();
 		int bulb = Tuning.LAMP_COLORS[Tuning.Slot.HEADLIGHTS.of(car.getMods())];
@@ -62,9 +65,15 @@ final class CarLamps {
 	private void lamp(String part, MatrixStack.Entry body, VertexConsumer glow, float strength, int quadrants, int bulb) {
 		CarMeshDraw.drawLamps(part, body, glow, FULL_BRIGHT, NO_OVERLAY, strength * (bulb >> 16 & 255) / 255f, strength * (bulb >> 8 & 255) / 255f, strength * (bulb & 255) / 255f,
 				quadrants, this.frontBumperLost);
+		if (this.fork != null && body != this.fork && CarMesh.has(part + "_fork")) {
+			lamp(part + "_fork", this.fork, glow, strength, quadrants, bulb);
+		}
 	}
 
 	private void lamp(String part, MatrixStack.Entry body, VertexConsumer glow, float strength, int quadrants) {
 		CarMeshDraw.drawLamps(part, body, glow, FULL_BRIGHT, NO_OVERLAY, strength, quadrants, this.frontBumperLost);
+		if (this.fork != null && body != this.fork && CarMesh.has(part + "_fork")) {
+			lamp(part + "_fork", this.fork, glow, strength, quadrants);
+		}
 	}
 }

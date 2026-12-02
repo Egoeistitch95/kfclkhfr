@@ -154,8 +154,16 @@ public class GolfRenderer extends EntityRenderer<GolfEntity> {
 			at[7] = hinged(matrices, CarMesh.anchor("door_rr_hinge"), 0, 0, 0, RotationAxis.POSITIVE_Y.rotationDegrees(flap[5]));
 		}
 		// The mirrors stay on the body when a bus's door swings open
-		MatrixStack.Entry mirrorAtL = at[3];
-		MatrixStack.Entry mirrorAtR = at[4];
+		// Everything on a bike's fork (lamp, clocks, mirrors, fairing) turns with the bars
+		MatrixStack.Entry fork = null;
+		if (car.spec.bike && CarMesh.hasAnchor("steering")) {
+			matrices.push();
+			CabinParts.turnFork(matrices, car, tickDelta);
+			fork = matrices.peek().copy();
+			matrices.pop();
+		}
+		MatrixStack.Entry mirrorAtL = fork != null ? fork : at[3];
+		MatrixStack.Entry mirrorAtR = fork != null ? fork : at[4];
 		// A bumper that has lost one mounting hangs from the other and drags its far end along the road
 		if (car.isLoose(GolfEntity.L_BUMPER_F)) {
 			at[1] = hinged(matrices, CarMesh.anchor("bumper_front_center"), 0.85f, 0.05f, -0.1f, new Quaternionf().rotateZ(0.2f).rotateY(0.1f));
@@ -174,13 +182,9 @@ public class GolfRenderer extends EntityRenderer<GolfEntity> {
 		stock[2] &= rearBumper == 0 || CarMesh.customsAdditive();
 		this.customs.fitted.clear();
 		this.customs.fittedAt.clear();
-		if (car.spec.bike && mods != 0L && CarMesh.hasAnchor("steering")) {
-			// A fairing and the handlebars the workshop fits turn with the forks
-			float[] column = CarMesh.anchor("steering");
-			float tilt = CarMesh.anchor("steering_tilt")[0];
-			at[0] = hinged(matrices, column, 0, 0, 0, RotationAxis.POSITIVE_X.rotationDegrees(tilt)
-					.rotateZ((float) Math.toRadians(-car.getWheelAngle(tickDelta))).rotateX((float) Math.toRadians(-tilt)));
-			at[1] = at[0];
+		if (fork != null) {
+			at[0] = fork;
+			at[1] = fork;
 		}
 		if (mods != 0L) {
 			this.customs.fit("mod_suspension_", Tuning.Slot.SUSPENSION.of(mods), body);
@@ -315,6 +319,9 @@ public class GolfRenderer extends EntityRenderer<GolfEntity> {
 
 		VertexConsumer solid = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(texture));
 		CarMeshDraw.draw("body", body, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
+		if (fork != null) {
+			CarMeshDraw.draw("fork", fork, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
+		}
 		for (int i = 0; i < PANELS.length; i++) {
 			if (stock[i]) {
 				CarMeshDraw.draw(PANELS[i], at[i], solid, light, NO_OVERLAY, dull, dull, dull, 1f);
@@ -420,7 +427,7 @@ public class GolfRenderer extends EntityRenderer<GolfEntity> {
 		}
 
 		if (!burnt) {
-			this.lamps.drawLamps(car, body, vertexConsumers.getBuffer(RenderLayer.getEyes(texture)), light, this.customs.pods);
+			this.lamps.drawLamps(car, body, vertexConsumers.getBuffer(RenderLayer.getEyes(texture)), light, this.customs.pods, fork);
 			this.customs.drawGlows(car, mods, frontBumper, body, at[1], vertexConsumers, drop - heave);
 		}
 		// The mirrors come last: each live one has a texture, and so a buffer, of its own

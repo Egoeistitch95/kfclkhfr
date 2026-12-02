@@ -9,6 +9,8 @@ gen_fleet.py calls fleet(namespace) with its own globals; everything it draws wi
 borrowed from there so that the meshes share the fleet atlas and the exporter.
 """
 
+import contextlib
+
 from PIL import Image
 
 
@@ -931,6 +933,18 @@ def tank_hw(z):
     return TANK[-1][1]
 
 
+@contextlib.contextmanager
+def on_fork():
+    """What is built inside goes into parts of its own (fork, lt_low_fork...) which the renderer turns with the bars."""
+    before = {n: len(q) for n, q in parts.items()}
+    yield
+    for n in list(parts):
+        new = parts[n][before.get(n, 0):]
+        if new and not n.startswith(("mirror_", "needle_")):
+            del parts[n][before.get(n, 0):]
+            parts["fork" if n == "body" else n + "_fork"] += new
+
+
 def to_steering(q):
     """The steering head's own frame: the renderer turns the part about the axis along which it is tilted."""
     d = np.array(q, float) - np.array(HEAD)
@@ -1277,17 +1291,24 @@ def tank_bike(v):
 
 def lights_bike(v):
     A = BIKE
-    cyl("body", (0.0, 0.93, 0.635), 2, 0.100, 0.14, 16, "black", caps=False)
-    cyl("body", (0.0, 0.93, 0.708), 2, 0.108, 0.026, 18, "chrome", caps=False)
-    zquad("body", -0.092, 0.092, 0.838, 1.022, 0.7015, A["lens"], 1)
-    for name, col in OVERLAYS["head"]:
-        zquad(name, -0.092, 0.092, 0.838, 1.022, 0.7065, RGLOW[col], 1)
-    single_beam(0.0, 0.93, 0.72)
+    # Headlamp, front indicators and clocks hang on the fork and turn with it
+    with on_fork():
+        cyl("body", (0.0, 0.93, 0.635), 2, 0.100, 0.14, 16, "black", caps=False)
+        cyl("body", (0.0, 0.93, 0.708), 2, 0.108, 0.026, 18, "chrome", caps=False)
+        zquad("body", -0.092, 0.092, 0.838, 1.022, 0.7015, A["lens"], 1)
+        for name, col in OVERLAYS["head"]:
+            zquad(name, -0.092, 0.092, 0.838, 1.022, 0.7065, RGLOW[col], 1)
+        single_beam(0.0, 0.93, 0.72)
+        for sx in (1, -1):
+            rod("body", (sx * 0.095, 0.93, 0.62), (sx * 0.125, 0.93, 0.54), 0.012, "black", 6)
+            rod("body", (sx * 0.19, 1.04, 0.45), (sx * 0.23, 0.92, 0.60), 0.007, "black", 5)
+            cyl("body", (sx * 0.23, 0.915, 0.603), 2, 0.034, 0.05, 10, "black")
+            lamp("ind", 0.20, 0.26, 0.885, 0.945, 0.628, A["lens_ind"], 1, round_=True, sides=(sx,))
+        # The clocks in their pods, on the fork bridge in front of the bars
+        cluster_944(V(0.0, 1.03, 0.545), 26.0, (A["clocks"], A["clocks_lit"]), CLOCKS, 0.085, 0.04, A["hub"], needle={"speed": (0.034, 0.0028), "rpm": (0.034, 0.0028), "fuel": (0.012, 0.002), "temp": (0.012, 0.002)})
+        box("body", (-0.09, 0.97, 0.51), (0.09, 1.01, 0.58), "black", skip=("z-",))
+        box("body", (-0.09, 1.068, 0.525), (0.09, 1.082, 0.595), "black")
     for sx in (1, -1):
-        rod("body", (sx * 0.095, 0.93, 0.62), (sx * 0.125, 0.93, 0.54), 0.012, "black", 6)
-        rod("body", (sx * 0.19, 1.04, 0.45), (sx * 0.23, 0.92, 0.60), 0.007, "black", 5)
-        cyl("body", (sx * 0.23, 0.915, 0.603), 2, 0.034, 0.05, 10, "black")
-        lamp("ind", 0.20, 0.26, 0.885, 0.945, 0.628, A["lens_ind"], 1, round_=True, sides=(sx,))
         rod("body", (sx * 0.08, 0.76, -0.98), (sx * 0.14, 0.74, -1.00), 0.007, "black", 5)
         cyl("body", (sx * 0.14, 0.74, -1.0), 2, 0.026, 0.04, 10, "black")
         lamp("ind", 0.13, 0.18, 0.715, 0.765, -1.021, A["lens_ind"], -1, round_=True, sides=(sx,))
@@ -1299,10 +1320,6 @@ def lights_bike(v):
         xa, xb = sx * 0.405, sx * 0.335
         Q(name + "_glass", [V(xa, 1.137, 0.357), V(xb, 1.137, 0.357), V(xb, 1.183, 0.357), V(xa, 1.183, 0.357)],
           [P_MIRROR.uv(0, 0), P_MIRROR.uv(1, 0), P_MIRROR.uv(1, 1), P_MIRROR.uv(0, 1)], (0, 0, -1))
-    # The clocks in their pods, on the fork bridge in front of the bars
-    cluster_944(V(0.0, 1.03, 0.545), 26.0, (A["clocks"], A["clocks_lit"]), CLOCKS, 0.085, 0.04, A["hub"], needle={"speed": (0.034, 0.0028), "rpm": (0.034, 0.0028), "fuel": (0.012, 0.002), "temp": (0.012, 0.002)})
-    box("body", (-0.09, 0.97, 0.51), (0.09, 1.01, 0.58), "black", skip=("z-",))
-    box("body", (-0.09, 1.068, 0.525), (0.09, 1.082, 0.595), "black")
     ANCH["kmh_max"] = 200.0
     ANCH["rpm_max"] = 10000.0
     # The rear brake pedal on the right, hinged where it leaves the frame; the car's other controls have nothing to move here

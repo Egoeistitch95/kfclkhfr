@@ -7132,7 +7132,7 @@ def _instances(mesh, steer=0.0, tool=None, pods=0.0):
     eye = np.eye(4)
     a = mesh["anchors"]
     inst = [(n, eye) for n in mesh["parts"] if n.endswith("_paint") and not n.startswith("tool") and not n.startswith("pod")]
-    inst += [(n, eye) for n in ("body", "bonnet", "bumper_front", "bumper_rear", "door_l", "door_r", "door_rl", "door_rr", "hatch", "mirror_l", "mirror_r", "exhaust") if n in mesh["parts"]]
+    inst += [(n, eye) for n in ("body", "bonnet", "bumper_front", "bumper_rear", "door_l", "door_r", "door_rl", "door_rr", "hatch", "mirror_l", "mirror_r", "exhaust", "fork") if n in mesh["parts"]]
 
     def T(x, y, z):
         m = np.eye(4)

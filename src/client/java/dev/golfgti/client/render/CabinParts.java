@@ -23,6 +23,17 @@ final class CabinParts {
 	static final float THROTTLE_PEDAL_TRAVEL = 14f;
 	static final float BRAKE_PEDAL_TRAVEL = 10f;
 
+	/** Turns what follows about a bike's raked steering head, as far as the front wheel is steered. */
+	static void turnFork(MatrixStack matrices, GolfEntity car, float tickDelta) {
+		float[] column = CarMesh.anchor("steering");
+		float tilt = CarMesh.anchor("steering_tilt")[0];
+		matrices.translate(column[0], column[1], column[2]);
+		matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(tilt));
+		matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-car.getWheelAngle(tickDelta)));
+		matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-tilt));
+		matrices.translate(-column[0], -column[1], -column[2]);
+	}
+
 	static void drawCabinParts(CabinState cabin, GolfEntity car, float tickDelta, MatrixStack matrices, VertexConsumer consumer, int light) {
 		advance(cabin, car, tickDelta);
 
@@ -34,13 +45,19 @@ final class CabinParts {
 		CarMeshDraw.draw("steering", matrices.peek(), consumer, light, NO_OVERLAY, 1f, 1f, 1f, 1f);
 		matrices.pop();
 
+		// A bike's clocks sit on the fork
+		matrices.push();
+		if (car.spec.bike) {
+			turnFork(matrices, car, tickDelta);
+		}
 		drawNeedles(cabin, matrices, consumer, light);
+		needle("needle_temp", "dial_temp", CarMesh.anchor("dial_tilt")[0], -50f + 100f * car.getTemp(), matrices, consumer, light);
+		matrices.pop();
 		drawGearLever(car, cabin, matrices, consumer, light);
 		hinge("handbrake", "handbrake_pivot", -(HANDBRAKE_REST + HANDBRAKE_TRAVEL * cabin.handbrake), matrices, consumer, light);
 		hinge("pedal_throttle", "pedal_throttle_pivot", THROTTLE_PEDAL_TRAVEL * cabin.throttle, matrices, consumer, light);
 		hinge("pedal_brake", "pedal_brake_pivot", -BRAKE_PEDAL_TRAVEL * cabin.brake, matrices, consumer, light);
 		hinge("pedal_clutch", "pedal_clutch_pivot", -BRAKE_PEDAL_TRAVEL * 1.4f * (1f - car.clutch), matrices, consumer, light);
-		needle("needle_temp", "dial_temp", CarMesh.anchor("dial_tilt")[0], -50f + 100f * car.getTemp(), matrices, consumer, light);
 
 		// Parked flat along the scuttle; one sweep goes up and back
 		float phase = MathHelper.lerp(tickDelta, car.prevWiperPhase, car.wiperPhase);
