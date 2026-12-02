@@ -150,6 +150,107 @@ VARIANTS = OrderedDict([
         ("Standard", "Стандартные"), ("All-Terrain", "Вездеходные"), ("Mud-Terrain", "Грязевые"), ("Street", "Шоссейные")])),
     ("armour_offroad", (None, [
         ("None", "Нет"), ("Skid Plates", "Защита днища"), ("Frame Braces", "Усиление рамы"), ("Roll Cage", "Каркас безопасности")])),
+    # The rally hatchback
+    ("engine_rally_car", (None, [
+        ("Standard 2.0 16V Turbo", "Стандартный 2.0 16V с турбиной"), ("Stage 1: Chip & Intercooler", "Ступень 1: чип и интеркулер"), ("Stage 2: Big Turbo & Free-Flow Exhaust", "Ступень 2: большая турбина и прямоток"),
+        ("Stage 3: 2.2 Stroker Group A Build", "Ступень 3: 2.2 строкер для группы A"), ("Stage 4: Works Rally Build", "Ступень 4: заводской раллийный")])),
+    ("livery_rally", (None, [
+        ("None", "Нет"), ("Twin Racing Stripes", "Двойные гоночные полосы"), ("Offset Stripe", "Смещённая полоса"),
+        ("Rally Side Stripes", "Раллийные полосы"), ("Flames", "Пламя"), ("Chequered Roof", "Шахматная крыша"), ("Tricolour Flank Stripes", "Трёхцветные полосы по бортам")])),
+    ("front_bumper_rally", (None, [
+        ("Standard", "Стандартный"), ("Chin Spoiler", "С нижней губой"), ("Carbon Splitter", "Карбоновый сплиттер"), ("Rally Lamp Bar", "Раллийный с фарами"), ("Gravel Bash Bumper", "Стальной грунтовый бампер")])),
+    ("rear_bumper_rally", (None, [
+        ("Standard", "Стандартный"), ("Sport Valance", "Спортивная юбка"), ("Carbon Diffuser", "Карбоновый диффузор"), ("Steel Rally Bumper", "Стальной раллийный бампер")])),
+    ("skirts_rally", (("Skirts & Flaps", "Пороги и брызговики"), [
+        ("None", "Нет"), ("Sport Skirts", "Спортивные пороги"), ("Wide Arch Kit", "Расширители арок"), ("Mud Flaps", "Брызговики"), ("Group A Arches & Flaps", "Арки и брызговики группы A")])),
+    ("spoiler_rally", (("Roof & Hatch", "Крыша и пятая дверь"), [
+        ("Standard", "Стандартная"), ("Roof Spoiler", "Спойлер на крыше"), ("Adjustable Two-Plane Wing", "Регулируемое двухплоскостное крыло"), ("Ducktail", "«Утиный хвост»"),
+        ("Rally Roof Scoop", "Раллийный воздухозаборник на крыше"), ("Roof Scoop and Spoiler", "Воздухозаборник и спойлер")])),
+    ("bonnet_rally", (None, [
+        ("Standard", "Стандартный"), ("Louvred Vents", "Жабры"), ("Ram-Air Scoop", "Воздухозаборник"), ("Carbon Bonnet with Pins", "Карбоновый капот с чеками")])),
+    ("wheels_rally", (None, [
+        ("Standard Alloys", "Стандартные"), ("Monza 5-Spoke", "Monza, 5 спиц"), ("Cross-Spoke Mesh", "Сетчатые"), ("Deep Dish", "С глубокой полкой"),
+        ("Turbine", "Турбина"), ("Rally 8-Spoke", "Раллийные, 8 спиц"), ("Period Rally 5-Spoke", "Классические раллийные, 5 спиц"), ("Slotted Gravel Steel", "Стальные грунтовые с прорезями")])),
+    ("suspension_rally", (None, [
+        ("Standard", "Стандартная"), ("Sport Springs", "Спортивные пружины"), ("Tarmac Coilovers", "Асфальтовые койловеры"), ("Gravel Long-Travel", "Грунтовая длинноходная"), ("Group A Rally Kit", "Раллийный комплект группы A")])),
+    ("tyres_rally", (None, [
+        ("Standard", "Стандартные"), ("Tarmac Sport", "Асфальтовые спортивные"), ("Semi-Slick", "Полуслики"), ("Gravel Rally", "Грунтовые раллийные")])),
+    # The coach
+    ("engine_bus", (None, [
+        ("Standard 10.4 Rába D10", "Стандартный 10.4 Rába D10"), ("Stage 1: Pump Tune", "Ступень 1: настройка ТНВД"), ("Stage 2: Charge Cooler", "Ступень 2: охладитель наддува"),
+        ("Stage 3: Bigger Turbo", "Ступень 3: турбина большего размера"), ("Stage 4: Race Coach Build", "Ступень 4: гоночный автобус")])),
+    ("livery_bus", (None, [
+        ("None", "Нет"), ("City Two-Tone", "Городская двухцветная"), ("Intercity Stripes", "Междугородные полосы"), ("Coach Sweep", "Туристический росчерк"),
+        ("Hazard Chevrons", "Сигнальные шевроны"), ("Chequered Beltline", "Шахматный пояс")])),
+    ("front_bumper_bus", (None, [
+        ("Standard", "Стандартный"), ("Chrome Bull Bar", "Хромированный кенгурятник"), ("Bull Bar with Spot Lamps", "Кенгурятник с прожекторами"), ("Steel Bumper", "Стальной бампер"), ("Front Air Dam", "Передний обвес")])),
+    ("rear_bumper_bus", (None, [
+        ("Standard", "Стандартный"), ("Tow Coupling", "Тягово-сцепное устройство"), ("Chevron Underrun Bar", "Противоподкатный брус с шевронами"), ("Rear Roof Ladder", "Задняя лестница на крышу")])),
+    ("skirts_bus", (("Side Fittings", "Боковые элементы"), [
+        ("None", "Нет"), ("Painted Side Panels", "Окрашенные боковые панели"), ("Chrome Rails", "Хромированные брусья"), ("Mud Flaps & Arch Trims", "Брызговики и обводка арок")])),
+    ("spoiler_bus", (("Roof", "Крыша"), [
+        ("Bare", "Без оснащения"), ("Air-Con Pod", "Кондиционер на крыше"), ("Roof Hatches", "Люки в крыше"), ("Luggage Rack", "Багажник на крыше"), ("Rack and Air-Con Pod", "Багажник и кондиционер")])),
+    ("bonnet_bus", (("Cab Top", "Верх кабины"), [
+        ("None", "Нет"), ("Sun Visor", "Солнцезащитный козырёк"), ("Marker Lamp Bar", "Габаритная балка"), ("Visor with Marker Lamps", "Козырёк с габаритными огнями"),
+        ("Visor with Driving Lamps", "Козырёк с дальним светом"), ("Long-Arm Mirrors", "Зеркала на длинных кронштейнах")])),
+    ("wheels_bus", (None, [
+        ("Standard Steel", "Стандартные стальные"), ("Chrome Wheel Trims", "Хромированные колпаки"), ("Polished Alloys", "Полированные литые"), ("Black Steel", "Чёрные стальные")])),
+    ("exhaust_bus", (None, [
+        ("Standard", "Стандартный"), ("Chrome Tailpipe", "Хромированная труба"), ("Rear Stack", "Вертикальная труба сзади"), ("Twin Rear Stacks", "Две вертикальные трубы сзади")])),
+    ("suspension_bus", (None, [
+        ("Standard", "Стандартная"), ("Lowered Air Ride", "Заниженная пневмоподвеска"), ("Firm Air Ride", "Жёсткая пневмоподвеска"), ("Raised Heavy-Duty", "Усиленная с увеличенным просветом")])),
+    ("tyres_bus", (None, [
+        ("Standard", "Стандартные"), ("Touring Radials", "Дорожные радиальные"), ("All-Terrain", "Вездеходные")])),
+    # The motorcycle
+    ("engine_motorbike", (None, [
+        ("Standard 736cc SOHC Four", "Стандартный 736 см³ SOHC, рядная четвёрка"), ("Stage 1: Pod Filters & Jets", "Ступень 1: фильтры и жиклёры"), ("Stage 2: 836cc Big-Bore Kit", "Ступень 2: 836 см³, увеличенные цилиндры"),
+        ("Stage 3: 903cc Cam & Carbs", "Ступень 3: 903 см³, распредвал и карбюраторы"), ("Stage 4: Race Build", "Ступень 4: гоночный")])),
+    ("livery_bike", (("Tank Livery", "Рисунок на баке"), [
+        ("None", "Нет"), ("Twin Racing Stripes", "Двойные гоночные полосы"), ("Offset Tank Stripe", "Смещённая полоса"), ("Chequered Tank Band", "Шахматная полоса"), ("Roundel Tank Panels", "Круглые эмблемы на баке")])),
+    ("front_bumper_bike", (("Fairing", "Обтекатель"), [
+        ("None", "Нет"), ("Bikini Fairing", "Малый обтекатель"), ("Half Fairing", "Полуобтекатель"), ("Number-Board Cowl", "Гоночная фара с номерной доской"), ("Flyscreen", "Ветровой щиток")])),
+    ("rear_bumper_bike", (("Tail & Mudguard", "Хвост и крыло"), [
+        ("Standard", "Стандартные"), ("Tail Tidy", "Короткий хвост"), ("Rear Hugger", "Заднее крыло-хаггер"), ("Rack and Grab Rail", "Багажник с поручнем")])),
+    ("skirts_bike", (("Crash Protection", "Защитные дуги"), [
+        ("None", "Нет"), ("Engine Crash Bars", "Дуги безопасности"), ("Highway Bar and Pegs", "Дуги с подножками"), ("Belly Pan and Sliders", "Защита картера и слайдеры")])),
+    ("spoiler_bike", (("Seat & Luggage", "Седло и багаж"), [
+        ("Standard Seat", "Стандартное седло"), ("Cafe Racer Hump", "Седло «кафе-рейсер»"), ("King-and-Queen Seat", "Двухъярусное седло"), ("Panniers", "Боковые кофры"),
+        ("Top Box", "Верхний кофр"), ("Panniers and Top Box", "Боковые и верхний кофры")])),
+    ("bonnet_bike", (("Handlebars", "Руль"), [
+        ("Standard", "Стандартный"), ("Clip-Ons", "Низкие полуруля"), ("Ape Hangers", "Высокий руль"), ("Flat-Track Bars", "Руль для флэт-трека")])),
+    ("wheels_bike", (None, [
+        ("Standard Wire Spokes", "Стандартные спицованные"), ("Cast 5-Spoke", "Литые, 5 спиц"), ("Cast 6-Spoke", "Литые, 6 спиц"), ("Polished Wire Spokes", "Полированные спицованные"),
+        ("Black Wire Spokes", "Чёрные спицованные"), ("Solid Disc", "Сплошной диск")])),
+    ("exhaust_bike", (None, [
+        ("Standard 4-into-4", "Стандартный 4 в 4"), ("4-into-1 Collector", "Прямоточный 4 в 1"), ("Twin Megaphones", "Два мегафона"), ("Upswept Scrambler Pipes", "Задранные трубы скрэмблера"),
+        ("Titanium Race Can", "Титановый гоночный глушитель")])),
+    ("brakes_bike", (None, [
+        ("Standard", "Стандартные"), ("Braided Lines & Pads", "Армированные шланги и колодки"), ("Floating Discs", "Плавающие диски"), ("Race Calipers", "Гоночные суппорты")])),
+    ("suspension_bike", (("Rear Shocks", "Задние амортизаторы"), [
+        ("Standard", "Стандартные"), ("Chrome Twin Shocks", "Хромированные амортизаторы"), ("Gas Shocks with Red Springs", "Газовые амортизаторы с красными пружинами"),
+        ("Race Shocks with Reservoirs", "Гоночные амортизаторы с бачками")])),
+    ("tyres_bike", (None, [
+        ("Standard", "Стандартные"), ("Sport Road", "Спортивные дорожные"), ("Sticky Race", "Гоночные мягкие"), ("Dual-Sport", "Универсальные кросс-дорожные")])),
+    ("armour_bike", (None, [
+        ("None", "Нет"), ("Frame Gussets", "Усиление рамы косынками"), ("Bash Plate", "Защита двигателя"), ("Armoured Frame", "Бронированная рама")])),
+    # The car trailer
+    ("livery_trailer", (None, [
+        ("None", "Нет"), ("Hazard Chevrons", "Сигнальные шевроны"), ("Haulage Stripes", "Полосы перевозчика"), ("Chequered Rail", "Шахматная полоса")])),
+    ("front_bumper_trailer", (("Front Fittings", "Оснащение спереди"), [
+        ("None", "Нет"), ("Spare Wheel", "Запасное колесо"), ("Tyre Rack", "Стойка для шин"), ("Toolbox", "Ящик для инструментов"), ("Toolbox and Spare Wheel", "Ящик и запасное колесо")])),
+    ("rear_bumper_trailer", (("Lamp Bar", "Фонарная балка"), [
+        ("Standard", "Стандартная"), ("Chrome Lamp Bar", "Хромированная балка с фонарями"), ("Reflective Light Board", "Светоотражающая доска с фонарями"), ("Amber Beacons", "Жёлтые маяки")])),
+    ("skirts_trailer", (("Ramps", "Аппарели"), [
+        ("Standard Alloy Ramps", "Стандартные алюминиевые"), ("Chequer-Plate Ramps", "Рифлёные сплошные"), ("Rubber-Grip Ramps", "С резиновым покрытием")])),
+    ("spoiler_trailer", (("Deck", "Платформа"), [
+        ("Twin Runways", "Две колеи"), ("Full Chequer Deck", "Сплошная рифлёная платформа"), ("Plank Deck", "Деревянный настил"), ("Tilt-Bed Frame", "Наклонная платформа с бортами")])),
+    ("bonnet_trailer", (("Mudguards", "Крылья"), [
+        ("Standard", "Стандартные"), ("Painted Wrap Fenders", "Окрашенные глубокие крылья"), ("Chequer-Plate Guards", "Рифлёные крылья"), ("Stainless Guards", "Крылья из нержавеющей стали")])),
+    ("wheels_trailer", (None, [
+        ("Standard Steel", "Стандартные стальные"), ("Monza 5-Spoke", "Monza, 5 спиц"), ("Cross-Spoke Mesh", "Сетчатые"), ("Deep Dish", "С глубокой полкой"),
+        ("Turbine", "Турбина"), ("Rally 8-Spoke", "Раллийные, 8 спиц")])),
+    ("tyres_trailer", (None, [
+        ("Standard Road", "Стандартные дорожные"), ("All-Terrain", "Вездеходные"), ("Mud-Terrain", "Грязевые")])),
 ])
 
 PAINTS = OrderedDict([

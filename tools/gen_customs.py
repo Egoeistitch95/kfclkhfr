@@ -536,6 +536,11 @@ def build_atlas():
     atlas.add("tread_mud", t_tread_mud)
     atlas.add("red", t_red)
     atlas.add("armour", t_armour)
+    # Later tiles are drawn from a state put back afterwards, so what is made after the atlas does not change
+    state = RNG.get_state()
+    for name, painter in NEW_TILES:
+        atlas.add(name, painter)
+    RNG.set_state(state)
     return atlas
 
 
@@ -1402,7 +1407,8 @@ def coupe_skirts(mesh, stock, wheels, radius):
     wide_arches(mesh, stock, (wheels[0], wheels[2]), radius, "skirts_2", wide, shell, ["paint", "paint", "satin"])
 
 
-def coupe_spoilers(mesh, stock):
+def hatch_heights(stock):
+    """The rear deck's height field: (top names, tail z, deck height, h(x, z))."""
     top = ["body_paint", "hatch_paint", "hatch", "hatch_glass", "glass"]
     tail = stock.bounds(["body_paint"])[0][2]
     deck = stock.height(top, 0.0, tail + 0.2, stock.bounds(["hatch_paint"])[1][1])
@@ -1410,7 +1416,12 @@ def coupe_spoilers(mesh, stock):
     def h(x, z):
         return stock.height(top, x, z, deck)
 
-    # 1: a lip carrying the roof line out over the top of the rear glass, be it a hatch's or a saloon's
+    return top, tail, deck, h
+
+
+def glass_lip(mesh, stock, part):
+    """A lip carrying the roof line out over the top of the rear glass, be it a hatch's or a saloon's."""
+    top, tail, deck, h = hatch_heights(stock)
     pts = [p for quad, _ in stock.quads(["hatch_glass"]) for p in quad]
     if not pts:
         pts = [p for quad, _ in stock.quads(["glass"]) for p in quad if p[2] < -0.3 and abs(p[0]) < 0.5]
@@ -1418,23 +1429,38 @@ def coupe_spoilers(mesh, stock):
     zt = crest[2]
     hw = stock.side(["body_paint", "hatch_glass", "hatch", "glass"], zt, crest[1] - 0.08, crest[1] + 0.05, 0.7) * 0.88
     ya = h(0.0, zt + 0.05)
-    mesh.begin("spoiler_1", (0.0, ya - 0.08, zt - 0.05), (ya - 0.06, ya + 0.03))
+    mesh.begin(part, (0.0, ya - 0.08, zt - 0.05), (ya - 0.06, ya + 0.03))
     sections = []
     for x, tuck in ((-hw, 0.03), (-hw * 0.93, 0.0), (0.0, -0.01), (hw * 0.93, 0.0), (hw, 0.03)):
         y = h(x * 0.9, zt + 0.05)
         sections.append([(x, y + 0.004, zt + 0.05), (x, y + 0.012 - tuck * 0.3, zt - 0.10 + tuck), (x, y + 0.004 - tuck * 0.3, zt - 0.21 + tuck * 2),
                          (x, y - 0.02 - tuck * 0.3, zt - 0.215 + tuck * 2), (x, h(x * 0.9, zt - 0.10) + 0.002, zt - 0.10)])
     mesh.loft(sections, ["paint", "paint", "satin", "satin"], caps="paint")
+    return zt
 
-    # 2: a ducktail swept up off the tail
+
+def ducktail(mesh, stock, part):
+    """A ducktail swept up off the tail; returns the half width and the height at its root."""
+    top, tail, deck, h = hatch_heights(stock)
     hw = stock.side(["hatch_paint", "body_paint"], tail + 0.2, deck - 0.1, deck + 0.04, 0.9) * 0.93
     h0 = h(0.0, tail + 0.15)
-    mesh.begin("spoiler_2", (0.0, h0 - 0.06, tail + 0.2), (h0 - 0.05, h0 + 0.13))
+    mesh.begin(part, (0.0, h0 - 0.06, tail + 0.2), (h0 - 0.05, h0 + 0.13))
     sections = []
     for x, tuck in ((-hw, 0.05), (-hw * 0.93, 0.0), (0.0, -0.015), (hw * 0.93, 0.0), (hw, 0.05)):
         sections.append([(x, h(x * 0.9, tail + 0.36) + 0.004, tail + 0.36), (x, h0 + 0.085 - tuck * 0.4, tail + 0.10 + tuck),
                          (x, h0 + 0.115 - tuck * 0.6, tail - 0.02 + tuck * 1.6), (x, h0 + 0.085 - tuck * 0.6, tail - 0.025 + tuck * 1.6), (x, h0 - 0.03, tail + 0.03)])
     mesh.loft(sections, ["paint", "paint", "satin", "paint"], caps="paint")
+    return hw, h0
+
+
+def coupe_spoilers(mesh, stock):
+    top, tail, deck, h = hatch_heights(stock)
+
+    # 1: a lip carrying the roof line out over the top of the rear glass, be it a hatch's or a saloon's
+    glass_lip(mesh, stock, "spoiler_1")
+
+    # 2: a ducktail swept up off the tail
+    hw, h0 = ducktail(mesh, stock, "spoiler_2")
 
     # 3: a carbon wing on alloy uprights
     yw = h0 + 0.34
@@ -1754,10 +1780,13 @@ def fitted_offroad(atlas, vehicle):
 
 def size_wheels(mesh, stock, radius):
     """The alloys, tyres and brakes are the Golf's, made to the size of this vehicle's wheels."""
-    across = stock.bounds(["tyre"])[1][0] / TYRE_HALF
-    round_ = radius / TYRE_R
+    scale_wheels(mesh, stock.bounds(["tyre"])[1][0] / TYRE_HALF, radius / TYRE_R)
+
+
+def scale_wheels(mesh, across, round_):
+    """Stretches the wheel parts across the tread and round the rim."""
     for name, data in mesh.parts.items():
-        if name == "tyre" or name.startswith("rim_") or name.startswith("brake_"):
+        if name == "tyre" or name.startswith(("rim_", "brake_", "tyre_")):
             for q in range(len(data) // 23):
                 for v in range(4):
                     i = q * 23 + v * 5
@@ -2315,6 +2344,1262 @@ def dozer(atlas, vehicle):
 
 # ------------------------------------------------------------------ main
 
+# ==== BEGIN new vehicles
+# ------------------------------------------------------------------ tiles for the newer ranges
+
+def t_solid(rgb):
+    def paint(size):
+        return to_image(flat(size, rgb, 2.0))
+    return paint
+
+
+def t_check(size):
+    y, x = np.mgrid[0:size, 0:size]
+    cell = size // 8
+    on = ((x // cell) + (y // cell)) % 2 == 0
+    v = np.where(on, 238.0, 22.0)
+    out = np.zeros((size, size, 4))
+    out[..., :3] = v[..., None]
+    out[..., 3] = 255
+    return to_image(out)
+
+
+def t_tread_plate(size):
+    """Aluminium chequer plate: raised lozenges, each row turned across the last."""
+    y, x = np.mgrid[0:size, 0:size].astype(float)
+    period = 16.0
+    u = (x % period) / period - 0.5
+    v = (y % period) / period - 0.5
+    odd = ((x // period) + (y // period)) % 2 == 1
+    a = np.where(odd, v, u)
+    b = np.where(odd, u, v)
+    bump = (np.abs(a) * 0.9 + np.abs(b) * 3.2) < 0.55
+    base = flat(size, (150, 154, 160), 3.0)
+    base[..., :3] += np.where(bump, 38.0, -12.0)[..., None]
+    return to_image(base)
+
+
+def t_planks(size):
+    base = flat(size, (146, 106, 66), 5.0)
+    y = np.arange(size)[:, None]
+    seam = (y % (size // 4)) < 2
+    base[..., :3] *= np.where(seam, 0.45, 1.0)[..., None]
+    grain = RNG.normal(0, 7, (size, 1))
+    base[..., :3] += grain[..., None] * np.ones((1, size, 3))
+    return to_image(base)
+
+
+def t_grip(size):
+    """Black rubber matting with fine ribs."""
+    base = flat(size, (26, 26, 28), 3.0)
+    y = np.arange(size)[:, None]
+    rib = (y % 6) < 2
+    base[..., :3] += np.where(rib, 14.0, 0.0)[..., None]
+    return to_image(base)
+
+
+def t_hazard(size):
+    y, x = np.mgrid[0:size, 0:size]
+    on = ((x + y) // (size // 8)) % 2 == 0
+    out = np.zeros((size, size, 4))
+    out[..., 0] = np.where(on, 240, 24)
+    out[..., 1] = np.where(on, 192, 24)
+    out[..., 2] = np.where(on, 18, 26)
+    out[..., 3] = 255
+    return to_image(out)
+
+
+NEW_TILES = (("white", t_solid((236, 236, 232))), ("navy", t_solid((20, 42, 112))), ("sky", t_solid((92, 164, 216))),
+             ("yellow", t_solid((240, 196, 20))), ("orange", t_solid((232, 112, 26))), ("check", t_check), ("tread_plate", t_tread_plate),
+             ("planks", t_planks), ("grip", t_grip), ("hazard", t_hazard), ("green", t_solid((22, 110, 62))))
+
+
+# ------------------------------------------------------------------ measuring a body
+
+def skin_x(stock, names, y, z):
+    """How far out the left flank stands at this height and distance along (outermost face facing left), or None."""
+    cache = stock.__dict__.setdefault("_flank", {})
+    key = tuple(names)
+    if key not in cache:
+        tris = []
+        for quad, normal in stock.quads(names):
+            if normal[0] < 0.25:
+                continue
+            for a, b, c in ((0, 1, 2), (0, 2, 3)):
+                tris.append(np.array([quad[a], quad[b], quad[c]]))
+        cache[key] = np.array(tris).reshape(-1, 3, 3) if tris else np.zeros((0, 3, 3))
+    t = cache[key]
+    if not len(t):
+        return None
+    # Barycentric in the (z, y) plane
+    z0, y0 = t[:, 0, 2], t[:, 0, 1]
+    z1, y1 = t[:, 1, 2], t[:, 1, 1]
+    z2, y2 = t[:, 2, 2], t[:, 2, 1]
+    det = (y1 - y2) * (z0 - z2) + (z2 - z1) * (y0 - y2)
+    ok = np.abs(det) > 1e-9
+    det = np.where(ok, det, 1.0)
+    a = ((y1 - y2) * (z - z2) + (z2 - z1) * (y - y2)) / det
+    b = ((y2 - y0) * (z - z2) + (z0 - z2) * (y - y2)) / det
+    c = 1 - a - b
+    inside = ok & (a >= -1e-6) & (b >= -1e-6) & (c >= -1e-6)
+    if not inside.any():
+        return None
+    x = a * t[:, 0, 0] + b * t[:, 1, 0] + c * t[:, 2, 0]
+    return float(x[inside].max())
+
+
+def round_plate(mesh, centre, radius, thickness, material, axis="z", sign=1, segs=24, part=None):
+    """A thin round plate, face looking along +/- the axis (x or z); the disc picture is square, which a flat colour shows."""
+    cx, cy, cz = centre
+    rings = []
+    for depth in (0.0, thickness * sign):
+        ring = []
+        for k in range(segs):
+            a = 2 * math.pi * k / segs
+            u, v = radius * math.cos(a), radius * math.sin(a)
+            ring.append((cx + depth, cy + v, cz + u) if axis == "x" else (cx + u, cy + v, cz + depth))
+        rings.append(ring)
+    kw = {"part": part} if part else {}
+    mesh.loft(rings, material, closed=True, caps=material, inside=(cx - sign * 0.5 if axis == "x" else cx, cy, cz - sign * 0.5 if axis == "z" else cz), **kw)
+
+
+def half_wheels(mesh):
+    """A bike's two wheel anchors each draw a wheel, back to back: keep only the outer half of every part, from the middle out."""
+    for name, data in mesh.parts.items():
+        if not (name == "tyre" or name.startswith(("rim_", "brake_", "tyre_"))):
+            continue
+        out = []
+        for q in range(len(data) // 23):
+            quad = data[q * 23: q * 23 + 23]
+            xs = [quad[v * 5] for v in range(4)]
+            if max(xs) < 0.002:
+                continue
+            for v in range(4):
+                quad[v * 5] = max(0.0, quad[v * 5])
+            out.extend(quad)
+        mesh.parts[name] = out
+
+
+# ------------------------------------------------------------------ the rally hatchback
+
+def mud_flaps(mesh, part, stock, wheels, radius, shell, wide):
+    """Rubber flaps hanging behind each wheel, flush with the flank over the arch."""
+    for side in (1, -1):
+        for wheel in wheels:
+            z = wheel[2] - radius - 0.075
+            top = wheel[1] - 0.04
+            skin = (skin_x(stock, shell, top - 0.1, z) or wide) - 0.012
+            mesh.begin(part, (side * (skin - 0.3), top - 0.1, z))
+            x0, x1 = sorted((side * skin, side * (skin + 0.014)))
+            mesh.box((x0, top - 0.27, z - 0.15), (x1, top, z + 0.15), "grip", density=300)
+
+
+def roof_scoop(mesh, stock, part, z_front=0.05, length=0.55, half=0.2, rise=0.115):
+    """An air scoop on the roof, its mouth forward."""
+    top = ["body_paint", "hatch_paint", "glass"]
+    y0 = stock.height(top, 0.0, z_front - length * 0.5)
+    mesh.begin(part, (0.0, y0 - 0.2, z_front - length * 0.5), (y0 - 0.02, y0 + rise))
+    steps = 5
+    sections = []
+    for k in range(steps + 1):
+        t = k / steps
+        z = z_front - length * t
+        up = rise * (1 - t) ** 1.4
+        w = half * (1 - 0.35 * t)
+        sections.append([(-w, y0 - 0.004, z), (-w * 0.82, y0 + up * 0.8, z), (w * 0.82, y0 + up * 0.8, z), (w, y0 - 0.004, z)])
+    mesh.loft(sections, ["paint", "paint", "paint"], caps="paint")
+    # The mouth: a dark mesh set back in the front face, with a lip across the top
+    w = half
+    mesh.quad((-w * 0.8, y0 + 0.004, z_front + 0.001), (w * 0.8, y0 + 0.004, z_front + 0.001), (w * 0.66, y0 + rise * 0.76, z_front + 0.001),
+              (-w * 0.66, y0 + rise * 0.76, z_front + 0.001), "mesh", mode="rect", inside=(0.0, y0, z_front - 0.5))
+    mesh.box((-w * 0.72, y0 + rise * 0.76, z_front - 0.012), (w * 0.72, y0 + rise * 0.84, z_front + 0.012), "satin")
+    return y0
+
+
+def evo_wing(mesh, stock, part):
+    """A two-plane adjustable wing on the roof's edge, uprights and end plates in black."""
+    top, tail, deck, h = hatch_heights(stock)
+    lo, hi = stock.bounds(["body_paint"])
+    roof = hi[1]
+    zr = roof_rear(stock)
+    span = stock.side(["body_paint"], zr + 0.1, roof - 0.12, roof - 0.02, 0.9) * 0.97
+    mesh.begin(part, (0.0, roof + 0.1, zr - 0.2))
+    yw = roof + 0.045
+    for y_off, z_off, chord in ((0.0, 0.0, 0.30), (0.075, -0.22, 0.20)):
+        y, z = yw + y_off, zr - 0.04 + z_off
+        sections = [[(x, y - 0.012, z + chord * 0.1), (x, y + 0.026, z - chord * 0.2), (x, y + 0.018, z - chord * 0.85), (x, y - 0.012, z - chord), (x, y - 0.02, z - chord * 0.4)]
+                    for x in (-span, -span * 0.5, 0.0, span * 0.5, span)]
+        mesh.loft(sections, "carbon", closed=True, density=300)
+    for side in (1, -1):
+        x = side * span
+        xa, xb = sorted((x, x + side * 0.014))
+        mesh.box((xa, yw - 0.05, zr - 0.52), (xb, yw + 0.115, zr + 0.01), "satin")
+        px = side * span * 0.55
+        mesh.loft([[(px - 0.016, roof - 0.01, zr - 0.02), (px - 0.016, roof - 0.01, zr - 0.10), (px - 0.016, yw - 0.02, zr - 0.15), (px - 0.016, yw - 0.02, zr - 0.05)],
+                   [(px + 0.016, roof - 0.01, zr - 0.02), (px + 0.016, roof - 0.01, zr - 0.10), (px + 0.016, yw - 0.02, zr - 0.15), (px + 0.016, yw - 0.02, zr - 0.05)]],
+                  "satin", closed=True, caps="satin", inside=(px, roof, zr - 0.08))
+        mesh.box((px - 0.04, roof - 0.012, zr - 0.13), (px + 0.04, roof + 0.012, zr + 0.0), "satin")
+    # The flap's adjusters: three alloy stays between the planes
+    for x in (-span * 0.55, 0.0, span * 0.55):
+        mesh.tube((x, yw + 0.02, zr - 0.30), (x, yw + 0.095, zr - 0.40), 0.008, "alloy", segs=6)
+
+
+def roof_rear(stock):
+    """Where the flat of the roof ends at the back, z."""
+    top = ["body_paint", "hatch_paint", "hatch", "glass", "hatch_glass"]
+    ymax = stock.bounds(["body_paint"])[1][1]
+    z = -1.0
+    while z > -3.0 and (stock.height(top, 0.0, z - 0.05, 0.0) or 0.0) > ymax - 0.03:
+        z -= 0.05
+    return z
+
+
+def carbon_bonnet(mesh, stock, part):
+    """A carbon bonnet laid over the standard one: pins at its corners and a long vent down the middle."""
+    skin = ["bonnet_paint"]
+    lo, hi = stock.bounds(skin)
+    mid = (lo[1] + hi[1]) / 2
+
+    def on(x, z, lift):
+        return (x, stock.height(skin + ["body_paint"], x, z, mid) + lift, z)
+
+    mesh.begin(part, (0.0, mid - 0.4, (lo[2] + hi[2]) / 2))
+    xs = [-0.86, -0.43, 0.0, 0.43, 0.86]
+    zs = [lo[2] + 0.04 + (hi[2] - lo[2] - 0.12) * k / 6 for k in range(7)]
+    for ia in range(len(xs) - 1):
+        for ib in range(len(zs) - 1):
+            pts = [on(xs[ia], zs[ib], 0.007), on(xs[ia + 1], zs[ib], 0.007), on(xs[ia + 1], zs[ib + 1], 0.007), on(xs[ia], zs[ib + 1], 0.007)]
+            mesh.quad(*pts, "carbon", density=300, inside=(0.0, mid - 0.4, zs[ib]))
+    # Louvres down the middle
+    for k in range(6):
+        z = zs[1] + (zs[-2] - zs[1]) * k / 5
+        mesh.box((-0.13, stock.height(skin + ["body_paint"], 0.0, z, mid) + 0.007, z - 0.018), (0.13, stock.height(skin + ["body_paint"], 0.0, z, mid) + 0.018, z + 0.018), "satin")
+    for x, z in ((-0.86, zs[0] + 0.05), (0.86, zs[0] + 0.05), (-0.86, zs[-1] - 0.05), (0.86, zs[-1] - 0.05)):
+        y = stock.height(skin + ["body_paint"], x * 0.95, z, mid) + 0.007
+        mesh.tube((x * 0.95, y, z), (x * 0.95, y + 0.02, z), 0.016, "chrome", segs=8, wrap="round")
+
+
+def gravel_front(mesh, stock):
+    """A plate-steel bash bumper with a pair of driving lamps on stays."""
+    names = ["bumper_front", "bumper_front_paint"]
+    lo, hi = stock.bounds(names)
+    half = hi[0] * 0.95
+    yb, yt = lo[1], hi[1]
+    line = outline(stock, names, yb, yb + 0.2, 1, half)
+    zc = steel_bumper(mesh, "bumper_front_4", line, yb, yt, 1)
+    for x in (-0.55, 0.55):
+        rally_lamp(mesh, "bumper_front_4", x, yt + 0.16, at(line, x) + 0.04)
+        mesh.box((x - 0.012, yt + 0.02, at(line, x) - 0.02), (x + 0.012, yt + 0.07, at(line, x) + 0.05), "steel", part="bumper_front_4")
+
+
+def gravel_rear(mesh, stock):
+    names = ["bumper_rear", "bumper_rear_paint"]
+    lo, hi = stock.bounds(names)
+    half = hi[0] * 0.95
+    yb, yt = lo[1], hi[1]
+    line = outline(stock, names, yb, yb + 0.2, -1, half)
+    steel_bumper(mesh, "bumper_rear_3", line, yb, yt, -1)
+
+
+def rally_rims(mesh):
+    """Two more wheels in the Golf's size: a period rally alloy and a slotted gravel steel."""
+    tau = 2 * math.pi
+    # 6: five flat spokes round a bolted centre, a wide stepped lip
+    rim_base(mesh, "rim_6", 0.05, hub_r=0.07)
+    mesh.tube((0.05, 0, 0), (0.108, 0, 0), 0.236, "alloy", segs=20, inward=True, radius_b=BARREL_R)
+    for k in range(5):
+        a = tau * k / 5 + 0.2
+        spoke(mesh, a, a, 0.04, 0.236, 0.115, 0.082, 0.05, 0.062, depth=0.026)
+        c = pol(0.095, a + tau / 10, 0.057)
+        mesh.tube((0.05, c[1], c[2]), (0.066, c[1], c[2]), 0.012, "chrome", segs=6, wrap="round", part="rim_6")
+    # 7: a steel disc with eight round slots, painted
+    rim_base(mesh, "rim_7", 0.066, hub_r=0.05)
+    mesh.disc((0.068, 0, 0), (1, 0, 0), 0.225, "steel", part="rim_7")
+    mesh.disc((0.0685, 0, 0), (1, 0, 0), 0.066, "back", part="rim_7")
+    for k in range(8):
+        a = tau * (k + 0.5) / 8
+        c = pol(0.15, a, 0.0692)
+        mesh.disc(c, (1, 0, 0), 0.04, "back", part="rim_7")
+    for k in range(5):
+        a = tau * k / 5
+        c = pol(0.046, a, 0.0692)
+        mesh.tube((0.0692, c[1], c[2]), (0.078, c[1], c[2]), 0.01, "chrome", segs=6, wrap="round", part="rim_7")
+
+
+def lancia_livery(mesh, stock):
+    """Livery 6: three parallel stripes along each flank at the belt line, and across the tail, in navy, sky blue and red."""
+    shell = ["body_paint", "door_l_paint", "door_r_paint"]
+    glass_low = min(p[1] for quad, _ in stock.quads(["door_l_glass"]) for p in quad)
+    lo, hi = stock.bounds(["body_paint"])
+    z0, z1 = lo[2] + 0.12, hi[2] - 0.3
+    bands = (("navy", glass_low - 0.09), ("sky", glass_low - 0.15), ("red", glass_low - 0.21))
+    steps = 60
+    mesh.begin("livery_6", (0.0, glass_low - 0.2, 0.0))
+    for material, y in bands:
+        h = 0.055
+        last = None
+        for k in range(steps + 1):
+            z = z0 + (z1 - z0) * k / steps
+            skin = skin_x(stock, shell, y - h / 2, z)
+            if skin is None:
+                last = None
+                continue
+            point = (skin + 0.006, y, z)
+            if last is not None:
+                for side in (1, -1):
+                    mesh.quad((side * last[0], last[1], last[2]), (side * point[0], point[1], point[2]), (side * point[0], point[1] - h, point[2]),
+                              (side * last[0], last[1] - h, last[2]), material, mode="rect", inside=(0.0, y, last[2]))
+            last = point
+
+
+def lancia(atlas, vehicle):
+    stock = Stock(vehicle)
+    mesh = Mesh(atlas)
+    wheel_at = stock.anchors["wheels"]
+    radius = stock.anchors["wheel_radius"]
+    shell = ["body_paint", "door_l_paint", "door_r_paint"]
+    coupe_front(mesh, stock)
+    gravel_front(mesh, stock)
+    coupe_rear(mesh, stock)
+    gravel_rear(mesh, stock)
+    coupe_skirts(mesh, stock, wheel_at, radius)
+    wide = stock.side(shell, (wheel_at[0][2] + wheel_at[2][2]) / 2, 0.5, 0.9, 1.0)
+    mud_flaps(mesh, "skirts_3", stock, (wheel_at[0], wheel_at[2]), radius, shell, wide)
+    wide_arches(mesh, stock, (wheel_at[0], wheel_at[2]), radius, "skirts_4", wide, shell, ["paint", "paint", "satin"])
+    mud_flaps(mesh, "skirts_4", stock, (wheel_at[0], wheel_at[2]), radius, shell, wide)
+    glass_lip(mesh, stock, "spoiler_1")
+    evo_wing(mesh, stock, "spoiler_2")
+    ducktail(mesh, stock, "spoiler_3")
+    roof_scoop(mesh, stock, "spoiler_4")
+    roof_scoop(mesh, stock, "spoiler_5")
+    glass_lip(mesh, stock, "spoiler_5")
+    coupe_bonnets(mesh, stock)
+    carbon_bonnet(mesh, stock, "bonnet_3")
+    coupe_exhausts(mesh, stock)
+    coupe_neon(mesh, stock, wheel_at, radius)
+    wheels(mesh)
+    rally_rims(mesh)
+    brakes(mesh)
+    size_wheels(mesh, stock, radius)
+    lancia_livery(mesh, stock)
+    return mesh
+
+
+# ------------------------------------------------------------------ the coach
+
+def bus_roof(stock):
+    """(roof height, front end z of the roof, rear end z, half width of the roof)."""
+    lo, hi = stock.bounds(["body_paint"])
+    roof = hi[1]
+    return roof, hi[2] - 0.2, lo[2] + 0.25, 1.28
+
+
+def bus_front(mesh, stock):
+    names = ["bumper_front", "bumper_front_paint"]
+    lo, hi = stock.bounds(names)
+    half = hi[0] * 0.95
+    yb, yt = lo[1], hi[1]
+    line = outline(stock, names, yb, yt, 1, half)
+    zc = at(line, 0.0)
+    top = yt + 0.78
+    inside = (0.0, (yb + yt) / 2, zc - 0.3)
+    for part, lamps in (("bumper_front_1", False), ("bumper_front_2", True)):
+        # A chrome bull bar across the whole nose; the second carries a row of spot lamps
+        mesh.begin(part, inside)
+        zf = zc + 0.12
+        for side in (1, -1):
+            x = side * half * 0.62
+            mesh.tube((x, yb - 0.02, zc), (x, yb + 0.1, zf), 0.045, "chrome", wrap="round")
+            mesh.tube((x, yb + 0.08, zf), (x, top + 0.04, zf), 0.045, "chrome", wrap="round")
+            mesh.box((min(x, x - side * 0.03), (yb + yt) / 2 - 0.06, zc - 0.02), (max(x, x - side * 0.03), (yb + yt) / 2 + 0.06, zf), "satin")
+            mesh.tube((x, top, zf), (side * half, yt + 0.2, zc - 0.05), 0.036, "chrome", wrap="round")
+            mesh.tube((side * half, yt + 0.2, zc - 0.05), (side * half, yb + 0.04, zc - 0.02), 0.036, "chrome", wrap="round")
+        for y in (top, yt + 0.30, yb + 0.12):
+            mesh.tube((-half * 0.66, y, zf), (half * 0.66, y, zf), 0.045 if y == top else 0.036, "chrome", wrap="round")
+        if lamps:
+            for k in range(6):
+                rally_lamp(mesh, part, half * 0.66 * (k / 2.5 - 1) * 0.92, top + 0.16, zf)
+    steel_bumper(mesh, "bumper_front_3", line, yb, yt, 1)
+    splitter(mesh, "bumper_front_4", line, yb + 0.004, 0.10, 0.26, "satin")
+
+
+def bus_rear(mesh, stock):
+    lorry_rear(mesh, stock)
+    names = ["bumper_rear", "bumper_rear_paint"]
+    lo, hi = stock.bounds(names)
+    roof = stock.bounds(["body_paint"])[1][1]
+    zr = stock.bounds(["body_paint"])[0][2]
+    # 3: a ladder up the tail to the roof, on stand-offs
+    mesh.begin("bumper_rear_3", (0.0, 1.5, zr + 1.0))
+    z = zr - 0.07
+    for x in (0.52, 0.94):
+        mesh.tube((x, hi[1] + 0.05, z), (x, roof + 0.18, z), 0.022, "chrome", segs=8, wrap="round")
+        for y in (hi[1] + 0.3, 1.8, 3.2):
+            mesh.box((x - 0.02, y, z), (x + 0.02, y + 0.05, z + 0.07), "steel")
+    y = hi[1] + 0.25
+    while y < roof + 0.1:
+        mesh.tube((0.52, y, z), (0.94, y, z), 0.014, "chrome", segs=6, wrap="round")
+        y += 0.32
+
+
+def bus_sides(mesh, stock, wheels, radius):
+    """Side panels, underrun rails, and mud flaps with chrome arch trims."""
+    shell = ["body_paint", "door_l_paint", "door_r_paint", "body"]
+    z1 = wheels[0][2] - radius - 0.16
+    z0 = wheels[2][2] + radius + 0.16
+    wide = (skin_x(stock, shell, 0.7, (z0 + z1) / 2) or 1.5)
+    for side in (1, -1):
+        x = side * wide
+        # 1: painted panels closing the gap under the sills
+        mesh.begin("skirts_1", (side * (wide - 0.3), 0.3, (z0 + z1) / 2), (0.1, 0.7))
+        xa, xb = sorted((x, x + side * 0.03))
+        mesh.box((xa, 0.2, z0), (xb, 0.52, z1), "paint", skip="rl"[side < 0])
+        mesh.box((xa, 0.50, z0), (xb, 0.54, z1), "satin", skip="rl"[side < 0])
+        # 2: two chrome rails
+        mesh.begin("skirts_2", (side * (wide - 0.3), 0.3, (z0 + z1) / 2))
+        for y in (0.30, 0.46):
+            mesh.tube((x + side * 0.05, y, z0), (x + side * 0.05, y, z1), 0.026, "chrome", wrap="round")
+        for z in (z0, (z0 + z1) / 2, z1):
+            mesh.box((min(x, x + side * 0.05), 0.26, z - 0.02), (max(x, x + side * 0.05), 0.5, z + 0.02), "satin")
+    mud_flaps(mesh, "skirts_3", stock, wheels, radius, shell, wide)
+    # 3: a chrome ring round the top of every arch
+    for side in (1, -1):
+        for wheel in wheels:
+            skin = (skin_x(stock, shell, wheel[1] + radius + 0.05, wheel[2]) or wide) + 0.012
+            mesh.begin("skirts_3", (side * (skin - 0.3), wheel[1], wheel[2]))
+            steps = 18
+            pts = [(side * skin, wheel[1] + (radius + 0.09) * math.sin(math.radians(8 + 164 * k / steps)),
+                    wheel[2] + (radius + 0.09) * math.cos(math.radians(8 + 164 * k / steps))) for k in range(steps + 1)]
+            for a, b in zip(pts, pts[1:]):
+                mesh.tube(a, b, 0.026, "chrome", segs=6, wrap="round")
+
+
+def bus_roof_pod(mesh, stock, part, z0, z1):
+    """A low air-conditioning housing along the roof's middle, louvred at the front."""
+    roof, _, _, half = bus_roof(stock)
+    y0 = stock.height(["body_paint", "body"], 0.0, (z0 + z1) / 2, roof) - 0.01
+    w = 0.78
+    mesh.begin(part, (0.0, y0 - 0.2, (z0 + z1) / 2), (y0, y0 + 0.34))
+    sections = []
+    for z, f in ((z0, 0.0), (z0 + 0.18, 0.8), (z1 - 0.3, 1.0), (z1, 0.55)):
+        sections.append([(-w * (0.7 + 0.3 * f), y0, z), (-w * (0.55 + 0.3 * f), y0 + 0.30 * f + 0.02, z), (w * (0.55 + 0.3 * f), y0 + 0.30 * f + 0.02, z), (w * (0.7 + 0.3 * f), y0, z)])
+    mesh.loft(sections, ["paint", "paint", "paint"], caps="paint")
+    for k in range(7):
+        z = z0 + 0.35 + k * (z1 - z0 - 0.9) / 6
+        mesh.box((-w * 0.5, y0 + 0.285, z - 0.02), (w * 0.5, y0 + 0.31, z + 0.02), "satin")
+    mesh.box((-w * 0.45, y0 + 0.30, z1 - 0.28), (w * 0.45, y0 + 0.325, z1 - 0.12), "mesh")
+
+
+def bus_roof_hatches(mesh, stock, part):
+    roof, zf, zr, half = bus_roof(stock)
+    mesh.begin(part, (0.0, roof - 0.3, 0.0))
+    for z, w, d in ((zf - 1.8, 0.55, 0.55), (zf - 5.3, 0.55, 0.55), (zr + 2.0, 0.55, 0.85)):
+        y = stock.height(["body_paint", "body"], 0.0, z, roof) - 0.005
+        mesh.box((-w - 0.04, y, z - d - 0.04), (w + 0.04, y + 0.045, z + d + 0.04), "satin")
+        mesh.box((-w, y + 0.045, z - d), (w, y + 0.07, z + d), "white")
+        for s in (-1, 1):
+            mesh.box((s * w * 0.3 - 0.015, y + 0.07, z - d), (s * w * 0.3 + 0.015, y + 0.078, z + d), "satin")
+        mesh.box((-0.07, y + 0.07, z - d + 0.06), (0.07, y + 0.085, z - d + 0.12), "steel")
+
+
+def bus_roof_rack(mesh, stock, part, z0, z1, bags=True):
+    """Roof rails, cross-bars and a few cases strapped down."""
+    roof, _, _, half = bus_roof(stock)
+    mesh.begin(part, (0.0, roof - 0.3, (z0 + z1) / 2))
+    xs = 1.0
+    y = roof + 0.16
+    for s in (-1, 1):
+        mesh.tube((s * xs, y, z0), (s * xs, y, z1), 0.028, "chrome", wrap="round")
+    n = max(3, int((z1 - z0) / 1.0))
+    for k in range(n + 1):
+        z = z0 + (z1 - z0) * k / n
+        for s in (-1, 1):
+            yy = stock.height(["body_paint", "body"], s * xs, z, roof) - 0.01
+            mesh.tube((s * xs, yy, z), (s * xs, y, z), 0.022, "chrome", segs=6, wrap="round")
+        mesh.tube((-xs, y, z), (xs, y, z), 0.02, "chrome", segs=6, wrap="round")
+    if bags:
+        cases = (("navy", -0.55, z0 + 0.5, 0.55, 0.9, 0.36), ("orange", 0.25, z0 + 1.0, 0.7, 0.85, 0.3), ("planks", -0.2, z1 - 1.0, 0.6, 1.0, 0.32),
+                 ("green", 0.5, z1 - 0.6, 0.5, 0.7, 0.28))
+        for material, cx, cz, w, d, hgt in cases:
+            if z0 + 0.4 < cz < z1 - 0.4:
+                mesh.box((cx - w / 2, y + 0.014, cz - d / 2), (cx + w / 2, y + 0.014 + hgt, cz + d / 2), material, density=200)
+                mesh.box((cx - 0.02, y + 0.012, cz - d / 2 - 0.004), (cx + 0.02, y + 0.03 + hgt, cz + d / 2 + 0.004), "satin")
+
+
+def bus_cab(mesh, stock):
+    """Visor, marker lamps, driving lamps and long-arm mirrors; they stand on the roof and the front pillars."""
+    roof, zf, zr, half = bus_roof(stock)
+    screen = stock.anchors["screen"]
+    zh = max(p[2] for p in screen) - 0.04
+    yh = max(p[1] for p in screen) + 0.05
+
+    def visor(part, ambers):
+        mesh.begin(part, (0.0, yh - 0.6, zh - 0.3))
+        w = half - 0.05
+        mesh.quad((-w, yh, zh), (w, yh, zh), (w, yh - 0.20, zh + 0.40), (-w, yh - 0.20, zh + 0.40), "plastic", inside=(0.0, yh - 0.6, zh - 0.3))
+        mesh.quad((-w, yh - 0.018, zh), (w, yh - 0.018, zh), (w, yh - 0.218, zh + 0.40), (-w, yh - 0.218, zh + 0.40), "satin", inside=(0.0, yh + 0.5, zh + 0.3))
+        for side in (1, -1):
+            mesh.box((min(side * (w - 0.04), side * w), yh - 0.2, zh), (max(side * (w - 0.04), side * w), yh, zh + 0.40), "plastic")
+        if ambers:
+            for k in range(7):
+                x = (w - 0.2) * (k / 3.0 - 1)
+                mesh.box((x - 0.07, yh, zh), (x + 0.07, yh + 0.05, zh + 0.08), "amber")
+
+    def marker_bar(part):
+        mesh.begin(part, (0.0, yh - 0.3, zh - 0.3))
+        y = yh + 0.04
+        mesh.box((-half + 0.15, y - 0.03, zh - 0.02), (half - 0.15, y + 0.03, zh + 0.05), "satin")
+        for k in range(9):
+            x = (half - 0.3) * (k / 4.0 - 1)
+            mesh.box((x - 0.08, y - 0.025, zh + 0.04), (x + 0.08, y + 0.025, zh + 0.07), "amber")
+
+    def lamp_bar(part):
+        mesh.begin(part, (0.0, yh - 0.3, zh - 0.3))
+        y = yh + 0.12
+        z = zh - 0.12
+        mesh.tube((-half + 0.2, y, z), (half - 0.2, y, z), 0.03, "chrome", wrap="round")
+        for side in (1, -1):
+            mesh.tube((side * (half - 0.25), y, z), (side * (half - 0.25), yh - 0.04, z), 0.026, "chrome", wrap="round")
+        for k in range(6):
+            rally_lamp(mesh, part, (half - 0.45) * (k / 2.5 - 1), y + 0.148, z)
+
+    visor("bonnet_1", False)
+    marker_bar("bonnet_2")
+    visor("bonnet_3", True)
+    marker_bar("bonnet_3")
+    visor("bonnet_4", False)
+    lamp_bar("bonnet_4")
+    # 5: long arms carrying a second, convex mirror under the stock one
+    mesh.begin("bonnet_5", (0.0, 2.0, zh - 0.5))
+    for side in (1, -1):
+        x0 = side * 1.5
+        z = zh - 0.06
+        mesh.tube((x0, 2.95, z), (side * 2.12, 2.75, z + 0.08), 0.022, "chrome", segs=8, wrap="round")
+        mesh.tube((x0, 1.55, z), (side * 2.12, 1.75, z + 0.08), 0.022, "chrome", segs=8, wrap="round")
+        mesh.tube((side * 2.12, 1.75, z + 0.08), (side * 2.12, 2.75, z + 0.08), 0.024, "chrome", segs=8, wrap="round")
+        xa, xb = sorted((side * 2.04, side * 2.2))
+        mesh.box((xa, 2.55, z + 0.02), (xb, 3.0, z + 0.12), "satin")
+        mesh.box((xa, 1.5, z + 0.02), (xb, 1.9, z + 0.12), "satin")
+        mesh.disc((side * 2.12, 1.7, z + 0.121), (0, 0, 1), 0.07, "back")
+
+
+def bus_exhausts(mesh, stock):
+    lo, hi = stock.bounds(["exhaust"])
+    x = (lo[0] + hi[0]) / 2
+    roof = stock.bounds(["body_paint"])[1][1]
+    zr = stock.bounds(["body_paint"])[0][2]
+    y = hi[1] - 0.1
+    tip = zr - 0.1
+    # 1: a fat chrome tailpipe out of the back
+    mesh.begin("exhaust_1", (x, y, tip + 0.5))
+    mesh.tube((x, y, tip + 0.5), (x, y, tip), 0.085, "chrome", wrap="round")
+    mesh.disc((x, y, tip - 0.001), (0, 0, -1), 0.085, "tip")
+    # 2: a vertical stack up the left rear corner, past the roof
+    for part, xs in (("exhaust_2", (x,)), ("exhaust_3", (x, -x))):
+        mesh.begin(part, (0.0, 2.0, tip + 0.5))
+        for px in xs:
+            z = zr - 0.12
+            mesh.tube((px, y, tip + 0.4), (px, y, z), 0.07, "satin", segs=10)
+            mesh.tube((px, y, z), (px, roof + 0.55, z), 0.066, "chrome", segs=12, wrap="round")
+            mesh.tube((px, roof + 0.55, z), (px, roof + 0.66, z - 0.06), 0.066, "chrome", segs=12, wrap="round")
+            mesh.disc((px, roof + 0.661, z - 0.0605), (0, 1, -0.5), 0.066, "tip", up=(0, 0, 1))
+            for yy in (0.9, 1.9, 2.9):
+                mesh.box((px - 0.09, yy, z - 0.01), (px + 0.09, yy + 0.04, z + 0.12), "satin")
+
+
+def bus_livery(mesh, stock):
+    shell = ["body_paint", "door_l_paint", "door_r_paint", "body"]
+    lo, hi = stock.bounds(["body_paint"])
+    z0, z1 = lo[2] + 0.1, hi[2] - 0.1
+    steps = 80
+
+    def band(part, y0, y1, material, along=None, proud=0.012, rear=True):
+        mesh.begin(part, (0.0, (y0 + y1) / 2, 0.0))
+        last = None
+        for k in range(steps + 1):
+            z = z0 + (z1 - z0) * k / steps
+            skin = skin_x(stock, shell, (y0 + y1) / 2, z)
+            if skin is None:
+                last = None
+                continue
+            if along is not None:
+                a, b = along(k / steps)
+                ya, yb = y0 + (y1 - y0) * a, y0 + (y1 - y0) * b
+            else:
+                ya, yb = y0, y1
+            point = (skin + proud, ya, yb, z)
+            if last is not None and yb > ya:
+                for side in (1, -1):
+                    mesh.quad((side * last[0], last[1], last[3]), (side * point[0], point[1], point[3]), (side * point[0], point[2], point[3]),
+                              (side * last[0], last[2], last[3]), material, mode="rect", inside=(0.0, ya, last[3]))
+            last = point
+        if rear:
+            xr = stock.bounds(["hatch_paint"])[1][0] if "hatch_paint" in stock.parts else 1.4
+            zb = lo[2] - 0.004
+            mesh.quad((-xr, y0, zb), (xr, y0, zb), (xr, y1, zb), (-xr, y1, zb), material, mode="rect", inside=(0.0, y0, zb + 1.0))
+
+    # 1: city colours: a dark skirt band with a white line over it
+    band("livery_1", 0.50, 0.98, "navy")
+    band("livery_1", 0.98, 1.03, "white")
+    # 2: intercity: three stripes along the flank
+    band("livery_2", 1.00, 1.12, "navy")
+    band("livery_2", 0.84, 0.96, "sky")
+    band("livery_2", 0.68, 0.80, "white")
+    # 3: a sweep that rises towards the tail
+    band("livery_3", 0.52, 1.18, "orange", along=lambda t: (0.0, 0.18 + 0.82 * (1 - t) ** 1.5 if t < 1 else 0.18))
+    band("livery_3", 0.52, 1.18, "yellow", along=lambda t: (0.0, 0.10 + 0.55 * (1 - t) ** 1.5 if t < 1 else 0.1), proud=0.016, rear=False)
+    # 4: hazard chevrons low on the body
+    band("livery_4", 0.50, 0.78, "hazard")
+    # 5: a chequered band along the beltline
+    band("livery_5", 1.02, 1.17, "check")
+
+
+def bus(atlas, vehicle):
+    stock = Stock(vehicle)
+    mesh = Mesh(atlas)
+    wheel_at = stock.anchors["wheels"]
+    radius = stock.anchors["wheel_radius"]
+    bus_front(mesh, stock)
+    bus_rear(mesh, stock)
+    bus_sides(mesh, stock, wheel_at, radius)
+    roof, zf, zr, half = bus_roof(stock)
+    bus_roof_pod(mesh, stock, "spoiler_1", zr + 0.6, zr + 3.4)
+    bus_roof_hatches(mesh, stock, "spoiler_2")
+    bus_roof_rack(mesh, stock, "spoiler_3", zr + 1.0, zf - 2.2)
+    bus_roof_rack(mesh, stock, "spoiler_4", zf - 5.4, zf - 2.4, bags=False)
+    bus_roof_pod(mesh, stock, "spoiler_4", zr + 0.5, zr + 3.2)
+    bus_cab(mesh, stock)
+    bus_exhausts(mesh, stock)
+    coupe_neon(mesh, stock, wheel_at, radius)
+    wheels(mesh, "tread")
+    brakes(mesh)
+    size_wheels(mesh, stock, radius)
+    lorry_wheels(mesh, stock, radius)
+    bus_livery(mesh, stock)
+    return mesh
+
+
+# ------------------------------------------------------------------ the motorcycle
+
+def arc_points(cy, cz, r, a0, a1, n):
+    return [(cy + r * math.sin(math.radians(a0 + (a1 - a0) * k / n)), cz + r * math.cos(math.radians(a0 + (a1 - a0) * k / n))) for k in range(n + 1)]
+
+
+def bike_fairings(mesh, stock):
+    lamp = stock.bounds(["lt_low"])
+    yc = (lamp[0][1] + lamp[1][1]) / 2
+    zl = lamp[1][2]
+
+    def shell(part, rx, ry, z_front, z_back, tuck, material="paint"):
+        mesh.begin(part, (0.0, yc, (z_front + z_back) / 2))
+        sections = []
+        for k in range(6):
+            t = k / 5
+            z = z_front + (z_back - z_front) * t
+            f = 1.0 - tuck * t * t
+            ring = []
+            for a in range(-35, 216, 25):
+                ring.append((rx * f * math.cos(math.radians(a)), yc + ry * f * math.sin(math.radians(a)) - 0.02 * t, z))
+            sections.append(ring)
+        mesh.loft(sections, [material] * (len(sections[0]) - 1))
+        return sections
+
+    # 1: a bikini fairing round the lamp, with a short screen
+    shell("bumper_front_1", 0.2, 0.19, zl + 0.09, zl - 0.2, 0.25)
+    mesh.begin("bumper_front_1", (0.0, yc, zl - 0.1))
+    mesh.quad((-0.14, yc + 0.17, zl - 0.04), (0.14, yc + 0.17, zl - 0.04), (0.12, yc + 0.36, zl - 0.2), (-0.12, yc + 0.36, zl - 0.2), "plastic", inside=(0.0, yc, zl - 0.3))
+    # 2: a half fairing, wide, with a bubble screen and a mesh scoop under the lamp
+    shell("bumper_front_2", 0.31, 0.29, zl + 0.08, zl - 0.38, 0.35)
+    mesh.begin("bumper_front_2", (0.0, yc, zl - 0.2))
+    mesh.quad((-0.24, yc + 0.27, zl - 0.14), (0.24, yc + 0.27, zl - 0.14), (0.2, yc + 0.36, zl - 0.34), (-0.2, yc + 0.36, zl - 0.34), "plastic", inside=(0.0, yc, zl - 0.45))
+    mesh.box((-0.17, yc - 0.31, zl + 0.0), (0.17, yc - 0.24, zl + 0.07), "mesh")
+    # 3: a round racing number board in front of the lamp, on two stays
+    mesh.begin("bumper_front_3", (0.0, yc, zl - 0.2))
+    round_plate(mesh, (0.0, yc, zl + 0.07), 0.2, 0.012, "satin")
+    round_plate(mesh, (0.0, yc, zl + 0.082), 0.178, 0.004, "white")
+    for s in (-1, 1):
+        mesh.tube((s * 0.07, yc - 0.12, zl - 0.08), (s * 0.07, yc - 0.12, zl + 0.075), 0.012, "steel", segs=6)
+    # 4: a small flyscreen on two stays
+    mesh.begin("bumper_front_4", (0.0, yc, zl - 0.2))
+    mesh.quad((-0.16, yc + 0.20, zl - 0.04), (0.16, yc + 0.20, zl - 0.04), (0.13, yc + 0.45, zl - 0.16), (-0.13, yc + 0.45, zl - 0.16), "plastic", inside=(0.0, yc, zl - 0.45))
+    for s in (-1, 1):
+        mesh.tube((s * 0.15, yc + 0.18, zl - 0.04), (s * 0.12, yc + 0.43, zl - 0.15), 0.01, "chrome", segs=6, wrap="round")
+
+
+def bike_tail(mesh, stock):
+    lo, hi = stock.bounds(["body"])
+    zr = lo[2]
+    wheel = stock.anchors["wheels"][2]
+    r = stock.anchors["wheel_radius"]
+    seat_y = stock.height(["body"], 0.0, zr + 0.3, 1.0)
+    # 1: a tail tidy: the plate on a short arm under the tail
+    mesh.begin("bumper_rear_1", (0.0, seat_y - 0.3, zr + 0.5))
+    mesh.tube((0.0, seat_y - 0.2, zr + 0.1), (0.0, seat_y - 0.3, zr - 0.18), 0.012, "steel", segs=6)
+    mesh.box((-0.11, seat_y - 0.36, zr - 0.2), (0.11, seat_y - 0.24, zr - 0.185), "white")
+    mesh.box((-0.04, seat_y - 0.37, zr - 0.2), (0.04, seat_y - 0.355, zr - 0.15), "red_lens")
+    # 2: a hugger over the rear tyre
+    mesh.begin("bumper_rear_2", (0.0, wheel[1], wheel[2]), (wheel[1] - 0.1, wheel[1] + r + 0.1))
+    hw = stock.bounds(["wheel_rear"])[1][0] + 0.03
+    sections = []
+    for y, z in arc_points(wheel[1], wheel[2], r + 0.035, -25, 110, 10):
+        sections.append([(-hw, y - 0.01, z), (-hw * 0.5, y + 0.008, z), (hw * 0.5, y + 0.008, z), (hw, y - 0.01, z)])
+    mesh.loft(sections, ["paint", "paint", "paint"])
+    # 3: a rack with a chequer-plate deck and a grab rail
+    mesh.begin("bumper_rear_3", (0.0, seat_y, zr + 0.4))
+    y = seat_y + 0.07
+    z0, z1 = zr + 0.02, zr + 0.62
+    for s in (-1, 1):
+        mesh.tube((s * 0.17, y, z0), (s * 0.17, y, z1), 0.013, "chrome", segs=8, wrap="round")
+        mesh.tube((s * 0.17, y, z1), (s * 0.17, y - 0.07, z1 + 0.1), 0.013, "chrome", segs=8, wrap="round")
+        mesh.tube((s * 0.17, y, z0), (s * 0.17, y - 0.05, z0 - 0.02), 0.013, "chrome", segs=8, wrap="round")
+    mesh.tube((-0.17, y, z0), (0.17, y, z0), 0.013, "chrome", segs=8, wrap="round")
+    mesh.box((-0.16, y - 0.008, z0 + 0.02), (0.16, y + 0.004, z1 - 0.02), "tread_plate", density=300)
+    mesh.tube((-0.17, y + 0.1, z1 - 0.1), (0.17, y + 0.1, z1 - 0.1), 0.012, "chrome", segs=8, wrap="round")
+    for s in (-1, 1):
+        mesh.tube((s * 0.17, y, z1 - 0.1), (s * 0.17, y + 0.1, z1 - 0.1), 0.012, "chrome", segs=8, wrap="round")
+
+
+def bike_guards(mesh, stock):
+    def loop(part, points, x, r=0.0125):
+        for s in (-1, 1):
+            for (z0, y0), (z1, y1) in zip(points, points[1:]):
+                mesh.tube((s * x, y0, z0), (s * x, y1, z1), r, "chrome", segs=8, wrap="round")
+
+    # 1: engine guards
+    mesh.begin("skirts_1", (0.0, 0.6, 0.0))
+    pts = [(0.36, 0.80), (0.43, 0.62), (0.38, 0.40), (0.20, 0.31), (-0.20, 0.31), (-0.36, 0.40), (-0.40, 0.58), (-0.33, 0.78)]
+    loop("skirts_1", pts, 0.33)
+    for s in (-1, 1):
+        for z, y in ((0.36, 0.80), (-0.33, 0.78)):
+            mesh.tube((s * 0.25, y, z), (s * 0.33, y, z), 0.013, "steel", segs=6)
+    # 2: a highway bar out ahead of the engine, with a peg on each
+    mesh.begin("skirts_2", (0.0, 0.6, 0.0))
+    pts = [(0.28, 0.88), (0.56, 0.80), (0.62, 0.64), (0.52, 0.46), (0.32, 0.44)]
+    loop("skirts_2", pts, 0.34)
+    for s in (-1, 1):
+        mesh.tube((s * 0.34, 0.47, 0.50), (s * 0.45, 0.47, 0.50), 0.02, "satin", segs=8)
+        mesh.tube((s * 0.25, 0.88, 0.28), (s * 0.34, 0.88, 0.28), 0.013, "steel", segs=6)
+        mesh.tube((s * 0.25, 0.44, 0.32), (s * 0.34, 0.44, 0.32), 0.013, "steel", segs=6)
+    # 3: a belly pan under the engine and a slider each side
+    mesh.begin("skirts_3", (0.0, 0.6, 0.0))
+    mesh.loft([[(-0.19, 0.20, -0.34), (-0.19, 0.115, -0.26), (0.19, 0.115, -0.26), (0.19, 0.20, -0.34)],
+               [(-0.21, 0.24, 0.0), (-0.21, 0.105, 0.0), (0.21, 0.105, 0.0), (0.21, 0.24, 0.0)],
+               [(-0.19, 0.22, 0.46), (-0.19, 0.12, 0.40), (0.19, 0.12, 0.40), (0.19, 0.22, 0.46)]], ["satin", "steel", "satin"], caps="satin")
+    for s in (-1, 1):
+        mesh.tube((s * 0.22, 0.52, -0.12), (s * 0.34, 0.52, -0.12), 0.026, "satin", segs=10)
+        mesh.disc((s * 0.341, 0.52, -0.12), (s, 0, 0), 0.026, "red")
+
+
+def bike_seats(mesh, stock):
+    lo, hi = stock.bounds(["body"])
+    zr = lo[2]
+
+    def seat_y(x, z):
+        return stock.height(["body"], x, z, 1.0)
+
+    # 1: a cafe racer hump over the pillion, ending in a point
+    mesh.begin("spoiler_1", (0.0, seat_y(0, -0.7) - 0.1, -0.7), (0.9, 1.25))
+    sections = []
+    for z, rise, w in ((-0.50, 0.0, 0.17), (-0.66, 0.05, 0.165), (-0.90, 0.115, 0.145), (-1.10, 0.14, 0.11), (zr + 0.01, 0.07, 0.05)):
+        y0 = seat_y(0, z)
+        sections.append([(-w, y0 - 0.02, z), (-w * 0.9, y0 + rise * 0.9, z), (w * 0.9, y0 + rise * 0.9, z), (w, y0 - 0.02, z)])
+    mesh.loft(sections, ["paint", "paint", "paint"], caps="paint")
+    # 2: king and queen: a raised pillion seat behind a backrest
+    mesh.begin("spoiler_2", (0.0, seat_y(0, -0.7) - 0.1, -0.7))
+    y0 = seat_y(0, -0.85)
+    mesh.box((-0.16, y0 - 0.005, -1.1), (0.16, y0 + 0.07, -0.6), "plastic", density=300)
+    mesh.box((-0.15, y0 + 0.07, -1.12), (0.15, y0 + 0.30, -1.06), "plastic")
+    mesh.box((-0.13, y0 + 0.08, -1.065), (0.13, y0 + 0.285, -1.055), "grip")
+    for s in (-1, 1):
+        mesh.tube((s * 0.14, y0 + 0.07, -1.09), (s * 0.14, y0 + 0.33, -1.09), 0.012, "chrome", segs=6, wrap="round")
+    mesh.tube((-0.14, y0 + 0.33, -1.09), (0.14, y0 + 0.33, -1.09), 0.012, "chrome", segs=6, wrap="round")
+    pillion = [("spoiler_3", True, False), ("spoiler_4", False, True), ("spoiler_5", True, True)]
+    wheel = stock.anchors["wheels"][2]
+    for part, panniers, topbox in pillion:
+        mesh.begin(part, (0.0, wheel[1] + 0.3, wheel[2]))
+        if panniers:
+            for s in (-1, 1):
+                x0, x1 = sorted((s * 0.17, s * 0.40))
+                y0, y1 = 0.52, 0.93
+                zb, zf = -1.16, -0.54
+                sections = [[(x0, y0, zb), (x0, y1, zb), (x1, y1, zb + 0.03), (x1, y0 + 0.04, zb + 0.03)],
+                            [(x0, y0, zf), (x0, y1, zf), (x1, y1, zf - 0.04), (x1, y0 + 0.04, zf - 0.04)]]
+                mesh.loft(sections, "paint", closed=True, caps="paint")
+                xo = s * 0.401
+                mesh.box((min(xo, xo - s * 0.004), y1 - 0.12, zb + 0.04), (max(xo, xo - s * 0.004), y1 - 0.105, zf - 0.06), "satin")
+                mesh.box((min(xo, xo + s * 0.01), y1 - 0.2, (zb + zf) / 2 - 0.03), (max(xo, xo + s * 0.01), y1 - 0.14, (zb + zf) / 2 + 0.03), "chrome")
+        if topbox:
+            y = seat_y(0, -0.9) + 0.06
+            mesh.box((-0.2, y, -1.18), (0.2, y + 0.025, -0.68), "steel")
+            sections = [[(-0.2, y + 0.025, -1.18), (-0.2, y + 0.33, -1.17), (0.2, y + 0.33, -1.17), (0.2, y + 0.025, -1.18)],
+                        [(-0.21, y + 0.025, -0.68), (-0.21, y + 0.33, -0.7), (0.21, y + 0.33, -0.7), (0.21, y + 0.025, -0.68)]]
+            mesh.loft(sections, "paint", closed=True, caps="paint")
+            mesh.box((-0.201, y + 0.16, -1.185), (0.201, y + 0.175, -0.69), "satin")
+            mesh.box((-0.05, y + 0.1, -1.19), (0.05, y + 0.14, -1.18), "red_lens")
+
+
+def bike_bars(mesh, stock):
+    col = stock.anchors["steering"]
+    yc, zc = 1.22, 0.58
+
+    def grip(part, x, y, z, along=(1, 0, 0), length=0.12):
+        a = (x, y, z)
+        b = (x + along[0] * length, y + along[1] * length, z + along[2] * length)
+        mesh.tube(a, b, 0.017, "satin", segs=8)
+
+    # 1: clip-ons clamped to the fork legs below the stock bars
+    mesh.begin("bonnet_1", (0.0, yc, zc))
+    for s in (-1, 1):
+        mesh.tube((s * 0.075, yc - 0.12, zc + 0.04), (s * 0.20, yc - 0.15, zc + 0.12), 0.012, "chrome", segs=8, wrap="round")
+        mesh.tube((s * 0.20, yc - 0.15, zc + 0.12), (s * 0.31, yc - 0.18, zc + 0.15), 0.011, "chrome", segs=8, wrap="round")
+        grip("bonnet_1", s * 0.31 if s > 0 else -0.31, yc - 0.18, zc + 0.15, (s, 0, 0), 0.0)
+        mesh.tube((s * 0.31, yc - 0.18, zc + 0.15), (s * 0.43, yc - 0.20, zc + 0.17), 0.018, "satin", segs=8)
+        mesh.tube((s * 0.075, yc - 0.12, zc + 0.04), (s * 0.075, yc - 0.17, zc + 0.04), 0.03, "steel", segs=8)
+    # 2: ape hangers
+    mesh.begin("bonnet_2", (0.0, yc, zc))
+    for s in (-1, 1):
+        mesh.tube((s * 0.05, yc + 0.02, zc), (s * 0.10, yc + 0.20, zc - 0.02), 0.013, "chrome", segs=8, wrap="round")
+        mesh.tube((s * 0.10, yc + 0.20, zc - 0.02), (s * 0.24, yc + 0.34, zc - 0.05), 0.013, "chrome", segs=8, wrap="round")
+        mesh.tube((s * 0.24, yc + 0.34, zc - 0.05), (s * 0.34, yc + 0.38, zc - 0.05), 0.013, "chrome", segs=8, wrap="round")
+        mesh.tube((s * 0.34, yc + 0.38, zc - 0.05), (s * 0.46, yc + 0.38, zc - 0.05), 0.018, "satin", segs=8)
+    mesh.tube((-0.05, yc + 0.02, zc), (0.05, yc + 0.02, zc), 0.014, "chrome", segs=8, wrap="round")
+    # 3: flat-track bars: wide, flat, braced
+    mesh.begin("bonnet_3", (0.0, yc, zc))
+    for s in (-1, 1):
+        mesh.tube((s * 0.05, yc + 0.03, zc + 0.02), (s * 0.12, yc + 0.11, zc), 0.014, "chrome", segs=8, wrap="round")
+        mesh.tube((s * 0.12, yc + 0.11, zc), (s * 0.40, yc + 0.17, zc - 0.02), 0.013, "chrome", segs=8, wrap="round")
+        mesh.tube((s * 0.40, yc + 0.17, zc - 0.02), (s * 0.50, yc + 0.17, zc - 0.03), 0.019, "satin", segs=8)
+    mesh.tube((-0.28, yc + 0.145, zc - 0.01), (0.28, yc + 0.145, zc - 0.01), 0.011, "chrome", segs=8, wrap="round")
+    mesh.box((-0.07, yc + 0.11, zc - 0.05), (0.07, yc + 0.19, zc - 0.015), "satin")
+
+
+def bike_rims(mesh):
+    """Cast and wire wheels in the Golf's size, to be stretched to the bike's."""
+    tau = 2 * math.pi
+    wheels(mesh)
+    for name in [n for n in mesh.parts if n.startswith("rim_") and n not in ("rim_1",)]:
+        del mesh.parts[name]
+    # 2: six wide spokes with a hole in each
+    rim_base(mesh, "rim_2", 0.06, hub_r=0.075)
+    for k in range(6):
+        a = tau * k / 6
+        spoke(mesh, a, a, 0.05, 0.245, 0.075, 0.075, 0.06, 0.078, depth=0.03)
+        c = pol(0.15, a + tau / 12, 0.082)
+        mesh.disc(c, (1, 0, 0), 0.032, "back", part="rim_2")
+    mesh.disc((0.0805, 0, 0), (1, 0, 0), 0.234, "alloy", part="rim_2")
+    # 3 and 4: wire wheels, laced from the hub flanges to the rim, in bright steel and in black
+    for part, spokes, material in (("rim_3", 36, "chrome"), ("rim_4", 36, "steel")):
+        rim_base(mesh, part, 0.075, hub_r=0.05)
+        mesh.tube((-0.04, 0, 0), (0.09, 0, 0), 0.035, material, segs=10, wrap="round", part=part)
+        for k in range(spokes):
+            a = tau * k / spokes
+            flange = 0.045 if k % 2 else -0.045
+            p0 = pol(0.036, a + (0.18 if k % 2 else -0.18), 0.045 + flange * 0.5)
+            p1 = pol(0.246, a, 0.045)
+            mesh.tube(p0, p1, 0.0045, material, segs=4, part=part)
+        mesh.tube((0.0, 0, 0), (0.1, 0, 0), 0.25, material, segs=24, inward=True, radius_b=0.25, wrap="along", part=part)
+    # 5: a solid disc
+    rim_base(mesh, "rim_5", 0.08, hub_r=0.06)
+    mesh.disc((0.082, 0, 0), (1, 0, 0), 0.25, "alloy", part="rim_5")
+    mesh.disc((0.0825, 0, 0), (1, 0, 0), 0.07, "hub", part="rim_5")
+
+
+def bike_pipes(mesh, stock):
+    ex = stock.anchors["exhaust"]
+    zr = stock.bounds(["body"])[0][2]
+    fz = 0.30
+
+    def headers(part, xs, x_end, y_end):
+        for x in xs:
+            mesh.tube((x * 0.45, 0.66, fz + 0.08), (x * 0.5, 0.40, fz + 0.12), 0.017, "chrome", segs=8, wrap="round")
+            mesh.tube((x * 0.5, 0.40, fz + 0.12), (x_end, y_end, fz - 0.05), 0.017, "chrome", segs=8, wrap="round")
+
+    # 1: a four-into-one: the headers meet in a collector, one long silencer on the right
+    mesh.begin("exhaust_1", (0.0, 0.3, -0.3))
+    for k, x in enumerate((-0.11, -0.037, 0.037, 0.11)):
+        mesh.tube((x, 0.62, fz + 0.06), (x * 1.4, 0.40, fz + 0.14), 0.016, "chrome", segs=8, wrap="round")
+        mesh.tube((x * 1.4, 0.40, fz + 0.14), (-0.24, 0.27, fz - 0.06), 0.016, "chrome", segs=8, wrap="round")
+    mesh.tube((-0.24, 0.27, fz - 0.06), (-0.26, 0.27, -0.6), 0.045, "chrome", segs=12, wrap="round")
+    mesh.tube((-0.26, 0.27, -0.6), (-0.27, 0.30, zr + 0.06), 0.058, "chrome", segs=14, wrap="round")
+    mesh.disc((-0.27, 0.30, zr + 0.059), (0, 0, -1), 0.058, "tip")
+    # 2: megaphones: a pipe and a cone each side
+    mesh.begin("exhaust_2", (0.0, 0.3, -0.3))
+    for s in (-1, 1):
+        for x in (-0.07, 0.07):
+            mesh.tube((x, 0.62, fz + 0.06), (s * 0.12 + x * 0.5, 0.40, fz + 0.14), 0.016, "chrome", segs=8, wrap="round")
+            mesh.tube((s * 0.12 + x * 0.5, 0.40, fz + 0.14), (s * 0.27, 0.27, fz - 0.06), 0.016, "chrome", segs=8, wrap="round")
+        mesh.tube((s * 0.27, 0.27, fz - 0.06), (s * 0.28, 0.285, -0.74), 0.034, "chrome", segs=10, wrap="round")
+        mesh.tube((s * 0.28, 0.285, -0.74), (s * 0.30, 0.34, zr + 0.04), 0.036, "titanium", radius_b=0.07, segs=14, wrap="along")
+        mesh.disc((s * 0.30, 0.34, zr + 0.039), (0, 0, -1), 0.07, "tip")
+    # 3: upswept scrambler pipes with heat shields
+    mesh.begin("exhaust_3", (0.0, 0.3, -0.3))
+    for s in (-1, 1):
+        for x in (-0.07, 0.07):
+            mesh.tube((x, 0.62, fz + 0.06), (s * 0.12 + x * 0.5, 0.40, fz + 0.14), 0.016, "chrome", segs=8, wrap="round")
+            mesh.tube((s * 0.12 + x * 0.5, 0.40, fz + 0.14), (s * 0.26, 0.34, fz - 0.06), 0.016, "chrome", segs=8, wrap="round")
+        mesh.tube((s * 0.26, 0.34, fz - 0.06), (s * 0.27, 0.40, -0.55), 0.036, "chrome", segs=10, wrap="round")
+        mesh.tube((s * 0.27, 0.40, -0.55), (s * 0.28, 0.80, zr + 0.14), 0.04, "chrome", segs=12, wrap="round")
+        mesh.tube((s * 0.275, 0.46, -0.62), (s * 0.285, 0.78, zr + 0.18), 0.055, "mesh", segs=12, wrap="round")
+        mesh.disc((s * 0.28, 0.801, zr + 0.139), (0, 0.3, -1), 0.04, "tip")
+    # 4: a short titanium race can, high on the right
+    mesh.begin("exhaust_4", (0.0, 0.3, -0.3))
+    for k, x in enumerate((-0.11, -0.037, 0.037, 0.11)):
+        mesh.tube((x, 0.62, fz + 0.06), (x * 1.3, 0.40, fz + 0.14), 0.015, "titanium", segs=8, wrap="round")
+        mesh.tube((x * 1.3, 0.40, fz + 0.14), (-0.22, 0.28, fz - 0.08), 0.015, "titanium", segs=8, wrap="round")
+    mesh.tube((-0.22, 0.28, fz - 0.08), (-0.25, 0.30, -0.5), 0.04, "titanium", segs=12, wrap="round")
+    mesh.tube((-0.25, 0.30, -0.5), (-0.27, 0.42, -0.98), 0.062, "carbon", segs=14, wrap="round")
+    mesh.disc((-0.27, 0.42, -0.981), (0, 0.1, -1), 0.062, "tip")
+    mesh.tube((-0.27, 0.42, -0.98), (-0.275, 0.43, -1.03), 0.062, "titanium", segs=14, wrap="round")
+
+
+def spring(mesh, a, b, radius, turns, wire, material):
+    """A coil spring from a to b, in short straight lengths."""
+    axis = unit(sub(b, a))
+    side = unit(cross(axis, (1, 0, 0)))
+    up = cross(side, axis)
+    n = turns * 8
+    pts = []
+    for k in range(n + 1):
+        t = k / n
+        ang = 2 * math.pi * turns * t
+        c = tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
+        pts.append(tuple(c[i] + (side[i] * math.cos(ang) + up[i] * math.sin(ang)) * radius for i in range(3)))
+    for p, q in zip(pts, pts[1:]):
+        mesh.tube(p, q, wire, material, segs=4)
+
+
+def bike_shocks(mesh, stock):
+    wheel = stock.anchors["wheels"][2]
+    for part, body_mat, coil, reservoir in (("suspension_1", "chrome", "chrome", False), ("suspension_2", "satin", "red", False), ("suspension_3", "alloy", "sky", True)):
+        mesh.begin(part, (0.0, 0.7, wheel[2]))
+        for s in (-1, 1):
+            lo = (s * 0.215, wheel[1] + 0.04, wheel[2] + 0.08)
+            hi = (s * 0.215, wheel[1] + 0.52, wheel[2] + 0.30)
+            axis = unit(sub(hi, lo))
+            mid = tuple(lo[i] + (hi[i] - lo[i]) * 0.2 for i in range(3))
+            top = tuple(lo[i] + (hi[i] - lo[i]) * 0.9 for i in range(3))
+            mesh.tube(lo, mid, 0.016, body_mat, segs=8, wrap="round")
+            spring(mesh, mid, top, 0.03, 8, 0.0055, coil)
+            mesh.tube(top, hi, 0.015, body_mat, segs=8, wrap="round")
+            mesh.tube((lo[0] - s * 0.015, lo[1], lo[2]), (lo[0] + s * 0.02, lo[1], lo[2]), 0.02, "steel", segs=8)
+            mesh.tube((hi[0] - s * 0.015, hi[1], hi[2]), (hi[0] + s * 0.02, hi[1], hi[2]), 0.02, "steel", segs=8)
+            if reservoir:
+                r0 = tuple(hi[i] + (lo[i] - hi[i]) * 0.1 for i in range(3))
+                r1 = (r0[0] + s * 0.07, r0[1] - 0.02, r0[2] - 0.12)
+                mesh.tube(r0, r1, 0.012, "steel", segs=6)
+                mesh.tube(r1, (r1[0], r1[1] - 0.14, r1[2] - 0.06), 0.026, "satin", segs=10)
+                mesh.tube((r1[0], r1[1] - 0.02, r1[2] - 0.005), (r1[0], r1[1] - 0.04, r1[2] - 0.01), 0.027, "sky", segs=10)
+
+
+def bike_livery(mesh, stock):
+    tank = ["body_paint"]
+    zs = [0.01 + 0.64 * k / 24 for k in range(25)]
+
+    def top(x, z):
+        return stock.height(tank, x, z, 1.16) + 0.006
+
+    def strip(part, x0, x1, material, z0=0.01, z1=0.66):
+        mesh.begin(part, (0.0, 0.9, 0.3))
+        zz = [z0 + (z1 - z0) * k / 24 for k in range(25)]
+        for a, b in zip(zz, zz[1:]):
+            mesh.quad((x0, top(x0, a), a), (x1, top(x1, a), a), (x1, top(x1, b), b), (x0, top(x0, b), b), material, mode="rect", inside=(0.0, 0.7, 0.3))
+
+    # 1: twin racing stripes down the middle of the tank
+    strip("livery_1", -0.09, -0.04, "white")
+    strip("livery_1", 0.04, 0.09, "white")
+    # 2: one broad offset stripe and a thin one
+    strip("livery_2", 0.02, 0.10, "navy")
+    strip("livery_2", 0.11, 0.135, "sky")
+    # 3: a chequered band across the tank
+    mesh.begin("livery_3", (0.0, 0.7, 0.3))
+    xs = [-0.19 + 0.38 * k / 12 for k in range(13)]
+    z0, z1 = 0.28, 0.37
+    for a, b in zip(xs, xs[1:]):
+        mesh.quad((a, top(a, z0), z0), (b, top(b, z0), z0), (b, top(b, z1), z1), (a, top(a, z1), z1), "check", mode="rect", inside=(0.0, 0.7, 0.3))
+    # 4: a round panel on each side of the tank
+    mesh.begin("livery_4", (0.0, 0.9, 0.3))
+    for s in (-1, 1):
+        skin = skin_x(stock, tank, 1.05, 0.55) or 0.15
+        round_plate(mesh, (s * (skin + 0.003), 1.05, 0.55), 0.115, 0.004, "satin", axis="x", sign=s)
+        round_plate(mesh, (s * (skin + 0.007), 1.05, 0.55), 0.095, 0.002, "white", axis="x", sign=s)
+        round_plate(mesh, (s * (skin + 0.009), 1.05, 0.55), 0.055, 0.002, "navy", axis="x", sign=s)
+    strip("livery_4", -0.012, 0.012, "orange")
+
+
+def bike_neon(mesh, stock):
+    wheels_at = stock.anchors["wheels"]
+    r = stock.anchors["wheel_radius"]
+    z0, z1 = wheels_at[2][2] + r * 0.8, wheels_at[0][2] - r * 0.8
+    mesh.begin("neon", (0.0, 0.5, 0.0))
+    y = 0.16
+    for s in (-1, 1):
+        mesh.box((s * 0.3 - 0.012, y - 0.012, z0), (s * 0.3 + 0.012, y + 0.012, z1), "neon")
+    for z in (z0, z1):
+        mesh.box((-0.3, y - 0.012, z - 0.012), (0.3, y + 0.012, z + 0.012), "neon")
+
+
+def bike(atlas, vehicle):
+    stock = Stock(vehicle)
+    mesh = Mesh(atlas)
+    radius = stock.anchors["wheel_radius"]
+    bike_fairings(mesh, stock)
+    bike_tail(mesh, stock)
+    bike_guards(mesh, stock)
+    bike_seats(mesh, stock)
+    bike_bars(mesh, stock)
+    bike_pipes(mesh, stock)
+    bike_shocks(mesh, stock)
+    bike_livery(mesh, stock)
+    bike_neon(mesh, stock)
+    bike_rims(mesh)
+    brakes(mesh)
+    scale_wheels(mesh, stock.bounds(["tyre"])[1][0] / TYRE_HALF, radius / TYRE_R)
+    half_wheels(mesh)
+    return mesh
+
+
+# ------------------------------------------------------------------ the car trailer
+
+def trailer_decks(mesh, stock):
+    lo, hi = stock.bounds(["deck"])
+    hx = 1.17
+    y = max(stock.height(["deck", "chassis"], x, z, 0.0) for x in (0.0, 0.7) for z in (-1.0, 0.5, 1.5)) + 0.004
+    z0, z1 = lo[2] + 0.04, hi[2] - 0.62
+    top = stock.bounds(["headboard"])[0][2]
+    z1 = min(z1, top - 0.02)
+    # 1: a full chequer-plate deck
+    mesh.begin("spoiler_1", (0.0, y - 0.2, (z0 + z1) / 2))
+    mesh.box((-hx, y - 0.008, z0), (hx, y + 0.012, z1), "tread_plate", density=200)
+    # 2: planks
+    mesh.begin("spoiler_2", (0.0, y - 0.2, (z0 + z1) / 2))
+    n = 12
+    for k in range(n):
+        xa, xb = -hx + 2 * hx * k / n, -hx + 2 * hx * (k + 1) / n - 0.012
+        mesh.box((xa, y - 0.006, z0), (xb, y + 0.026, z1), "planks", density=120)
+    # 3: a tilt-bed frame look: the plate deck with side boards, stakes and a hinge across the tail
+    mesh.begin("spoiler_3", (0.0, y - 0.2, (z0 + z1) / 2))
+    mesh.box((-hx, y - 0.008, z0), (hx, y + 0.012, z1), "tread_plate", density=200)
+    for side in (1, -1):
+        xa, xb = sorted((side * hx, side * (hx + 0.04)))
+        mesh.box((xa, y + 0.01, z0), (xb, y + 0.17, z1), "tread_plate", density=200)
+        xa, xb = sorted((side * (hx - 0.01), side * (hx + 0.05)))
+        mesh.box((xa, y + 0.17, z0), (xb, y + 0.2, z1), "steel")
+        for k in range(7):
+            z = z0 + 0.1 + (z1 - z0 - 0.2) * k / 6
+            xa, xb = sorted((side * (hx - 0.012), side * (hx + 0.052)))
+            mesh.box((xa, y + 0.0, z - 0.03), (xb, y + 0.19, z + 0.03), "satin")
+    mesh.tube((-hx, y + 0.02, z0 - 0.03), (hx, y + 0.02, z0 - 0.03), 0.028, "steel", segs=10, wrap="round")
+    for x in (-0.8, 0.0, 0.8):
+        mesh.box((x - 0.06, y - 0.01, z0 - 0.06), (x + 0.06, y + 0.05, z0 + 0.04), "satin")
+
+
+def trailer_ramps(mesh, stock):
+    for part, top, rails in (("ramp_1", "tread_plate", "steel"), ("ramp_2", "grip", "satin")):
+        for side in ("l", "r"):
+            name = "%s_%s" % (part, side)
+            mesh.begin(name, (0.0, -0.3, -1.0))
+            mesh.box((-0.4, -0.03, -2.0), (0.4, 0.02, 0.0), top, part=name, density=200)
+            for s in (-1, 1):
+                mesh.box((min(s * 0.4, s * 0.37), -0.045, -2.0), (max(s * 0.4, s * 0.37), 0.06, 0.0), rails, part=name)
+            mesh.box((-0.4, -0.07, -2.0), (0.4, -0.02, -1.94), rails, part=name)
+            mesh.box((-0.4, -0.05, -0.06), (0.4, 0.04, 0.0), "satin", part=name)
+
+
+def trailer_front(mesh, stock):
+    hb = stock.bounds(["headboard"])
+    hz = hb[1][2]
+    hy = hb[0][1]
+    tyre_r = 0.34
+
+    def wheel_on(part, x, y, z, flat=True):
+        """A spare wheel standing against the headboard, its face forward."""
+        mesh.tube((x, y, z), (x, y, z + 0.16), tyre_r, "rubber", segs=24, wrap="along", part=part)
+        mesh.tube((x, y, z + 0.16), (x, y, z + 0.1605), tyre_r, "tread", segs=24, part=part)
+        round_plate(mesh, (x, y, z + 0.16), tyre_r - 0.02, 0.003, "sidewall", part=part)
+        round_plate(mesh, (x, y, z + 0.164), 0.2, 0.012, "steel", part=part)
+        round_plate(mesh, (x, y, z + 0.178), 0.05, 0.012, "chrome", part=part)
+        for k in range(5):
+            a = 2 * math.pi * k / 5
+            mesh.tube((x + 0.12 * math.cos(a), y + 0.12 * math.sin(a), z + 0.176), (x + 0.12 * math.cos(a), y + 0.12 * math.sin(a), z + 0.19), 0.012, "chrome", segs=6, part=part)
+
+    # 1: a spare on a bracket against the headboard
+    mesh.begin("bumper_front_1", (0.0, hy + 0.3, hz - 0.3))
+    wheel_on("bumper_front_1", 0.0, hy + 0.46, hz + 0.02)
+    for s in (-1, 1):
+        mesh.tube((s * 0.12, hy + 0.04, hz), (s * 0.12, hy + 0.2, hz + 0.1), 0.014, "steel", segs=6)
+    # 2: a rack of three tyres, lying on the front of the deck, strapped
+    mesh.begin("bumper_front_2", (0.0, hy + 0.3, hz - 0.3))
+    base = hy + 0.02
+    for k, x in enumerate((-0.7, 0.0, 0.7)):
+        mesh.tube((x - 0.12, base + 0.36, hz + 0.12), (x + 0.12, base + 0.36, hz + 0.12), 0.34, "rubber", segs=24, wrap="along")
+        round_plate(mesh, (x + 0.12, base + 0.36, hz + 0.12), 0.32, 0.002, "sidewall", axis="x")
+        round_plate(mesh, (x - 0.12, base + 0.36, hz + 0.12), 0.32, 0.002, "sidewall", axis="x", sign=-1)
+    mesh.tube((-0.9, base + 0.74, hz + 0.1), (0.9, base + 0.74, hz + 0.1), 0.014, "steel", segs=8)
+    for s in (-1, 1):
+        mesh.tube((s * 0.9, base, hz + 0.1), (s * 0.9, base + 0.74, hz + 0.1), 0.016, "steel", segs=8)
+    # 3: a chequer-plate toolbox on the A-frame
+    zt = hz + 0.9
+    mesh.begin("bumper_front_3", (0.0, hy + 0.3, zt))
+    mesh.box((-0.34, hy + 0.0, zt - 0.3), (0.34, hy + 0.34, zt + 0.3), "tread_plate", density=250)
+    mesh.box((-0.345, hy + 0.17, zt - 0.305), (0.345, hy + 0.185, zt + 0.305), "satin")
+    mesh.box((-0.04, hy + 0.15, zt + 0.3), (0.04, hy + 0.22, zt + 0.322), "chrome")
+    mesh.box((-0.34, hy + 0.34, zt - 0.3), (0.34, hy + 0.36, zt + 0.3), "steel")
+    # 4: the toolbox and a spare together
+    mesh.begin("bumper_front_4", (0.0, hy + 0.3, zt))
+    mesh.box((-0.34, hy + 0.0, zt - 0.3), (0.34, hy + 0.34, zt + 0.3), "tread_plate", density=250)
+    mesh.box((-0.345, hy + 0.17, zt - 0.305), (0.345, hy + 0.185, zt + 0.305), "satin")
+    mesh.box((-0.04, hy + 0.15, zt + 0.3), (0.04, hy + 0.22, zt + 0.322), "chrome")
+    mesh.box((-0.34, hy + 0.34, zt - 0.3), (0.34, hy + 0.36, zt + 0.3), "steel")
+    wheel_on("bumper_front_4", 0.0, hy + 0.5, hz + 0.02)
+    for s in (-1, 1):
+        mesh.tube((s * 0.12, hy + 0.04, hz), (s * 0.12, hy + 0.2, hz + 0.1), 0.014, "steel", segs=6, part="bumper_front_4")
+
+
+def trailer_rear(mesh, stock):
+    lo, hi = stock.bounds(["chassis"])
+    zr = lo[2]
+    y = hi[1] + 0.02
+    half = 1.12
+    # 1: a chrome bar of lamps across the tail, on stands
+    mesh.begin("bumper_rear_1", (0.0, y, zr + 0.5))
+    ya = y + 0.46
+    mesh.tube((-half, ya, zr - 0.14), (half, ya, zr - 0.14), 0.022, "chrome", segs=10, wrap="round")
+    for s in (-1, 1):
+        mesh.tube((s * (half - 0.05), y, zr - 0.02), (s * (half - 0.05), ya, zr - 0.14), 0.02, "chrome", segs=8, wrap="round")
+    for k in range(5):
+        x = -0.9 + 1.8 * k / 4
+        mesh.box((x - 0.07, ya - 0.045, zr - 0.2), (x + 0.07, ya + 0.045, zr - 0.14), "red_lens" if k in (0, 4) else "amber")
+    # 2: a light bar over a board in reflective red and white
+    mesh.begin("bumper_rear_2", (0.0, y, zr + 0.5))
+    for s in (-1, 1):
+        mesh.tube((s * 0.9, y, zr - 0.02), (s * 0.9, y + 0.52, zr - 0.04), 0.018, "steel", segs=8)
+    n = 8
+    for k in range(n):
+        xa, xb = -0.9 + 1.8 * k / n, -0.9 + 1.8 * (k + 1) / n
+        mesh.box((xa, y + 0.18, zr - 0.06), (xb, y + 0.46, zr - 0.045), "red" if k % 2 == 0 else "white")
+    mesh.box((-0.92, y + 0.46, zr - 0.075), (0.92, y + 0.53, zr - 0.04), "satin")
+    for k in range(7):
+        x = -0.78 + 1.56 * k / 6
+        mesh.box((x - 0.05, y + 0.47, zr - 0.082), (x + 0.05, y + 0.52, zr - 0.075), "fog")
+    # 3: an amber beacon on a mast
+    mesh.begin("bumper_rear_3", (0.0, y, zr + 0.5))
+    mesh.tube((0.9, y, zr + 0.05), (0.9, y + 0.8, zr + 0.05), 0.02, "steel", segs=8)
+    mesh.box((0.82, y + 0.8, zr - 0.03), (0.98, y + 0.84, zr + 0.13), "satin")
+    mesh.tube((0.9, y + 0.84, zr + 0.05), (0.9, y + 0.98, zr + 0.05), 0.065, "amber", segs=14, wrap="along")
+    mesh.tube((0.9, y + 0.98, zr + 0.05), (0.9, y + 1.0, zr + 0.05), 0.04, "amber", segs=14)
+    mesh.tube((-0.9, y, zr + 0.05), (-0.9, y + 0.8, zr + 0.05), 0.02, "steel", segs=8)
+    mesh.box((-0.98, y + 0.8, zr - 0.03), (-0.82, y + 0.84, zr + 0.13), "satin")
+    mesh.tube((-0.9, y + 0.84, zr + 0.05), (-0.9, y + 0.98, zr + 0.05), 0.065, "amber", segs=14, wrap="along")
+
+
+def trailer_guards(mesh, stock, wheel_at, radius):
+    lo, hi = stock.bounds(["mudguards"])
+    x0, x1 = 1.12, 1.54
+    r = radius + 0.075
+    for side in (1, -1):
+        cy, cz = wheel_at[1], wheel_at[2]
+        # 1: deep wrap-over fenders with a rolled flange, painted
+        mesh.begin("bonnet_1", (side * 1.3, cy, cz), (cy - 0.1, cy + r + 0.1))
+        sections = []
+        for a in range(0, 181, 12):
+            y, z = cy + r * math.sin(math.radians(a)), cz + r * math.cos(math.radians(a))
+            drop = 0.07 * (1 - math.sin(math.radians(a)))
+            sections.append([(side * x0, y - drop - 0.02, z), (side * (x0 + 0.02), y + 0.01, z), (side * (x1 - 0.02), y + 0.01, z), (side * x1, y - drop - 0.07, z)])
+        mesh.loft(sections, ["paint", "paint", "paint"])
+        # 2: chequer-plate guards, flat on top with a step
+        mesh.begin("bonnet_2", (side * 1.3, cy, cz))
+        zz = radius + 0.07
+        top = cy + radius + 0.12
+        xa, xb = sorted((side * x0, side * x1))
+        mesh.box((xa, top, cz - zz * 0.95), (xb, top + 0.02, cz + zz * 0.95), "tread_plate", density=250)
+        for sz in (-1, 1):
+            mesh.loft([[(side * x0, top, cz + sz * zz * 0.95), (side * x0, top + 0.02, cz + sz * zz * 0.95), (side * x1, top + 0.02, cz + sz * zz * 0.95), (side * x1, top, cz + sz * zz * 0.95)],
+                       [(side * x0, cy + 0.1, cz + sz * zz * 1.15), (side * x0, cy + 0.12, cz + sz * zz * 1.15), (side * x1, cy + 0.12, cz + sz * zz * 1.15), (side * x1, cy + 0.1, cz + sz * zz * 1.15)]],
+                      "tread_plate", closed=True, inside=(side * 1.3, cy, cz))
+        # 3: stainless guards in a round arch
+        mesh.begin("bonnet_3", (side * 1.3, cy, cz))
+        sections = []
+        for a in range(0, 181, 12):
+            y, z = cy + (r + 0.01) * math.sin(math.radians(a)), cz + (r + 0.01) * math.cos(math.radians(a))
+            sections.append([(side * x0, y - 0.03, z), (side * (x0 + 0.015), y + 0.012, z), (side * (x1 - 0.015), y + 0.012, z), (side * x1, y - 0.03, z)])
+        mesh.loft(sections, ["chrome", "chrome", "chrome"])
+
+
+def trailer_rims(mesh):
+    """The Golf's alloys on a trailer's wheel, a plain steel one for the standard, and three treads."""
+    wheels(mesh, "tread")
+    mesh.parts["tyre_0"] = mesh.parts.pop("tyre")
+    for k, tread, grow in ((1, "tread", 1.04), (2, "tread_mud", 1.07)):
+        mesh.begin("tyre_%d" % k, (0, 0, 0))
+        segs = 28
+        r = TYRE_R * grow
+        for j in range(segs):
+            a0, a1 = 2 * math.pi * j / segs, 2 * math.pi * (j + 1) / segs
+            mesh.quad(pol(r, a0, -0.095), pol(r, a0, 0.095), pol(r, a1, 0.095), pol(r, a1, -0.095), tread, mode="rect")
+            for side in (1, -1):
+                mesh.quad(pol(r, a0, side * 0.095), pol(r - 0.022, a0, side * (TYRE_HALF + 0.004)), pol(r - 0.022, a1, side * (TYRE_HALF + 0.004)), pol(r, a1, side * 0.095), "rubber")
+        for side in (1, -1):
+            mesh.disc((side * (TYRE_HALF + 0.003), 0, 0), (side, 0, 0), r, "sidewall")
+    rim_base(mesh, "rim_0", 0.07, hub_r=0.07)
+    mesh.disc((0.07, 0, 0), (1, 0, 0), 0.25, "steel", part="rim_0")
+    mesh.disc((0.0705, 0, 0), (1, 0, 0), 0.07, "hub", part="rim_0")
+    for k in range(5):
+        a = 2 * math.pi * k / 5
+        c = pol(0.1, a, 0.0705)
+        mesh.tube((0.0705, c[1], c[2]), (0.082, c[1], c[2]), 0.012, "chrome", segs=6, wrap="round", part="rim_0")
+
+
+def trailer_livery(mesh, stock):
+    lo, hi = stock.bounds(["chassis"])
+    x = hi[0] + 0.004
+    ya, yb = lo[1] + 0.02, hi[1] - 0.02
+    z0, z1 = lo[2] + 0.05, hi[2] - 0.05
+
+    def band(part, y0, y1, za, zb, material, mode="rect"):
+        for side in (1, -1):
+            xa, xb = sorted((side * x, side * (x + 0.006)))
+            mesh.box((xa, y0, za), (xb, y1, zb), material, part=part, skip="rl"[side < 0] + "udns")
+
+    mesh.begin("livery_1", (0.0, 0.5, 0.0))
+    band("livery_1", ya, yb, z0, z0 + 1.6, "hazard")
+    mesh.box((-hi[0], ya, z0 - 0.004), (hi[0], yb, z0), "hazard", part="livery_1", skip="udrln")
+    mesh.begin("livery_2", (0.0, 0.5, 0.0))
+    band("livery_2", yb - 0.045, yb - 0.01, z0 + 0.2, z1 - 0.2, "navy")
+    band("livery_2", ya + 0.01, ya + 0.05, z0 + 0.2, z1 - 0.2, "white")
+    mesh.begin("livery_3", (0.0, 0.5, 0.0))
+    band("livery_3", ya + 0.02, yb - 0.02, z0 + 0.1, z1 - 0.1, "check")
+
+
+def trailer_neon(mesh, stock):
+    mesh.begin("neon", (0.0, 0.5, 0.0))
+    y = 0.36
+    for s in (-1, 1):
+        mesh.box((s * 0.95 - 0.014, y - 0.014, -3.0), (s * 0.95 + 0.014, y + 0.014, 1.9), "neon")
+    for z in (-3.0, 1.9):
+        mesh.box((-0.95, y - 0.014, z - 0.014), (0.95, y + 0.014, z + 0.014), "neon")
+
+
+def trailer(atlas, vehicle):
+    stock = Stock(vehicle)
+    mesh = Mesh(atlas)
+    wheel_at = stock.anchors["wheel_l"]
+    radius = wheel_at[1]
+    trailer_decks(mesh, stock)
+    trailer_ramps(mesh, stock)
+    trailer_front(mesh, stock)
+    trailer_rear(mesh, stock)
+    trailer_guards(mesh, stock, wheel_at, radius)
+    trailer_livery(mesh, stock)
+    trailer_neon(mesh, stock)
+    trailer_rims(mesh)
+    brakes(mesh)
+    for name in [n for n in mesh.parts if n.startswith("brake_")]:
+        del mesh.parts[name]
+    scale_wheels(mesh, stock.bounds(["wheel_l"])[1][0] / TYRE_HALF, radius / TYRE_R)
+    return mesh
+# ==== END new vehicles
+
+
 # Fleet vehicles the workshop takes in besides the Golf: the Porsche 944, the Mercedes-Benz 190 E, and the Dodge Ram
 # with its off-road parts. "bed" has what is in the spoiler slot drawn on the body: in a load bed, or on an estate's roof.
 FITTED = {"coupe": (fitted, {"additive": 1}), "saloon": (fitted, {"additive": 1}), "pickup": (fitted_offroad, {"additive": 1, "bed": 1}),
@@ -2323,7 +3608,9 @@ FITTED = {"coupe": (fitted, {"additive": 1}), "saloon": (fitted, {"additive": 1}
           # "tool_livery": the livery's parts ride on the tipper body; "tool_front": the front slot's parts on the blade
           "box_truck": (lorry, {"additive": 1, "bed": 1, "roof": 1}), "dump_truck": (lorry, {"additive": 1, "bed": 1, "tool_livery": 1, "roof": 1}),
           # "roof": what is in the bonnet slot stands on the cab or the canopy, and stays there when the bonnet is lifted
-          "bulldozer": (dozer, {"additive": 1, "bed": 1, "tool_front": 1, "roof": 1})}
+          "bulldozer": (dozer, {"additive": 1, "bed": 1, "tool_front": 1, "roof": 1}),
+          "rally_car": (lancia, {"additive": 1, "bed": 1}), "bus": (bus, {"additive": 1, "bed": 1, "roof": 1}),
+          "motorbike": (bike, {"additive": 1}), "car_trailer": (trailer, {})}
 
 
 def golf(atlas):
