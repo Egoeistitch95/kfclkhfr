@@ -1,8 +1,9 @@
 package dev.golfgti.client.mixin;
 
 import dev.golfgti.client.render.GolfRenderer;
-import net.minecraft.entity.LivingEntity;
+import dev.golfgti.client.render.RiderPose;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.RotationAxis;
 import dev.golfgti.entity.GolfEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -22,10 +23,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(EntityRenderDispatcher.class)
 public abstract class EntityRenderDispatcherMixin {
-	private static final float SCALE = 0.85f;
-	/** Height of a seat cushion above the point its occupant is attached to. */
-	private static final float CUSHION = 0.13f;
-
 	@Unique
 	private int golfgti$turned;
 
@@ -42,25 +39,19 @@ public abstract class EntityRenderDispatcherMixin {
 			matrices.translate(x + MathHelper.lerp(tickDelta, car.lastRenderX, car.getX()) - MathHelper.lerp(tickDelta, entity.lastRenderX, entity.getX()),
 					y + MathHelper.lerp(tickDelta, car.lastRenderY, car.getY()) - MathHelper.lerp(tickDelta, entity.lastRenderY, entity.getY()),
 					z + MathHelper.lerp(tickDelta, car.lastRenderZ, car.getZ()) - MathHelper.lerp(tickDelta, entity.lastRenderZ, entity.getZ()));
+			// Getting in, the figure comes over from where it stood, as the camera does
+			Vec3d boarding = car.boardingOffset(entity, tickDelta);
+			if (boarding != null) {
+				matrices.translate(boarding.x, boarding.y, boarding.z);
+			}
 			GolfRenderer.applyBodyFrame(car, tickDelta, matrices);
 			double[] seat = car.seat(index);
-			float cushion = (float) seat[1] + CUSHION;
-			matrices.translate(seat[0], cushion, seat[2]);
+			RiderPose.Figure figure = RiderPose.figure(car, entity, index);
+			matrices.translate(seat[0], figure.cushion(), seat[2]);
 			// The figure brings its own heading, which is the car's
 			matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(MathHelper.lerpAngleDegrees(tickDelta, car.prevYaw, car.getYaw())));
-			// Where the figure meets the seat; monsters claim to sit lower than their legs allow
-			float contact = (float) entity.getVehicleAttachmentPos(car).y;
-			if (contact > 0.65f && contact < 0.75f) {
-				contact = 0.6f;
-			}
-			if (entity instanceof LivingEntity) {
-				// Small enough to clear the headlining, and squashed under a roof that has come down
-				float above = Math.max(0.2f, entity.getHeight() * 1.04f - contact);
-				float size = Math.min(SCALE, (car.spec.headroom - cushion) / above);
-				float squash = MathHelper.clamp(1f - GolfEntity.ROOF_CRUSH * car.getZoneDamage(GolfEntity.Z_ROOF) / (above * size), 0.4f, 1f);
-				matrices.scale(size, size * squash, size);
-			}
-			matrices.translate(-x, -y - contact, -z);
+			matrices.scale(figure.size(), figure.size() * figure.squash(), figure.size());
+			matrices.translate(-x, -y - figure.contact(), -z);
 		}
 	}
 

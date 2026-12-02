@@ -17,6 +17,7 @@ The Golf is modelled on the 1984–1992 Volkswagen Golf Mk2 GTI 8V. The rest of 
 - **Lights**: side lights, dipped and main beam (they really light the road), brake lights, reversing lights, indicators that self-cancel when you straighten the wheel, hazard lights, illuminated dials.
 - **Everything else**: horn, wipers, handbrake lever, four seats, a 27-slot boot, respray with any dye, running mobs over.
 - **Visuals and sound**: custom 3D model with interior, tartan seats, turning wheels and steering wheel, body roll, squat and dive, exhaust and tyre smoke, an instrument cluster HUD, and synthesised engine, starter, horn, indicator, tyre and crash sounds.
+- **Occupants** (since 1.20.5): whoever is aboard is posed at the controls instead of sitting as on a horse. Getting in, the figure comes over from where it stood, ducks under the roof and sits down. The driver holds the steering wheel and turns it, takes a hand to the gear lever for a gear change or while the clutch is held down, reaches for the handbrake, and works throttle, brake and clutch with the feet. On the motorbike the rider leans to the handlebars with the feet on the pegs, on the bulldozer a hand rests on each lever, and passengers sit with their hands in their laps. Hands and feet are aimed at the controls of each vehicle's own model, so this holds for the whole fleet.
 
 ## Golf Customs: the tuning workshop
 
@@ -469,7 +470,7 @@ page, or from the `golf-gti-mod` artifact of a GitHub Actions run.
 To cut a release, set `mod_version` in `gradle.properties`, commit, then push a tag with the same number:
 
 ```
-git tag v1.20.4 && git push origin v1.20.4
+git tag v1.20.5 && git push origin v1.20.5
 ```
 
 The release workflow refuses a tag that differs from `mod_version`, builds the mod and attaches the jar to a new GitHub Release.
