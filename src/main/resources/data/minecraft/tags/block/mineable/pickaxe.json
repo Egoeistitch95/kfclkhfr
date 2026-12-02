@@ -1,0 +1,20 @@
+{
+  "replace": false,
+  "values": [
+    "golfgti:fuel_pump",
+    "golfgti:customs_workbench",
+    "golfgti:customs_floor",
+    "golfgti:customs_sign",
+    "golfgti:timing_line",
+    "golfgti:timing_sector",
+    "golfgti:dealership_sign",
+    "golfgti:price_board",
+    "golfgti:key_cabinet",
+    "golfgti:showroom_tile",
+    "golfgti:tyre_stack",
+    "golfgti:tool_chest",
+    "golfgti:oil_drum",
+    "golfgti:traffic_cone",
+    "golfgti:roller_shutter"
+  ]
+}
