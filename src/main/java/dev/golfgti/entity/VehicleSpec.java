@@ -227,6 +227,14 @@ public final class VehicleSpec {
 	}
 
 	/** The slice of the outline at this distance along the vehicle; beyond its ends, the last one. */
+	/**
+	 * How much harder than a car the body is to crush. A heavy vehicle owes most of what it shrugs off to its
+	 * weight, which the collision itself accounts for; its steel is only so much stiffer.
+	 */
+	public float stiffness() {
+		return (float) Math.sqrt(this.tough);
+	}
+
 	public double[] sliceAt(double along) {
 		double length = this.outlineNose - this.outlineTail;
 		int index = (int) Math.floor((along - this.outlineTail) / length * this.outline.length);

@@ -277,7 +277,7 @@ final class BodyWork {
 	}
 
 	float tearResist() {
-		return (float) Math.pow(Math.max(1.0, car.spec.tough), 0.9);
+		return Math.max(1f, car.spec.stiffness());
 	}
 
 	void tearShell(int section, Vec3d thrown, float force) {

@@ -295,12 +295,12 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 	};
 
 	/** Set by the client entrypoint; reports a crash the local driver's simulation detected. */
-	public static ImpactSender clientImpactSender = (forward, lateral, vertical, roof) -> {
+	public static ImpactSender clientImpactSender = (forward, lateral, vertical, roof, struck) -> {
 	};
 
 	@FunctionalInterface
 	public interface ImpactSender {
-		void send(float forward, float lateral, float vertical, float roof);
+		void send(float forward, float lateral, float vertical, float roof, int struck);
 	}
 
 	/** Set by the client entrypoint; asks the server for an engine action the simulation calls for (stall, bump start). */
@@ -1552,6 +1552,14 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 	void keepClear() { collision.keepClear(); }
 	public double outlineHit(Vec3d from, Vec3d to) { return collision.outlineHit(from, to); }
 	void runOver(float absSpeed) { crash.runOver(absSpeed); }
+
+	/** Client: something struck this car. Only the side that drives it gives way. */
+	public void shoved(float dvx, float dvz, float turn) {
+		if (isLogicalSideForUpdatingMovement() && Float.isFinite(dvx) && Float.isFinite(dvz) && Float.isFinite(turn)) {
+			addVelocity(MathHelper.clamp(dvx, -60f, 60f) / 20.0, 0, MathHelper.clamp(dvz, -60f, 60f) / 20.0);
+			this.spin = MathHelper.clamp(this.spin + turn, -14f, 14f);
+		}
+	}
 	public void applyDriverImpact(CarImpactPayload impact) { crash.applyDriverImpact(impact); }
 	List<Box> outlineBoxes() { return collision.outlineBoxes(); }
 	void applyImpact(float forward, float lateral, float vertical, float roof, boolean solid) { crash.applyImpact(forward, lateral, vertical, roof, solid); }

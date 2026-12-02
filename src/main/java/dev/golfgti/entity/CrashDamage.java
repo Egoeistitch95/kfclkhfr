@@ -3,12 +3,19 @@ package dev.golfgti.entity;
 import dev.golfgti.GolfGti;
 import dev.golfgti.tuning.Tuning;
 import dev.golfgti.net.CarImpactPayload;
+import dev.golfgti.net.CarShovePayload;
 import dev.golfgti.net.CrashFxPayload;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -26,23 +33,153 @@ final class CrashDamage {
 		this.car = car;
 	}
 
+	/** Whom the car last met, whom it knocked down in front of its wheels, and whom the wheels last went over. */
+	private final Map<LivingEntity, Integer> met = new WeakHashMap<>();
+	private final Map<LivingEntity, Integer> felled = new WeakHashMap<>();
+	private final Map<LivingEntity, Integer> crushed = new WeakHashMap<>();
+	/** Set while the car takes its share of a blow that another vehicle dealt, which it must not hand on again. */
+	private boolean struckNow;
+	/** A creature no taller than this goes under the bumper instead of being struck by it. */
+	private static final double LOW_BODY = 0.6;
+
+	/** Whether this creature is where the car passes over it: knocked down a moment ago, or small enough. */
+	boolean liesUnder(Entity entity) {
+		if (!(entity instanceof LivingEntity living) || car.getWorld().isClient) {
+			return false;
+		}
+		Integer when = this.felled.get(living);
+		return entity.getHeight() <= LOW_BODY && Math.abs(car.speed) > 3f || when != null && car.age - when < 30;
+	}
+
+	/**
+	 * Whoever is in the way is hit by the leading end, by weight: a player or a sheep is thrown down the road and the
+	 * car hardly slows, a horse or a ravager stops a small car and wrecks its nose, and a lorry notices none of them.
+	 * A low bonnet scoops a tall body up over itself and into the windscreen; an upright front throws it down ahead,
+	 * where the wheels go over it next, as they do over anything too small for the bumper to catch.
+	 */
 	void runOver(float absSpeed) {
 		double yaw = Math.toRadians(car.getYaw());
+		double hx = -Math.sin(yaw);
+		double hz = Math.cos(yaw);
 		double dir = Math.signum(car.speed);
-		double fx = -Math.sin(yaw) * dir;
-		double fz = Math.cos(yaw) * dir;
-		double ahead = (dir >= 0 ? car.spec.nose : -car.spec.tail) - 1.06;
-		Box zone = car.getBoundingBox().expand(0.1, 0, 0.1).offset(fx * ahead, 0, fz * ahead);
-		DamageSource source = new DamageSource(
-				car.getWorld().getRegistryManager().get(RegistryKeys.DAMAGE_TYPE).entryOf(GolfGti.RUN_OVER), car, car.getControllingPassenger());
+		double lead = dir >= 0 ? car.body.outlineNose() : -car.body.outlineTail();
+		double trail = dir >= 0 ? -car.body.outlineTail() : car.body.outlineNose();
+		double reach = Math.max(lead, trail) + 2.0;
+		Box zone = new Box(car.getX() - reach, car.getY() - 0.5, car.getZ() - reach, car.getX() + reach, car.getY() + 3.0, car.getZ() + reach);
 		for (Entity entity : car.getWorld().getOtherEntities(car, zone, e -> e instanceof LivingEntity && e.isAlive() && !e.isSpectator() && !car.isConnectedThroughVehicle(e) && !car.aboard.containsKey(e))) {
-			if (entity.damage(source, (absSpeed - 2f) * 0.7f)) {
-				entity.addVelocity(fx * absSpeed * 0.05, 0.25 + absSpeed * 0.01, fz * absSpeed * 0.05);
-				entity.velocityModified = true;
-				// A body dents the panel it lands on, the bigger the worse
-				float blow = Math.min(absSpeed * 0.3f * Math.min(1.5f, entity.getWidth()), 9f);
-				applyImpact((float) -dir * blow, (car.getRandom().nextFloat() - 0.5f) * blow * 0.4f, 0, 0, false);
+			LivingEntity body = (LivingEntity) entity;
+			double rx = body.getX() - car.getX();
+			double rz = body.getZ() - car.getZ();
+			// Ahead in the way the car is going, and to its left
+			double along = (rx * hx + rz * hz) * dir;
+			double across = rx * hz - rz * hx;
+			double r = body.getWidth() / 2;
+			double feet = body.getY() - car.getY();
+			if (Math.abs(across) > car.spec.halfWidth + r || feet > 1.2 || feet + body.getHeight() < 0.1) {
+				continue;
 			}
+			if (liesUnder(body)) {
+				if (along < lead - 0.2 && along > -trail + 0.2) {
+					underWheels(body, across);
+				}
+			} else if (along < lead + r + 0.25 && along > lead - 1.2 - absSpeed / 20) {
+				strikeBody(body, hx * dir, hz * dir, dir, lead, absSpeed);
+			}
+		}
+	}
+
+	private DamageSource runOverSource() {
+		return new DamageSource(car.getWorld().getRegistryManager().get(RegistryKeys.DAMAGE_TYPE).entryOf(GolfGti.RUN_OVER), car, car.getControllingPassenger());
+	}
+
+	private void strikeBody(LivingEntity body, double fx, double fz, double dir, double lead, float absSpeed) {
+		Integer last = this.met.get(body);
+		if (last != null && car.age - last < 10) {
+			return;
+		}
+		Vec3d moving = body.getVelocity();
+		double closing = absSpeed - (moving.x * fx + moving.z * fz) * 20;
+		if (closing < 1.5) {
+			return;
+		}
+		double mine = car.effectiveMass();
+		double theirs = Impact.bodyMass(body.getWidth(), body.getHeight(), body.getAttributeValue(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE));
+		double gain = Impact.loss(theirs, mine, closing);
+		double loss = Impact.loss(mine, theirs, closing);
+		// A bonnet below the body's middle takes the legs away, and the rest comes over the top
+		double edge = car.sliceAt(dir >= 0 ? lead - 0.4 : 0.4 - lead)[3];
+		boolean scooped = !car.spec.bike && body.getHeight() > 1.0 && edge < body.getHeight() * 0.6;
+		boolean screen = scooped && dir > 0 && closing >= 11 && (car.getParts() & P_WINDSCREEN) == 0;
+		float harm = (float) Math.max(0, (gain - 2.5) * 0.8) + (screen ? 3f : 0f);
+		if (harm > 0 && !body.damage(runOverSource(), harm)) {
+			return;
+		}
+		this.met.put(body, car.age);
+		double thrown = gain / 20 * (scooped ? 0.6 : 0.85);
+		double up = scooped ? 0.3 + Math.min(0.4, closing * 0.016) : 0.1 + Math.min(0.12, closing * 0.004);
+		body.setVelocity(moving.x * 0.2 + fx * thrown, Math.max(moving.y, up), moving.z * 0.2 + fz * thrown);
+		body.velocityModified = true;
+		if (gain > 5) {
+			body.removeAllPassengers();
+		}
+		if (gain > 3.5 && body.isAlive()) {
+			// Whoever gets up again does so slowly
+			int ticks = MathHelper.clamp((int) (gain * 9), 30, 200);
+			body.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, ticks, gain > 9 ? 4 : 2, false, false));
+			if (body instanceof PlayerEntity && gain > 8) {
+				body.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, ticks, 0, false, false));
+			}
+			if (!scooped) {
+				this.felled.put(body, car.age);
+			}
+		}
+		// A body is softer than a wall, but a heavy one dents the panel it lands on all the same
+		float blow = (float) Math.min(14.0, Impact.barrierSpeed(mine, theirs, closing) * 0.55);
+		if (blow >= MIN_IMPACT) {
+			applyImpact((float) -dir * blow, (car.getRandom().nextFloat() - 0.5f) * blow * 0.4f, 0, 0, false);
+		}
+		if (screen) {
+			car.getDataTracker().set(PARTS, car.getParts() | P_WINDSCREEN);
+			car.playSound(SoundEvents.BLOCK_GLASS_BREAK, 0.9f, 0.9f + car.getRandom().nextFloat() * 0.2f);
+			sendFx(car.client.toWorld(0, 1.1, lead * 0.45), new Vec3d(fx * thrown, 0, fz * thrown), (float) closing, FX_GLASS);
+		}
+		if (loss > 0.4) {
+			shove(-fx * loss, -fz * loss, 0f);
+		}
+		if (car.spec.bike && loss >= 3.5) {
+			throwRiders((float) (-dir * loss), 0f, (float) Math.max(loss, BIKE_FALL));
+		}
+	}
+
+	/** A body under the car: a wheel that goes over it bears the car's weight, and between the wheels a low car scrapes it. */
+	private void underWheels(LivingEntity body, double across) {
+		Integer last = this.crushed.get(body);
+		if (last != null && car.age - last < 12) {
+			return;
+		}
+		boolean wheel = car.spec.tracked ? Math.abs(across) > car.spec.track - 0.6
+				: Math.abs(Math.abs(across) - car.spec.track) < 0.3 + body.getWidth() / 2;
+		float harm = wheel ? (float) MathHelper.clamp(car.effectiveMass() / 220, 3, 40) : car.spec.wheelRadius < 0.45f ? 2f : 0f;
+		if (harm <= 0 || !body.damage(runOverSource(), harm)) {
+			return;
+		}
+		this.crushed.put(body, car.age);
+		if (wheel) {
+			Vec3d moving = body.getVelocity();
+			body.setVelocity(moving.x * 0.2, Math.min(moving.y, 0), moving.z * 0.2);
+			body.velocityModified = true;
+			car.playSound(SoundEvents.ENTITY_GENERIC_BIG_FALL, 0.8f, 0.6f);
+		}
+	}
+
+	/** Gives the car this much velocity (m/s, along the world's axes) and turn, on whichever side drives it. */
+	void shove(double dvx, double dvz, float spin) {
+		if (car.getControllingPassenger() instanceof ServerPlayerEntity driver) {
+			ServerPlayNetworking.send(driver, new CarShovePayload(car.getId(), (float) dvx, (float) dvz, spin));
+		} else {
+			car.addVelocity(dvx / 20, 0, dvz / 20);
+			car.spin = MathHelper.clamp(car.spin + spin, -14f, 14f);
+			car.velocityModified = true;
 		}
 	}
 
@@ -52,13 +189,62 @@ final class CrashDamage {
 			return;
 		}
 		car.impactGuard = 2;
-		float limit = car.recentSpeed * 1.2f + 5f;
+		GolfEntity struck = null;
+		if (car.getWorld().getEntityById(impact.struck()) instanceof GolfEntity other && other != car && !other.isRemoved()) {
+			double span = Math.max(car.spec.outlineNose, -car.spec.outlineTail) + Math.max(other.spec.outlineNose, -other.spec.outlineTail) + 4.0;
+			if (car.squaredDistanceTo(other) < span * span) {
+				struck = other;
+			}
+		}
+		float limit = car.recentSpeed * 1.2f + 5f + (struck != null ? struck.recentSpeed : 0f);
 		float forward = Float.isFinite(impact.forward()) ? MathHelper.clamp(impact.forward(), -limit, limit) : 0;
 		float lateral = Float.isFinite(impact.lateral()) ? MathHelper.clamp(impact.lateral(), -limit, limit) : 0;
 		float vertical = Float.isFinite(impact.vertical()) ? MathHelper.clamp(impact.vertical(), 0f, 3.9f) : 0;
 		// The roof can only be hit by a car the server knows to be off its wheels
 		float roof = Float.isFinite(impact.roof()) && car.physics.inverted() > 0.1f ? MathHelper.clamp(impact.roof(), 0f, 0.5f) : 0;
-		applyImpact(forward, lateral, vertical, roof, true);
+		applyImpact(forward, lateral, vertical, roof, true, struck);
+	}
+
+	/**
+	 * The vehicle this one ran into takes its own share: how hard it is hit and how fast it is sent off both go by
+	 * the two weights, so a bulldozer sweeps a sports car away and is itself hardly moved by one.
+	 */
+	private void strike(GolfEntity other, float forward, float lateral, float severity) {
+		if (severity < 0.05f || other.isRemoved() || other.machinery.isCarried()) {
+			return;
+		}
+		double mine = car.effectiveMass();
+		double theirs = other.effectiveMass();
+		double closing = Impact.closing(mine, theirs, severity);
+		double yaw = Math.toRadians(car.getYaw());
+		double fx = -Math.sin(yaw);
+		double fz = Math.cos(yaw);
+		// The way the blow went: against what it took out of this car
+		double nx = -(fx * forward + fz * lateral) / severity;
+		double nz = -(fz * forward - fx * lateral) / severity;
+		double theirYaw = Math.toRadians(other.getYaw());
+		double ox = -Math.sin(theirYaw);
+		double oz = Math.cos(theirYaw);
+		// A driver coming the other way has run into this car as well, and reports that share themselves
+		if (other.getControllingPassenger() instanceof PlayerEntity && other.getSpeed() * (ox * nx + oz * nz) < -1.0) {
+			return;
+		}
+		float blow = (float) Impact.barrierSpeed(theirs, mine, closing);
+		other.crash.struckNow = true;
+		try {
+			other.crash.applyImpact((float) (nx * ox + nz * oz) * blow, (float) (nx * oz - nz * ox) * blow, 0, 0, true, null);
+		} finally {
+			other.crash.struckNow = false;
+		}
+		// Struck away from its middle, it is turned as well as moved
+		double along = nx * fx + nz * fz;
+		double end = Math.abs(along) * (along > 0 ? car.spec.nose : -car.spec.tail) + (1 - Math.abs(along)) * car.spec.halfWidth;
+		double rx = car.getX() + nx * end - other.getX();
+		double rz = car.getZ() + nz * end - other.getZ();
+		double gain = Impact.loss(theirs, mine, closing);
+		double length = other.spec.nose - other.spec.tail;
+		float spin = (float) MathHelper.clamp((rx * nz - rz * nx) * gain * 6 / (length * length), -12, 12);
+		other.crash.shove(nx * gain, nz * gain, spin);
 	}
 
 	static int brokenBy(float[] zones) {
@@ -99,6 +285,11 @@ final class CrashDamage {
 	 * roof. Soft hits, such as a mob or a blast, are not solid: they bend metal but tear nothing off.
 	 */
 	void applyImpact(float forward, float lateral, float vertical, float roof, boolean solid) {
+		applyImpact(forward, lateral, vertical, roof, solid, null);
+	}
+
+	/** With the vehicle that was struck, which then takes its own share by weight instead of whatever is nearest being shunted. */
+	void applyImpact(float forward, float lateral, float vertical, float roof, boolean solid, GolfEntity struck) {
 		if (car.getWorld().isClient || car.isRemoved()) {
 			return;
 		}
@@ -118,7 +309,7 @@ final class CrashDamage {
 
 		if (severity >= MIN_IMPACT) {
 			// Crush grows a little faster than speed: about a quarter at 30 km/h, half at 50, total near 85
-			float crush = (float) Math.pow(Math.min(1.5f, (severity - 2f) / (21f * car.spec.tough * Tuning.armour(car.spec, car.getMods()))), 1.25);
+			float crush = (float) Math.pow(Math.min(1.5f, (severity - 2f) / (21f * car.spec.stiffness() * Tuning.armour(car.spec, car.getMods()))), 1.25);
 			contactF = -forward / severity;
 			contactL = -lateral / severity;
 			float front = Math.max(0f, contactF);
@@ -351,8 +542,12 @@ final class CrashDamage {
 				}
 			}
 		}
-		if (severity >= MIN_IMPACT && solid && !car.vandal) {
-			shuntOtherCars(forward, lateral, contactF, contactL);
+		if (solid && !car.vandal && !this.struckNow) {
+			if (struck != null) {
+				strike(struck, forward, lateral, severity);
+			} else if (severity >= MIN_IMPACT) {
+				shuntOtherCars(forward, lateral, contactF, contactL);
+			}
 		}
 	}
 
@@ -454,10 +649,10 @@ final class CrashDamage {
 			double otherYaw = Math.toRadians(other.getYaw());
 			double ox = -Math.sin(otherYaw);
 			double oz = Math.cos(otherYaw);
-			other.applyImpact((float) (dvx * ox + dvz * oz), (float) (dvx * oz - dvz * ox), 0, 0, false);
-			if (other.getControllingPassenger() == null) {
-				other.addVelocity(dvx / 20 * 0.6, 0, dvz / 20 * 0.6);
-			}
+			// What is heavier than this car takes less of the blow, in proportion
+			double weight = Math.min(1.0, car.effectiveMass() / other.effectiveMass());
+			other.applyImpact((float) ((dvx * ox + dvz * oz) * weight), (float) ((dvx * oz - dvz * ox) * weight), 0, 0, false);
+			other.crash.shove(dvx * weight * 0.6, dvz * weight * 0.6, 0f);
 		}
 	}
 }

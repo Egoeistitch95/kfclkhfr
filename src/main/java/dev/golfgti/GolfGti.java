@@ -240,6 +240,7 @@ public class GolfGti implements ModInitializer {
 		PayloadTypeRegistry.playC2S().register(CarActionPayload.ID, CarActionPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(CarImpactPayload.ID, CarImpactPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(CrashFxPayload.ID, CrashFxPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(dev.golfgti.net.CarShovePayload.ID, dev.golfgti.net.CarShovePayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(RadioPayload.ID, RadioPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(SmashPayload.ID, SmashPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(TrackRequestPayload.ID, TrackRequestPayload.CODEC);
