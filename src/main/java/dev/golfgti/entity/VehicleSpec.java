@@ -38,6 +38,8 @@ public final class VehicleSpec {
 	private static final Map<EntityType<?>, VehicleSpec> BY_TYPE = new IdentityHashMap<>();
 
 	public static final VehicleSpec GOLF = register(golf());
+	/** What the workshop dresses the car trailer from: it is no vehicle of the fleet and is not registered. */
+	public static final VehicleSpec TRAILER = trailer();
 
 	static {
 		loadFleet();
@@ -276,6 +278,19 @@ public final class VehicleSpec {
 				 "seats": [[0.456, 0.33, -0.18], [-0.456, 0.33, -0.18], [0.432, 0.36, -1.26], [-0.432, 0.36, -1.26]],
 				 "exhaust": [-0.54, 0.29, -2.46], "nose": 2.36, "tail": -2.37, "half_width": 1.0,
 				 "roll_pivot": 0.85, "headroom": 1.59, "door_x": 1.75,
+				 "cuts": [1.10, -0.75, 1.13, 1.50]}
+				""").getAsJsonObject());
+	}
+
+	private static VehicleSpec trailer() {
+		return new VehicleSpec(JsonParser.parseString("""
+				{"id": "car_trailer", "width": 2.4, "height": 1.0,
+				 "mass": 650, "ratios": [1.0], "reverse": 1.0, "final_drive": 1.0,
+				 "tire": 0.3, "drag": 0.4, "steer": 30, "drive": "rear", "share": 0.5,
+				 "tank": 1, "color": 16777215, "trunk_rows": 1, "tough": 1.0, "offroad": 0.0, "tool": "none", "tracked": false,
+				 "front_axle": 0.0, "rear_axle": -0.3, "track": 1.0, "wheel_radius": 0.42,
+				 "seats": [], "exhaust": [0.0, 0.3, -3.4], "nose": 3.9, "tail": -3.4, "half_width": 1.2,
+				 "roll_pivot": 0.5, "headroom": 1.0, "door_x": 1.5,
 				 "cuts": [1.10, -0.75, 1.13, 1.50]}
 				""").getAsJsonObject());
 	}

@@ -97,7 +97,7 @@ import org.joml.Vector3f;
  * engine wear, fire and, with fuel on board, an explosion. Hard hits also throw the car into a roll or a flip,
  * which is simulated alongside the driving physics.
  */
-public class GolfEntity extends Entity {
+public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 	public static final int ENGINE_OFF = 0;
 	public static final int ENGINE_CRANKING = 1;
 	public static final int ENGINE_RUNNING = 2;
@@ -618,6 +618,39 @@ public class GolfEntity extends Entity {
 		this.dataTracker.set(MODS, slot.with(this.dataTracker.get(MODS), option));
 	}
 
+	@Override
+	public Entity entity() {
+		return this;
+	}
+
+	@Override
+	public VehicleSpec tuningSpec() {
+		return this.spec;
+	}
+
+	@Override
+	public boolean isBurning() {
+		return isBroken(P_FIRE);
+	}
+
+	@Override
+	public String refusal(PlayerEntity player) {
+		return dev.golfgti.block.CustomsWorkbenchBlock.refusal(this, player);
+	}
+
+	@Override
+	public void tryOn(boolean on, long mods, int color) {
+		this.previewing = on;
+		this.previewMods = mods;
+		this.previewColor = color;
+	}
+
+	@Override
+	public long previewMods() {
+		return this.previewMods;
+	}
+
+	@Override
 	public void respray(int color) {
 		this.dataTracker.set(COLOR, color & 0xFFFFFF);
 		// A respray covers the scrapes
