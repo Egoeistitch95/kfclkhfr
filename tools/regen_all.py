@@ -46,12 +46,6 @@ STEPS = [
 ASSETS = "src/main/resources/assets/golfgti/"
 KNOWN_STALE = {
     ASSETS + "textures/item/%s.png" % n for n in ("coupe", "crew_pickup", "estate", "pickup", "saloon")
-} | {
-    ASSETS + "models/entity/saloon_customs.json",
-    ASSETS + "models/entity/estate_customs.json",
-    ASSETS + "textures/block/customs_workbench.png",
-    ASSETS + "textures/gui/customs_bg.png",
-    ASSETS + "textures/gui/customs_icons.png",
 }
 
 
