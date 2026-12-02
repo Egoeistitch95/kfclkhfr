@@ -1,6 +1,7 @@
 package dev.golfgti.entity;
 
 import dev.golfgti.GolfGti;
+import dev.golfgti.block.HeadlightGlowBlock;
 import dev.golfgti.net.CarActionPayload;
 import dev.golfgti.tuning.Tuning;
 import dev.golfgti.net.CarImpactPayload;
@@ -1205,6 +1206,10 @@ public class GolfEntity extends Entity {
 	}
 
 	public void applyDriverState(CarStatePayload state) {
+		// A clamp lets NaN through, and one NaN in the speed would end up in the car's position
+		if (!Float.isFinite(state.rpm()) || !Float.isFinite(state.speed()) || !Float.isFinite(state.steer()) || !Float.isFinite(state.throttle())) {
+			return;
+		}
 		this.gear = MathHelper.clamp(state.gear(), -1, this.spec.topGear);
 		this.rpm = MathHelper.clamp(state.rpm(), 0f, 8000f);
 		this.speed = MathHelper.clamp(state.speed(), -80f, 80f);
@@ -2107,6 +2112,10 @@ public class GolfEntity extends Entity {
 	 * lets a bonnet pass through a boot and leaves most of a lorry as thin air to other traffic.
 	 */
 	private Vec3d limitByVehicles(Vec3d horizontal) {
+		// A vehicle that is not moving cannot run into another
+		if (horizontal.x == 0 && horizontal.z == 0) {
+			return horizontal;
+		}
 		double own = Math.max(this.spec.outlineNose, -this.spec.outlineTail) + 1.0;
 		double reach = own + 9.0;
 		List<Entity> near = getWorld().getOtherEntities(this, new Box(getX() - reach, getY() - 4, getZ() - reach, getX() + reach,
@@ -3485,6 +3494,9 @@ public class GolfEntity extends Entity {
 
 	/** Keeps invisible light blocks where the headlights land so the road ahead is really lit. */
 	private void updateGlow() {
+		if (getLights() != LIGHTS_LOW && this.glow.isEmpty()) {
+			return;
+		}
 		Set<BlockPos> wanted = new HashSet<>();
 		if (getLights() == LIGHTS_LOW && !isRemoved() && !(isBroken(P_HEAD_L) && isBroken(P_HEAD_R)) && !isBroken(P_FRONT_CLIP)) {
 			World world = getWorld();
@@ -3514,6 +3526,7 @@ public class GolfEntity extends Entity {
 				getWorld().setBlockState(pos, Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
 			}
 		}
+		HeadlightGlowBlock.release(getWorld(), this.glow);
 		this.glow.clear();
 		for (BlockPos pos : wanted) {
 			if (getWorld().getBlockState(pos).isAir()) {
@@ -3521,15 +3534,12 @@ public class GolfEntity extends Entity {
 			}
 			this.glow.add(pos);
 		}
+		HeadlightGlowBlock.claim(getWorld(), this.glow);
 	}
 
 	private boolean canGlowAt(BlockPos pos) {
 		BlockState state = getWorld().getBlockState(pos);
 		return state.isAir() || state.isOf(GolfGti.HEADLIGHT_GLOW);
-	}
-
-	public boolean ownsGlow(BlockPos pos) {
-		return !isRemoved() && this.glow.contains(pos);
 	}
 
 	@Override
@@ -3544,6 +3554,7 @@ public class GolfEntity extends Entity {
 					getWorld().setBlockState(pos, Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
 				}
 			}
+			HeadlightGlowBlock.release(getWorld(), this.glow);
 			this.glow.clear();
 		}
 		super.remove(reason);

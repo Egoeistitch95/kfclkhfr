@@ -1,6 +1,9 @@
 package dev.golfgti.block;
 
-import dev.golfgti.entity.GolfEntity;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockRenderType;
 import net.minecraft.block.BlockState;
@@ -8,7 +11,6 @@ import net.minecraft.block.Blocks;
 import net.minecraft.block.ShapeContext;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
 import net.minecraft.util.math.random.Random;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.util.shape.VoxelShapes;
@@ -18,6 +20,31 @@ import net.minecraft.world.World;
 /** Invisible light source a car keeps ahead of its headlights. Removes itself once no car claims it. */
 public class HeadlightGlowBlock extends Block {
 	private static final int CHECK_INTERVAL = 20;
+	/** Where each world's cars want light at the moment and how many of them want it there; kept by the cars, on the server thread. */
+	private static final Map<World, Map<BlockPos, Integer>> CLAIMS = new WeakHashMap<>();
+
+	public static void claim(World world, Collection<BlockPos> spots) {
+		if (!spots.isEmpty()) {
+			Map<BlockPos, Integer> claims = CLAIMS.computeIfAbsent(world, w -> new HashMap<>());
+			for (BlockPos pos : spots) {
+				claims.merge(pos.toImmutable(), 1, Integer::sum);
+			}
+		}
+	}
+
+	public static void release(World world, Collection<BlockPos> spots) {
+		Map<BlockPos, Integer> claims = CLAIMS.get(world);
+		if (claims != null) {
+			for (BlockPos pos : spots) {
+				claims.computeIfPresent(pos, (p, count) -> count > 1 ? count - 1 : null);
+			}
+		}
+	}
+
+	private static boolean claimed(World world, BlockPos pos) {
+		Map<BlockPos, Integer> claims = CLAIMS.get(world);
+		return claims != null && claims.containsKey(pos);
+	}
 
 	public HeadlightGlowBlock(Settings settings) {
 		super(settings);
@@ -50,8 +77,7 @@ public class HeadlightGlowBlock extends Block {
 
 	@Override
 	protected void scheduledTick(BlockState state, ServerWorld world, BlockPos pos, Random random) {
-		boolean owned = !world.getEntitiesByClass(GolfEntity.class, new Box(pos).expand(40), car -> car.ownsGlow(pos)).isEmpty();
-		if (owned) {
+		if (claimed(world, pos)) {
 			world.scheduleBlockTick(pos, this, CHECK_INTERVAL);
 		} else {
 			world.setBlockState(pos, Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);

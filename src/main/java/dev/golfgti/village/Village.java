@@ -2,6 +2,7 @@ package dev.golfgti.village;
 
 import com.mojang.datafixers.util.Pair;
 import dev.golfgti.GolfGti;
+import dev.golfgti.entity.MachineryRegistry;
 import dev.golfgti.block.DealerDeskBlock;
 import dev.golfgti.block.TyreStackBlock;
 import dev.golfgti.block.VillageDecorBlock;
@@ -231,27 +232,38 @@ public final class Village {
 
 	/** The mechanic sells workshop supplies; he starts at level 1 and offers more as he is traded with. */
 	private static void registerMechanicTrades() {
-		TradeOfferHelper.registerVillagerOffers(MECHANIC, 1, factories -> {
-			factories.add((entity, random) -> sell(4, GolfGti.FUEL_CANISTER, 2, 16, 2));
-			factories.add((entity, random) -> sell(8, GolfGti.SPARE_WHEEL, 1, 8, 3));
-		});
-		TradeOfferHelper.registerVillagerOffers(MECHANIC, 2, factories -> {
-			factories.add((entity, random) -> sell(6, GolfGti.BRAKE_PADS, 2, 12, 5));
-			factories.add((entity, random) -> sell(4, GolfGti.COOLANT, 2, 12, 5));
-		});
-		TradeOfferHelper.registerVillagerOffers(MECHANIC, 3, factories -> {
-			factories.add((entity, random) -> sell(14, GolfGti.TYRE_SET, 1, 8, 10));
-			factories.add((entity, random) -> sell(10, GolfGti.JACK, 1, 4, 10));
-		});
-		TradeOfferHelper.registerVillagerOffers(MECHANIC, 4, factories -> {
-			factories.add((entity, random) -> sell(24, GolfGti.FUEL_PUMP_ITEM, 1, 3, 15));
-			factories.add((entity, random) -> sell(32, GolfGti.CUSTOMS_WORKBENCH_ITEM, 1, 3, 15));
-		});
-		TradeOfferHelper.registerVillagerOffers(MECHANIC, 5, factories ->
-				factories.add((entity, random) -> sell(16, GolfGti.CUSTOMS_SIGN_ITEM, 1, 3, 30)));
+		for (Ware ware : mechanicStock()) {
+			if (ware.level() > 0) {
+				TradeOfferHelper.registerVillagerOffers(MECHANIC, ware.level(), factories -> factories.add((entity, random) ->
+						new TradeOffer(new TradedItem(Items.EMERALD, ware.emeralds()), new ItemStack(ware.item(), ware.count()), ware.maxUses(), ware.xp(), 0.05f)));
+			}
+		}
 	}
 
-	private static TradeOffer sell(int emeralds, Item item, int count, int maxUses, int xp) {
-		return new TradeOffer(new TradedItem(Items.EMERALD, emeralds), new ItemStack(item, count), maxUses, xp, 0.05f);
+	/**
+	 * One line of the garage's price list, shared by the mechanic villager and the garage's own mechanic.
+	 *
+	 * @param level the villager level that unlocks it; 0 for what only the garage's mechanic sells
+	 */
+	record Ware(int emeralds, Item item, int count, int level, int maxUses, int xp) {
+	}
+
+	static List<Ware> mechanicStock() {
+		return List.of(
+				new Ware(4, GolfGti.FUEL_CANISTER, 2, 1, 16, 2),
+				new Ware(8, GolfGti.SPARE_WHEEL, 1, 1, 8, 3),
+				new Ware(6, GolfGti.BRAKE_PADS, 2, 2, 12, 5),
+				new Ware(4, GolfGti.COOLANT, 2, 2, 12, 5),
+				new Ware(14, GolfGti.TYRE_SET, 1, 3, 8, 10),
+				new Ware(10, GolfGti.JACK, 1, 3, 4, 10),
+				new Ware(12, MachineryRegistry.TOW_ROPE, 1, 0, 0, 0),
+				new Ware(2, TYRE_STACK_ITEM, 3, 0, 0, 0),
+				new Ware(2, TRAFFIC_CONE_ITEM, 4, 0, 0, 0),
+				new Ware(3, OIL_DRUM_ITEM, 1, 0, 0, 0),
+				new Ware(6, TOOL_CHEST_ITEM, 1, 0, 0, 0),
+				new Ware(4, ROLLER_SHUTTER_ITEM, 6, 0, 0, 0),
+				new Ware(24, GolfGti.FUEL_PUMP_ITEM, 1, 4, 3, 15),
+				new Ware(32, GolfGti.CUSTOMS_WORKBENCH_ITEM, 1, 4, 3, 15),
+				new Ware(16, GolfGti.CUSTOMS_SIGN_ITEM, 1, 5, 3, 30));
 	}
 }

@@ -12,15 +12,12 @@ import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.NbtComponent;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
-import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
@@ -145,30 +142,11 @@ public final class Dealership {
 		car.refreshPositionAndAngles(bay.x, bay.y, bay.z, bay.yaw, 0.0f);
 		car.addFuel(spec.tank);
 
-		// HOOK(ownership): make the buyer the owner of the car and hand over its key.
-		// Written against what exists today: the owner is the "Owner" entry in the car's saved data and a
-		// cut key carries the car's uuid in its custom data (see GolfEntity#useKey). When the final API
-		// (GolfEntity#setOwner and a static key helper) is in, replace the next two statements with it.
-		setOwner(car, buyer);
-		buyer.getInventory().offerOrDrop(cutKey(car));
+		car.setOwner(buyer);
+		buyer.getInventory().offerOrDrop(GolfEntity.createKey(car));
 
 		world.spawnEntity(car);
 		return true;
-	}
-
-	private static void setOwner(GolfEntity car, ServerPlayerEntity owner) {
-		NbtCompound data = new NbtCompound();
-		car.writeNbt(data);
-		data.putUuid("Owner", owner.getUuid());
-		car.readNbt(data);
-	}
-
-	private static ItemStack cutKey(GolfEntity car) {
-		ItemStack key = new ItemStack(GolfGti.CAR_KEY);
-		NbtComponent.set(DataComponentTypes.CUSTOM_DATA, key, data -> data.putUuid("Car", car.getUuid()));
-		key.set(DataComponentTypes.CUSTOM_NAME, Text.translatable("golfgti.msg.key_name", car.getUuid().toString().substring(0, 4).toUpperCase(java.util.Locale.ROOT))
-				.styled(style -> style.withItalic(false)));
-		return key;
 	}
 
 	private record Vec3(double x, double y, double z, float yaw) {

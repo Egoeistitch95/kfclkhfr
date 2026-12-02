@@ -84,17 +84,30 @@ public class CustomsWorkbenchBlock extends HorizontalFacingBlock {
 				.min(Comparator.comparingDouble(candidate -> candidate.squaredDistanceTo(pos.toCenterPos()))).orElse(null);
 		if (car == null) {
 			player.sendMessage(Text.translatable(cars.isEmpty() ? "golfgti.msg.customs_no_car" : "golfgti.msg.customs_golf_only"), true);
-		} else if (!car.canAccess(player)) {
-			player.sendMessage(Text.translatable("golfgti.msg.is_locked"), true);
-		} else if (car.isBroken(GolfEntity.P_FIRE) || car.isOverturned()) {
-			// A wreck is welcome, but not one that is still burning or lying on its roof
-			player.sendMessage(Text.translatable("golfgti.msg.customs_wreck"), true);
-		} else if (Math.abs(car.getSpeed()) > 0.5f) {
-			player.sendMessage(Text.translatable("golfgti.msg.customs_moving"), true);
+			return ActionResult.CONSUME;
+		}
+		String refusal = refusal(car, player);
+		if (refusal != null) {
+			player.sendMessage(Text.translatable(refusal), true);
 		} else if (player instanceof ServerPlayerEntity server) {
 			world.playSound(null, pos, GolfGti.CUSTOMS_OPEN, SoundCategory.BLOCKS, 0.9f, 1.0f);
 			ServerPlayNetworking.send(server, new OpenCustomsPayload(car.getId()));
 		}
 		return ActionResult.CONSUME;
+	}
+
+	/** Why the workshop will not take this car from this customer, as a message key; null if it will. Asked again for every order. */
+	public static String refusal(GolfEntity car, PlayerEntity player) {
+		if (!car.canAccess(player)) {
+			return "golfgti.msg.is_locked";
+		}
+		if (car.isBroken(GolfEntity.P_FIRE) || car.isOverturned()) {
+			// A wreck is welcome, but not one that is still burning or lying on its roof
+			return "golfgti.msg.customs_wreck";
+		}
+		if (Math.abs(car.getSpeed()) > 0.5f) {
+			return "golfgti.msg.customs_moving";
+		}
+		return null;
 	}
 }

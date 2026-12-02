@@ -22,8 +22,14 @@ public final class Customs {
 
 	public static void order(ServerPlayerEntity player, TunePayload order) {
 		if (!(player.getWorld().getEntityById(order.car()) instanceof GolfEntity car) || !Tuning.fits(car.spec) || !car.isAlive()
-				|| car.squaredDistanceTo(player) > 16 * 16 || !CustomsWorkbenchBlock.inBay(player.getWorld(), car) || !car.canAccess(player)) {
+				|| car.squaredDistanceTo(player) > 16 * 16 || !CustomsWorkbenchBlock.inBay(player.getWorld(), car)) {
 			player.sendMessage(Text.translatable("golfgti.msg.customs_no_car"), true);
+			return;
+		}
+		// The sheet was opened on a car standing still and whole enough; it may not be by the time the order comes
+		String refusal = CustomsWorkbenchBlock.refusal(car, player);
+		if (refusal != null) {
+			player.sendMessage(Text.translatable(refusal), true);
 			return;
 		}
 		int price;

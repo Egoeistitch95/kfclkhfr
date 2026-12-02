@@ -1,13 +1,10 @@
 package dev.golfgti.village;
 
-import dev.golfgti.GolfGti;
-import dev.golfgti.entity.MachineryRegistry;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.passive.MerchantEntity;
 import net.minecraft.entity.passive.PassiveEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.nbt.NbtCompound;
@@ -39,25 +36,9 @@ public class MechanicEntity extends MerchantEntity {
 	@Override
 	protected void fillRecipes() {
 		TradeOfferList offers = getOffers();
-		offers.add(sell(4, GolfGti.FUEL_CANISTER, 2));
-		offers.add(sell(8, GolfGti.SPARE_WHEEL, 1));
-		offers.add(sell(6, GolfGti.BRAKE_PADS, 2));
-		offers.add(sell(4, GolfGti.COOLANT, 2));
-		offers.add(sell(14, GolfGti.TYRE_SET, 1));
-		offers.add(sell(10, GolfGti.JACK, 1));
-		offers.add(sell(12, MachineryRegistry.TOW_ROPE, 1));
-		offers.add(sell(2, Village.TYRE_STACK_ITEM, 3));
-		offers.add(sell(2, Village.TRAFFIC_CONE_ITEM, 4));
-		offers.add(sell(3, Village.OIL_DRUM_ITEM, 1));
-		offers.add(sell(6, Village.TOOL_CHEST_ITEM, 1));
-		offers.add(sell(4, Village.ROLLER_SHUTTER_ITEM, 6));
-		offers.add(sell(24, GolfGti.FUEL_PUMP_ITEM, 1));
-		offers.add(sell(32, GolfGti.CUSTOMS_WORKBENCH_ITEM, 1));
-		offers.add(sell(16, GolfGti.CUSTOMS_SIGN_ITEM, 1));
-	}
-
-	private static TradeOffer sell(int emeralds, Item item, int count) {
-		return new TradeOffer(new TradedItem(Items.EMERALD, emeralds), new ItemStack(item, count), STOCK, 0, 0f);
+		for (Village.Ware ware : Village.mechanicStock()) {
+			offers.add(new TradeOffer(new TradedItem(Items.EMERALD, ware.emeralds()), new ItemStack(ware.item(), ware.count()), STOCK, 0, 0f));
+		}
 	}
 
 	@Override
@@ -116,6 +97,8 @@ public class MechanicEntity extends MerchantEntity {
 	@Override
 	public void readCustomDataFromNbt(NbtCompound nbt) {
 		super.readCustomDataFromNbt(nbt);
+		// His list comes from the mod, not from the save: a mechanic met in an older version sells today's stock at today's prices
+		this.offers = null;
 		ShopNpc.read(this, nbt);
 	}
 
