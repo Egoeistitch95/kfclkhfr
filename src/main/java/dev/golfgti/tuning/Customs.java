@@ -3,15 +3,15 @@ package dev.golfgti.tuning;
 import java.util.Map;
 import dev.golfgti.GolfGti;
 import dev.golfgti.block.CustomsWorkbenchBlock;
-import dev.golfgti.entity.GolfEntity;
 import dev.golfgti.net.TunePayload;
+import net.minecraft.entity.Entity;
 import net.minecraft.item.Items;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.text.Text;
 
-/** The workshop's till: checks an order against the car, the bay and the customer's emeralds, and fits or mends what was paid for. */
+/** The workshop's till: checks an order against the car or trailer, the bay and the customer's emeralds, and fits or mends what was paid for. */
 public final class Customs {
 	private Customs() {
 	}
@@ -21,13 +21,14 @@ public final class Customs {
 	}
 
 	public static void order(ServerPlayerEntity player, TunePayload order) {
-		if (!(player.getWorld().getEntityById(order.car()) instanceof GolfEntity car) || !Tuning.fits(car.spec) || !car.isAlive()
-				|| car.squaredDistanceTo(player) > 16 * 16 || !CustomsWorkbenchBlock.inBay(player.getWorld(), car)) {
+		Entity target = player.getWorld().getEntityById(order.car());
+		if (!(target instanceof Tunable car) || !Tuning.fits(car.tuningSpec()) || !target.isAlive()
+				|| target.squaredDistanceTo(player) > 16 * 16 || !CustomsWorkbenchBlock.inBay(player.getWorld(), target)) {
 			player.sendMessage(Text.translatable("golfgti.msg.customs_no_car"), true);
 			return;
 		}
 		// The sheet was opened on a car standing still and whole enough; it may not be by the time the order comes
-		String refusal = CustomsWorkbenchBlock.refusal(car, player);
+		String refusal = car.refusal(player);
 		if (refusal != null) {
 			player.sendMessage(Text.translatable(refusal), true);
 			return;
@@ -38,7 +39,7 @@ public final class Customs {
 		boolean repair = order.slot() == TunePayload.REPAIR;
 		if (repair) {
 			price = car.repairCost();
-			if (price == 0 || car.isBroken(GolfEntity.P_FIRE)) {
+			if (price == 0 || car.isBurning()) {
 				return;
 			}
 		} else if (order.slot() == TunePayload.PAINT) {
@@ -51,16 +52,16 @@ public final class Customs {
 				return;
 			}
 			preset = Tuning.PRESETS.get(order.option());
-			if (!preset.offered(car.spec) || preset.apply(car.spec, car.getFittedMods()) == car.getFittedMods()) {
+			if (!preset.offered(car.tuningSpec()) || preset.apply(car.tuningSpec(), car.getFittedMods()) == car.getFittedMods()) {
 				return;
 			}
-			price = preset.price(car.spec, car.getFittedMods());
+			price = preset.price(car.tuningSpec(), car.getFittedMods());
 		} else if (order.slot() >= 0 && order.slot() < Tuning.Slot.ALL.length) {
 			slot = Tuning.Slot.ALL[order.slot()];
-			if (order.option() < 0 || order.option() >= Tuning.options(car.spec, slot) || slot.of(car.getFittedMods()) == order.option()) {
+			if (order.option() < 0 || order.option() >= Tuning.options(car.tuningSpec(), slot) || slot.of(car.getFittedMods()) == order.option()) {
 				return;
 			}
-			price = Tuning.price(car.spec, slot, order.option());
+			price = Tuning.price(car.tuningSpec(), slot, order.option());
 		} else {
 			return;
 		}
@@ -76,9 +77,9 @@ public final class Customs {
 			car.workshopRepair();
 			work = Tuning.Work.WRENCH;
 			// Panels are beaten out and welded while the wheels go back on
-			player.getWorld().playSound(null, car.getX(), car.getY() + 0.8, car.getZ(), GolfGti.CUSTOMS_WELD, SoundCategory.BLOCKS, 0.8f, 1.0f);
+			player.getWorld().playSound(null, target.getX(), target.getY() + 0.8, target.getZ(), GolfGti.CUSTOMS_WELD, SoundCategory.BLOCKS, 0.8f, 1.0f);
 		} else if (preset != null) {
-			for (Map.Entry<Tuning.Slot, Integer> part : preset.parts(car.spec).entrySet()) {
+			for (Map.Entry<Tuning.Slot, Integer> part : preset.parts(car.tuningSpec()).entrySet()) {
 				car.fit(part.getKey(), part.getValue());
 			}
 			work = Tuning.Work.WRENCH;
@@ -97,6 +98,6 @@ public final class Customs {
 			case DYNO -> GolfGti.CUSTOMS_DYNO;
 			case NEON -> GolfGti.CUSTOMS_NEON;
 		};
-		player.getWorld().playSound(null, car.getX(), car.getY() + 0.8, car.getZ(), sound, SoundCategory.BLOCKS, 0.9f, 1.0f);
+		player.getWorld().playSound(null, target.getX(), target.getY() + 0.8, target.getZ(), sound, SoundCategory.BLOCKS, 0.9f, 1.0f);
 	}
 }
