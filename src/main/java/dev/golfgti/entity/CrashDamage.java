@@ -215,7 +215,8 @@ final class CrashDamage {
 		}
 		double mine = car.effectiveMass();
 		double theirs = other.effectiveMass();
-		double closing = Impact.closing(mine, theirs, severity);
+		// No faster than the two were seen to go: a heavy vehicle's own small blow stands for a large closing speed
+		double closing = Math.min(Impact.closing(mine, theirs, severity), car.recentSpeed * 1.2 + other.recentSpeed + 5.0);
 		double yaw = Math.toRadians(car.getYaw());
 		double fx = -Math.sin(yaw);
 		double fz = Math.cos(yaw);
