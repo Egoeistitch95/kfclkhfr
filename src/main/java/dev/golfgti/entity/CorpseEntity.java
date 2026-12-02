@@ -57,6 +57,8 @@ public class CorpseEntity extends Entity {
 	public static final int LEG_L = 16;
 	/** No part in particular: a piece of flesh. */
 	public static final int CHUNK = 32;
+	/** What is left on the road when the body is gone. */
+	public static final int STAIN = 64;
 
 	private static final int LIFETIME = 12000;
 	private static final float BLOOD_RED = 0.42f;
@@ -189,7 +191,7 @@ public class CorpseEntity extends Entity {
 
 	/** Whether it lies on the ground, where its blood runs out round it, and not on a vehicle or in the air. */
 	public boolean onRoad() {
-		return isOnGround() && this.dataTracker.get(RIDES) < 0f;
+		return piece() == STAIN || isOnGround() && this.dataTracker.get(RIDES) < 0f;
 	}
 
 	@Override
@@ -227,8 +229,12 @@ public class CorpseEntity extends Entity {
 			}
 			return;
 		}
+		if (piece() == STAIN) {
+			stain();
+			return;
+		}
 		if (this.age > (piece() == CHUNK ? LIFETIME / 5 : LIFETIME)) {
-			discard();
+			fade();
 			return;
 		}
 		// Where something was torn off, it goes on bleeding for a while
@@ -270,6 +276,10 @@ public class CorpseEntity extends Entity {
 			setPosition(getX() + vx, under.getY() + top, getZ() + vz);
 			setOnGround(true);
 			this.dataTracker.set(RIDES, (float) top);
+			// It bleeds onto the car it lies on
+			if (this.age < 300 && this.age % 10 == 0 && piece() != CHUNK) {
+				under.addBlood(GolfEntity.BLOOD_TOP, 0.03f);
+			}
 			return;
 		}
 		this.dataTracker.set(RIDES, -1f);
@@ -311,6 +321,35 @@ public class CorpseEntity extends Entity {
 		setVelocity(Math.abs(vx) < 0.003 ? 0 : vx, vy, Math.abs(vz) < 0.003 ? 0 : vz);
 	}
 
+	/** When the body goes, its blood stays on the road. */
+	private void fade() {
+		if (piece() == 0 && isOnGround() && this.dataTracker.get(RIDES) < 0f) {
+			this.dataTracker.set(PIECE, STAIN);
+			this.age = 0;
+			setVelocity(Vec3d.ZERO);
+		} else {
+			discard();
+		}
+	}
+
+	/** A stain dries where it is; rain washes it away, and while it is fresh, tyres that cross it carry some of it off. */
+	private void stain() {
+		if (getWorld().hasRain(getBlockPos().up())) {
+			this.age += 9;
+		}
+		if (this.age > LIFETIME) {
+			discard();
+			return;
+		}
+		if (this.age < 1200 && this.age % 4 == 0) {
+			for (GolfEntity car : getWorld().getEntitiesByClass(GolfEntity.class, getBoundingBox().expand(0.6, 0.5, 0.6), Entity::isAlive)) {
+				if (Math.abs(car.getSpeed()) > 1f) {
+					car.addBlood(GolfEntity.BLOOD_WHEELS, 0.06f);
+				}
+			}
+		}
+	}
+
 	/** A vehicle is over the body: the blade shoves it along, a wheel flattens it, and a low floor drags it. */
 	private void beneath(GolfEntity car, double across) {
 		double carX = car.getX() - car.prevX;
@@ -335,6 +374,7 @@ public class CorpseEntity extends Entity {
 			return;
 		}
 		this.crushedAt = this.age;
+		car.addBlood(GolfEntity.BLOOD_WHEELS, piece() == CHUNK ? 0.08f : 0.35f);
 		float was = squash();
 		float now = Math.min(1f, was + (float) MathHelper.clamp(car.effectiveMass() / 6000, 0.12, 1.0));
 		this.dataTracker.set(SQUASH, now);
@@ -361,7 +401,7 @@ public class CorpseEntity extends Entity {
 
 	@Override
 	public boolean canHit() {
-		return !isRemoved();
+		return !isRemoved() && piece() != STAIN;
 	}
 
 	@Override
@@ -372,12 +412,12 @@ public class CorpseEntity extends Entity {
 	/** A blow from a player clears it away. */
 	@Override
 	public boolean damage(DamageSource source, float amount) {
-		if (getWorld().isClient || isRemoved() || !(source.getAttacker() instanceof PlayerEntity)) {
+		if (getWorld().isClient || isRemoved() || piece() == STAIN || !(source.getAttacker() instanceof PlayerEntity)) {
 			return false;
 		}
 		bleed(getWorld(), getPos().add(0, 0.3, 0), 2);
 		playSound(SoundEvents.BLOCK_SLIME_BLOCK_BREAK, 0.7f, 0.9f);
-		discard();
+		fade();
 		return true;
 	}
 

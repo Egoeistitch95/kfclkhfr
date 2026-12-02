@@ -125,6 +125,11 @@ final class CrashDamage {
 		body.velocityModified = true;
 		if (harm > 0) {
 			CorpseEntity.bleed(car.getWorld(), body.getPos().add(0, body.getHeight() * 0.6, 0), harm);
+			float stain = Math.min(0.6f, harm / 30f) * Math.min(1.5f, body.getWidth() + 0.4f);
+			car.addBlood(dir >= 0 ? BLOOD_NOSE : BLOOD_TAIL, stain);
+			if (scooped && dir >= 0) {
+				car.addBlood(BLOOD_TOP, stain * (screen ? 1.2f : 0.7f));
+			}
 		}
 		if (body.isDead()) {
 			CorpseEntity.leave(body, body.getVelocity(), harm / 20f, (float) closing);
@@ -175,6 +180,7 @@ final class CrashDamage {
 		}
 		this.crushed.put(body, car.age);
 		CorpseEntity.bleed(car.getWorld(), body.getPos().add(0, 0.2, 0), harm);
+		car.addBlood(BLOOD_WHEELS, wheel ? 0.4f : 0.1f);
 		if (body.isDead()) {
 			CorpseEntity.leave(body, body.getVelocity().multiply(0.2, 0, 0.2), 1f, 0f);
 		}

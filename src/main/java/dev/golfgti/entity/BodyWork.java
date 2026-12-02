@@ -60,6 +60,7 @@ final class BodyWork {
 		car.getDataTracker().set(TYRE_WEAR, 0f);
 		car.getDataTracker().set(PAD_WEAR, 0f);
 		car.getDataTracker().set(DIRT, 0f);
+		car.getDataTracker().set(BLOOD, 0);
 		car.getDataTracker().set(TEMP, Math.min(1f, car.tempExact));
 	}
 
@@ -212,6 +213,16 @@ final class BodyWork {
 		}
 		car.dirtExact = MathHelper.clamp(car.dirtExact, 0f, 1f);
 		syncCoarse(DIRT, car.dirtExact);
+		// Rain washes the blood off slowly and water at once; on the tyres it also wears off on the road
+		if (car.getDataTracker().get(BLOOD) != 0) {
+			float wash = car.isTouchingWater() ? -0.02f : rain && car.age % 20 == 0 ? -0.004f : 0f;
+			for (int where = BLOOD_NOSE; wash < 0f && where <= BLOOD_WHEELS; where++) {
+				car.addBlood(where, wash);
+			}
+			if (ground && absSpeed > 2f && car.age % 40 == 0) {
+				car.addBlood(BLOOD_WHEELS, -0.004f);
+			}
+		}
 
 		double slide = Math.hypot(car.getX() - car.prevX, car.getZ() - car.prevZ) * 20;
 		if (ground && slide > 1 && Math.abs(car.roll) > 50f) {

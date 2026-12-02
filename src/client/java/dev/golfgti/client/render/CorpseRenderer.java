@@ -76,6 +76,10 @@ public class CorpseRenderer extends EntityRenderer<CorpseEntity> {
 	public void render(CorpseEntity corpse, float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
 		float squash = corpse.squash();
 		int piece = corpse.piece();
+		if (piece == CorpseEntity.STAIN) {
+			pool(corpse, matrices, vertexConsumers, corpse.blood() * 1.25f + squash * 0.5f, light);
+			return;
+		}
 		if (corpse.onRoad()) {
 			float spread = corpse.blood() * (0.35f + 0.9f * Math.min(1f, (corpse.age + tickDelta) / 300f)) + squash * (piece == 0 ? 0.5f : 0.15f);
 			pool(corpse, matrices, vertexConsumers, spread, light);

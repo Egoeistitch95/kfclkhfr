@@ -20,6 +20,8 @@ final class CarWheels {
 		float rimR = (rimColor >> 16 & 255) / 255f * dull;
 		float rimG = (rimColor >> 8 & 255) / 255f * dull;
 		float rimB = (rimColor & 255) / 255f * dull;
+		// What the wheels have been through shows on the tyres
+		float bloody = dull * (1f - 0.6f * car.getBlood(GolfEntity.BLOOD_WHEELS));
 		float spin = (float) Math.toDegrees(MathHelper.lerp(tickDelta, car.prevWheelRot, car.wheelRot));
 		float steer = car.getWheelAngle(tickDelta);
 		// The tyres burn away in a fire
@@ -77,7 +79,7 @@ final class CarWheels {
 				// Twin rear wheels, and those of a second rear axle, have a pair of their own: the outer one dished, the inner beside it
 				String pair = axle >= 2 && CarMesh.has("wheel_rear") && CarMesh.has("mod_tyre_rear") ? "_rear" : "";
 				CarMeshDraw.draw("mod_rim_" + rims + pair, matrices.peek(), consumer, light, NO_OVERLAY, rimR, rimG, rimB, 1f);
-				CarMeshDraw.draw("mod_tyre" + pair, matrices.peek(), consumer, light, NO_OVERLAY, dull, dull, dull, 1f);
+				CarMeshDraw.draw("mod_tyre" + pair, matrices.peek(), consumer, light, NO_OVERLAY, dull, bloody, bloody, 1f);
 			} else if (car.isWheelLost(i)) {
 				// Only the brake disc is left on the hub
 				CarMeshDraw.draw("brake", matrices.peek(), consumer, light, NO_OVERLAY, dull, dull, dull, 1f);
@@ -91,9 +93,9 @@ final class CarWheels {
 				if (!bare && rimColor != 0xFFFFFF && whole.equals("wheel") && CarMesh.has("tyre")) {
 					// Standard wheels resprayed: the rim takes the colour, the tyre does not
 					CarMeshDraw.draw("wheel_bare", matrices.peek(), consumer, light, NO_OVERLAY, rimR, rimG, rimB, 1f);
-					CarMeshDraw.draw("tyre", matrices.peek(), consumer, light, NO_OVERLAY, dull, dull, dull, 1f);
+					CarMeshDraw.draw("tyre", matrices.peek(), consumer, light, NO_OVERLAY, dull, bloody, bloody, 1f);
 				} else {
-					CarMeshDraw.draw(bare ? "wheel_bare" : whole, matrices.peek(), consumer, light, NO_OVERLAY, dull, dull, dull, 1f);
+					CarMeshDraw.draw(bare ? "wheel_bare" : whole, matrices.peek(), consumer, light, NO_OVERLAY, dull, bloody, bloody, 1f);
 				}
 			}
 			matrices.pop();

@@ -322,6 +322,22 @@ public class GolfRenderer extends EntityRenderer<GolfEntity> {
 				}
 			}
 		}
+		// Blood, where someone was hit: on the nose or the tail, and up over the bonnet and the windscreen
+		float bloodNose = car.getBlood(GolfEntity.BLOOD_NOSE) * (1f - charred);
+		float bloodTop = car.getBlood(GolfEntity.BLOOD_TOP) * (1f - charred);
+		float bloodTail = car.getBlood(GolfEntity.BLOOD_TAIL) * (1f - charred);
+		if (Math.max(bloodNose, Math.max(bloodTop, bloodTail)) > 0.02f) {
+			VertexConsumer stains = vertexConsumers.getBuffer(RenderLayer.getEntityTranslucentCull(DIRT));
+			CarMeshDraw.frontZ = (float) car.spec.nose;
+			CarMeshDraw.rearZ = (float) car.spec.tail;
+			CarMeshDraw.drawGrime("body_paint", body, stains, light, NO_OVERLAY, CarMeshDraw.GRIME_BLOOD, bloodNose, bloodTop, bloodTail);
+			CarMeshDraw.drawGrime("glass", body, stains, light, NO_OVERLAY, CarMeshDraw.GRIME_BLOOD, 0f, bloodTop, 0f);
+			for (int i = 0; i < PANELS.length; i++) {
+				if (stock[i]) {
+					CarMeshDraw.drawGrime(PANELS[i] + "_paint", at[i], stains, light, NO_OVERLAY, CarMeshDraw.GRIME_BLOOD, bloodNose, bloodTop, bloodTail);
+				}
+			}
+		}
 
 		VertexConsumer solid = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(texture));
 		CarMeshDraw.draw("body", body, solid, light, NO_OVERLAY, dull, dull, dull, 1f);

@@ -272,6 +272,12 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 	static final TrackedData<Float> DIRT = DataTracker.registerData(GolfEntity.class, TrackedDataHandlerRegistry.FLOAT);
 	/** Scraped paint, eight bits each: roof, left side, right side. */
 	static final TrackedData<Integer> SCRAPES = DataTracker.registerData(GolfEntity.class, TrackedDataHandlerRegistry.INTEGER);
+	/** Blood on the bodywork, a byte each: on the nose, over bonnet and windscreen, on the tail, and on the wheels. */
+	static final TrackedData<Integer> BLOOD = DataTracker.registerData(GolfEntity.class, TrackedDataHandlerRegistry.INTEGER);
+	public static final int BLOOD_NOSE = 0;
+	public static final int BLOOD_TOP = 1;
+	public static final int BLOOD_TAIL = 2;
+	public static final int BLOOD_WHEELS = 3;
 	/** Fastened seat belts, one bit per seat. */
 	static final TrackedData<Integer> BELTS = DataTracker.registerData(GolfEntity.class, TrackedDataHandlerRegistry.INTEGER);
 	/** What the customs workshop has fitted, packed as {@link Tuning} has it. */
@@ -490,6 +496,7 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 		builder.add(PAD_WEAR, 0f);
 		builder.add(DIRT, 0f);
 		builder.add(SCRAPES, 0);
+		builder.add(BLOOD, 0);
 		builder.add(BELTS, 0);
 		builder.add(MODS, 0L);
 		builder.add(MACH, 0);
@@ -655,6 +662,7 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 		this.dataTracker.set(COLOR, color & 0xFFFFFF);
 		// A respray covers the scrapes
 		this.dataTracker.set(SCRAPES, 0);
+		this.dataTracker.set(BLOOD, 0);
 	}
 
 	/** Boost the turbocharger is making, 0 to 1. */
@@ -787,6 +795,16 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 
 	public float getTyreWear() {
 		return this.dataTracker.get(TYRE_WEAR);
+	}
+
+	public float getBlood(int where) {
+		return (this.dataTracker.get(BLOOD) >>> (where * 8) & 0xFF) / 255f;
+	}
+
+	public void addBlood(int where, float amount) {
+		int packed = this.dataTracker.get(BLOOD);
+		int level = MathHelper.clamp((packed >>> (where * 8) & 0xFF) + Math.round(amount * 255f), 0, 255);
+		this.dataTracker.set(BLOOD, packed & ~(0xFF << (where * 8)) | level << (where * 8));
 	}
 
 	public float getDirt() {
