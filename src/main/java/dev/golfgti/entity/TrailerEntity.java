@@ -6,6 +6,8 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.MovementType;
 import net.minecraft.entity.damage.DamageSource;
+import dev.golfgti.block.CustomsWorkbenchBlock;
+import dev.golfgti.tuning.Tuning;
 import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
@@ -27,7 +29,7 @@ import net.minecraft.world.World;
  * articulated kinematics, forwards or in reverse; a car brought up behind it is winched up the ramps and held on the
  * deck until it is let down again.
  */
-public class TrailerEntity extends Entity {
+public class TrailerEntity extends Entity implements dev.golfgti.tuning.Tunable {
 	/** Axle to hitch, along the drawbar. */
 	public static final double DRAWBAR = 3.9;
 	/** Deck extents from the axle, and its height above the ground. */
@@ -43,6 +45,10 @@ public class TrailerEntity extends Entity {
 
 	private static final TrackedData<Integer> STATE = DataTracker.registerData(TrailerEntity.class, TrackedDataHandlerRegistry.INTEGER);
 	private static final TrackedData<Boolean> HITCHED = DataTracker.registerData(TrailerEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
+	/** The workshop's fittings, packed as a car's are, and the colour of the paintwork; white leaves it as galvanised. */
+	private static final TrackedData<Long> MODS = DataTracker.registerData(TrailerEntity.class, TrackedDataHandlerRegistry.LONG);
+	private static final TrackedData<Integer> COLOR = DataTracker.registerData(TrailerEntity.class, TrackedDataHandlerRegistry.INTEGER);
+	public static final int BARE_COLOR = 0xFFFFFF;
 
 	private UUID tractor;
 	private int tractorLost;
@@ -64,6 +70,13 @@ public class TrailerEntity extends Entity {
 	public float ramp;
 	public float prevRamp;
 	private Vec3d lastPos = Vec3d.ZERO;
+	/** Server: blocks per second over the last tick. */
+	private double speed;
+	private Vec3d lastServerPos;
+	/** Client: fittings shown while the order sheet is open. */
+	private boolean previewing;
+	private long previewMods;
+	private int previewColor = -1;
 
 	public TrailerEntity(EntityType<? extends TrailerEntity> type, World world) {
 		super(type, world);
@@ -93,6 +106,8 @@ public class TrailerEntity extends Entity {
 	protected void initDataTracker(DataTracker.Builder builder) {
 		builder.add(STATE, STATE_EMPTY);
 		builder.add(HITCHED, false);
+		builder.add(MODS, 0L);
+		builder.add(COLOR, BARE_COLOR);
 	}
 
 	// ------------------------------------------------------------------ geometry
@@ -123,6 +138,9 @@ public class TrailerEntity extends Entity {
 		}
 		tickTractor(server);
 		tickCarried(server);
+		Vec3d here = getPos();
+		this.speed = this.lastServerPos == null ? 0 : Math.hypot(here.x - this.lastServerPos.x, here.z - this.lastServerPos.z) * 20;
+		this.lastServerPos = here;
 		if (this.tractor == null || !isHitched()) {
 			// Parked: it settles on the ground and stays there
 			move(MovementType.SELF, new Vec3d(0, isOnGround() ? -0.05 : -0.3, 0));
@@ -454,6 +472,9 @@ public class TrailerEntity extends Entity {
 		this.carried = nbt.containsUuid("Carried") ? nbt.getUuid("Carried") : null;
 		this.dataTracker.set(HITCHED, this.tractor != null);
 		this.dataTracker.set(STATE, this.carried != null ? STATE_LOADED : STATE_EMPTY);
+		// Trailers saved before the workshop took them in carry neither
+		this.dataTracker.set(MODS, Tuning.sanitize(VehicleSpec.TRAILER, nbt.getLong("Mods")));
+		this.dataTracker.set(COLOR, nbt.contains("Color") ? nbt.getInt("Color") & 0xFFFFFF : BARE_COLOR);
 	}
 
 	@Override
@@ -464,5 +485,86 @@ public class TrailerEntity extends Entity {
 		if (this.carried != null) {
 			nbt.putUuid("Carried", this.carried);
 		}
+		nbt.putLong("Mods", getFittedMods());
+		nbt.putInt("Color", getFittedColor());
+	}
+
+	// ------------------------------------------------------------------ the workshop
+
+	@Override
+	public Entity entity() {
+		return this;
+	}
+
+	@Override
+	public VehicleSpec tuningSpec() {
+		return VehicleSpec.TRAILER;
+	}
+
+	@Override
+	public long getFittedMods() {
+		return this.dataTracker.get(MODS);
+	}
+
+	@Override
+	public int getFittedColor() {
+		return this.dataTracker.get(COLOR);
+	}
+
+	/** The fittings to draw: those being tried on, while the order sheet is open. */
+	public long getMods() {
+		return this.previewing ? this.previewMods : getFittedMods();
+	}
+
+	public int getColor() {
+		return this.previewing && this.previewColor >= 0 ? this.previewColor : getFittedColor();
+	}
+
+	@Override
+	public void fit(Tuning.Slot slot, int option) {
+		this.dataTracker.set(MODS, slot.with(getFittedMods(), option));
+	}
+
+	@Override
+	public void respray(int color) {
+		this.dataTracker.set(COLOR, color & 0xFFFFFF);
+	}
+
+	@Override
+	public int repairCost() {
+		return 0;
+	}
+
+	@Override
+	public void workshopRepair() {
+	}
+
+	@Override
+	public boolean isBurning() {
+		return false;
+	}
+
+	@Override
+	public void tryOn(boolean on, long mods, int color) {
+		this.previewing = on;
+		this.previewMods = mods;
+		this.previewColor = color;
+	}
+
+	@Override
+	public long previewMods() {
+		return this.previewMods;
+	}
+
+	/** Hitched, it is the tractor's customer and the tractor's state that count; parked, only that it is standing still. */
+	@Override
+	public String refusal(PlayerEntity player) {
+		if (this.tractor != null && getWorld() instanceof ServerWorld server && server.getEntity(this.tractor) instanceof GolfEntity car) {
+			String refusal = CustomsWorkbenchBlock.refusal(car, player);
+			if (refusal != null) {
+				return refusal;
+			}
+		}
+		return this.speed > 0.5 ? "golfgti.msg.customs_moving" : null;
 	}
 }
