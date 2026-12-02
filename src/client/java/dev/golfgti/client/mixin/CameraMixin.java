@@ -3,6 +3,7 @@ package dev.golfgti.client.mixin;
 import dev.golfgti.client.config.GolfGtiConfig;
 import dev.golfgti.client.render.MirrorRenderer;
 import dev.golfgti.client.render.RollTransform;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import dev.golfgti.entity.GolfEntity;
 import net.minecraft.client.render.Camera;
@@ -84,6 +85,22 @@ public abstract class CameraMixin {
 			this.horizontalPlane.rotate(tilt);
 			this.verticalPlane.rotate(tilt);
 			this.diagonalPlane.rotate(tilt);
+		}
+		if (car.spec.bike && GolfGtiConfig.get().cameraRoll) {
+			// A motorcycle leans into its corners, and its rider's head with it, about the line the tyres stand on
+			float lean = MathHelper.lerp(tickDelta, car.prevTerrainRoll, car.terrainRoll) + MathHelper.lerp(tickDelta, car.prevBodyRoll, car.bodyRoll);
+			if (Math.abs(lean) > 0.01f) {
+				float yaw = MathHelper.lerpAngleDegrees(tickDelta, car.prevYaw, car.getYaw()) * MathHelper.RADIANS_PER_DEGREE;
+				Quaternionf over = new Quaternionf().rotateY(-yaw).rotateZ(lean * MathHelper.RADIANS_PER_DEGREE).rotateY(yaw);
+				this.rotation.premul(over);
+				this.horizontalPlane.rotate(over);
+				this.verticalPlane.rotate(over);
+				this.diagonalPlane.rotate(over);
+				Vec3d foot = car.getLerpedPos(tickDelta);
+				Vec3d eye = ((Camera) (Object) this).getPos();
+				Vector3f arm = new Vector3f((float) (eye.x - foot.x), (float) (eye.y - foot.y), (float) (eye.z - foot.z)).rotate(over);
+				setPos(new Vec3d(foot.x + arm.x, foot.y + arm.y, foot.z + arm.z));
+			}
 		}
 	}
 }
