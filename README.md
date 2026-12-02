@@ -1,8 +1,14 @@
-# Golf GTI Mk2 — a drivable car for Minecraft 1.21.1 (Fabric)
+# Golf GTI Mk2 & Fleet — drivable vehicles for Minecraft 1.21.1 (Fabric)
 
-One vehicle, modelled on the 1984–1992 Volkswagen Golf Mk2 GTI 8V, built to behave like the real car rather than a fast minecart.
+A fleet of drivable vehicles built to behave like the real thing rather than like a fast minecart: a manual gearbox, engine figures taken from the real cars, ignition, fuel, lights, crash damage, wear and weather. The Volkswagen Golf Mk2 GTI is the original and the most detailed; the Mercedes-Benz 190 E, Volvo 240 estate, Porsche 944 S2, Dodge Ram 1500, Land Rover Defender 130, Mercedes-Benz 814, KrAZ-256B and Caterpillar D7G are driven the same way.
 
-## What it does
+Around the vehicles the mod adds a customs workshop for repairs and tuning, a car shop and a garage in villages, a proving ground and two race tracks, a head unit that plays your own music, and cabin acoustics.
+
+## The Golf GTI Mk2
+
+The Golf is modelled on the 1984–1992 Volkswagen Golf Mk2 GTI 8V. The rest of the fleet is described under "The fleet" below.
+
+## What the Golf does
 
 - **Drivetrain with the real figures**: 1.8 l engine torque curve (155 N·m @ 3100 rpm, 112 PS @ 5500 rpm), the 020 five-speed gearbox ratios plus reverse, 3.67 final drive, front-wheel drive with a traction limit, aerodynamic drag and rolling resistance. Top speed lands near the real 190 km/h, 0–100 km/h takes about nine seconds.
 - **Manual gearbox** (R-N-1-2-3-4-5) with an automatic clutch, rev limiter, engine braking and over-rev protection on downshifts. An optional shift assist changes gear for you.
@@ -427,7 +433,7 @@ Rain stays outside the car: it falls onto the roof, not through the cabin, and t
 
 Press **Z** in any seat to open the head unit. It plays your own music: put `.mp3`, `.ogg` (Vorbis) or `.wav` files into the `golfgti/tracks` folder inside the game directory (the head unit has a button that opens it) and press *Rescan*. Pick a track from the list, skip back and forth, stop, and set the volume; when a track ends the next one starts.
 
-The music is heard inside the car and, more quietly, by anybody standing near it. On a server only the file name is shared: other players hear the track if they have a file of the same name in their own folder, and nothing otherwise. MP3 files are decoded by the bundled JLayer 1.0.1 library (LGPL), which ships inside the mod jar.
+The music is heard inside the car and, more quietly, by anybody standing near it. On a server only the file name is shared: other players hear the track if they have a file of the same name in their own folder, and nothing otherwise. MP3 files are decoded by the bundled JLayer 1.0.1 library (LGPL), which ships inside the mod jar as a separate jar (see `THIRD_PARTY_NOTICES.md`).
 
 Tracks in a folder of their own inside `golfgti/tracks` form a **playlist**; the button at the bottom of the head unit steps through them, and next, previous and the automatic move to the next track stay within the playlist of what is playing. **Shuffle** picks the next track at random. The bar under the title shows how far through the track you are; click on it to jump there. The position is kept on the server, so everybody hears the same part of the track and somebody who walks up later joins in at the right place.
 
@@ -452,6 +458,17 @@ Requires JDK 21.
 ```
 
 The mod jar is written to `build/libs/`. It needs Fabric Loader and Fabric API for Minecraft 1.21.1.
+
+Built jars are not kept in the repository. Download one from the [Releases](https://github.com/Egoeistitch95/kfclkhfr/releases)
+page, or from the `golf-gti-mod` artifact of a GitHub Actions run.
+
+To cut a release, set `mod_version` in `gradle.properties`, commit, then push a tag with the same number:
+
+```
+git tag v1.19.0 && git push origin v1.19.0
+```
+
+The release workflow refuses a tag that differs from `mod_version`, builds the mod and attaches the jar to a new GitHub Release.
 
 ## Regenerating the assets
 

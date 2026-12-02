@@ -8,3 +8,4 @@ out/
 bin/
 __pycache__/
 tools/out/
+dist/

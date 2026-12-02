@@ -345,7 +345,7 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   parted from the tool. `GolfRenderer.unbend` sets the deformation aside for those draws.
 - Checked by script rather than in the game: every vehicle, slot and option has its English and Russian name and,
   where the slot is a part, its mesh in `<id>_customs.json` (rear pairs for twin wheels included); the Golf, 944,
-  190 E and Ram meshes are identical to 1.11.1; `dist/` matches a fresh build.
+  190 E and Ram meshes are identical to 1.11.1. (The built jar used to be committed in `dist/`; it is now published through GitHub Releases and `dist/` is ignored.)
 - Found and left alone: `fleet.json` did change in 1.12.0 against the note above (estate tail and half width by
   3 mm, crew_pickup nose by 7 mm, and the Defender's exhaust anchor, now at its side exit). Regenerating the assets
   in this sandbox changes a few hundred pixels in `fleet.png`, `livery_4.png` and two item icons, so they were built
