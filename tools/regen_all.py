@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Single entry point for the asset generators, run in dependency order with the current interpreter.
+
+Run from anywhere:
+    python tools/regen_all.py --list            show the steps
+    python tools/regen_all.py                   run every step
+    python tools/regen_all.py --only fleet,customs
+    python tools/regen_all.py --check           run the checked steps, then fail if src/ changed in git
+
+--check is what CI runs. Steps flagged "sounds" need ffmpeg with libvorbis and are skipped by --check, and by a
+plain run too unless --sounds is given (encoder output is not reproducible between ffmpeg builds).
+"""
+import argparse
+import os
+import subprocess
+import sys
+
+TOOLS = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(TOOLS)
+
+# (name, script, checked by --check, what it writes). Order matters: later steps read what earlier ones wrote.
+STEPS = [
+    ("assets", "gen_assets.py", True, "Golf mesh, atlases, HUD sheet, icons (previews go to tools/out/)"),
+    ("fleet", "gen_fleet.py", True, "fleet meshes, atlas, icons, recipes, fleet.json, lang entries (includes gen_newvehicles)"),
+    ("customs", "gen_customs.py", True, "workshop part meshes and atlases, paint and livery overlays"),
+    ("collision", "gen_collision.py", True, "data/golfgti/collision.json, measured from the meshes above"),
+    ("items", "gen_items.py", True, "workshop item and fuel pump textures, models, recipes"),
+    ("damage", "gen_damage.py", True, "crack, scratch, dirt and shard textures"),
+    ("machinery", "gen_machinery.py", True, "tow rope and car trailer textures"),
+    ("customs_art", "gen_customs_art.py", True, "workshop backdrop, icons, UI, block art and data"),
+    ("village_art", "gen_village_art.py", True, "dealer desk texture and villager outfits"),
+    ("village_blocks", "gen_village_blocks.py", True, "village furniture blocks, shopkeepers, lang entries"),
+    ("village", "gen_village.py", True, "village structure templates (.nbt)"),
+    ("proving_ground", "gen_proving_ground.py", True, "proving ground function and plan image"),
+    ("tracks", "gen_tracks.py", True, "race track functions (reads gen_proving_ground helpers)"),
+    ("customs_lang", "gen_customs_lang.py", True, "customs entries in the lang files and sounds.json; run after the steps that write lang"),
+    ("sounds", "gen_sounds.py", False, "sounds (.ogg), needs numpy and ffmpeg with libvorbis"),
+    ("customs_sounds", "gen_customs_sounds.py", False, "workshop and tuning-part sounds (.ogg), needs ffmpeg with libvorbis"),
+]
+
+
+# Committed outputs that the current scripts no longer reproduce (checked with numpy 2.5.5, Pillow 13.0.0: the
+# scripts are deterministic and give the same bytes with Pillow 10 to 13, so these files predate the script
+# versions that now exist). --check ignores them. Regenerate them and commit the result to drop an entry.
+ASSETS = "src/main/resources/assets/golfgti/"
+KNOWN_STALE = {
+    ASSETS + "textures/item/%s.png" % n for n in ("coupe", "crew_pickup", "estate", "pickup", "saloon")
+} | {
+    ASSETS + "models/entity/saloon_customs.json",
+    ASSETS + "models/entity/estate_customs.json",
+    ASSETS + "textures/block/customs_workbench.png",
+    ASSETS + "textures/gui/customs_bg.png",
+    ASSETS + "textures/gui/customs_icons.png",
+}
+
+
+def run(step, interpreter):
+    name, script = step[0], step[1]
+    print("== %s: %s" % (name, script), flush=True)
+    subprocess.run([interpreter, os.path.join("tools", script)], cwd=ROOT, check=True)
+
+
+def changed_under_src():
+    out = subprocess.run(["git", "status", "--porcelain", "--", "src"], cwd=ROOT, check=True,
+                         capture_output=True, text=True).stdout
+    return [line for line in out.splitlines() if line.strip() and line[3:] not in KNOWN_STALE]
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--list", action="store_true", help="show the steps and exit")
+    ap.add_argument("--only", help="comma-separated step names to run, in the order listed by --list")
+    ap.add_argument("--sounds", action="store_true", help="include the ffmpeg-based sound steps in a plain run")
+    ap.add_argument("--check", action="store_true",
+                    help="run the checked steps, then exit 1 if git shows changes under src/")
+    args = ap.parse_args()
+
+    if args.list:
+        for name, script, checked, note in STEPS:
+            print("%-15s %-24s %-8s %s" % (name, script, "checked" if checked else "manual", note))
+        return 0
+
+    known = [s[0] for s in STEPS]
+    if args.only:
+        wanted = [n.strip() for n in args.only.split(",") if n.strip()]
+        for n in wanted:
+            if n not in known:
+                ap.error("unknown step %r (see --list)" % n)
+        steps = [s for s in STEPS if s[0] in wanted]
+    elif args.check:
+        steps = [s for s in STEPS if s[2]]
+    elif args.sounds:
+        steps = list(STEPS)
+    else:
+        steps = [s for s in STEPS if s[2]]
+
+    if args.check and changed_under_src():
+        print("The working tree already has changes under src/; commit or stash them first:", file=sys.stderr)
+        print("\n".join(changed_under_src()), file=sys.stderr)
+        return 2
+
+    for step in steps:
+        run(step, sys.executable)
+
+    if args.check:
+        changed = changed_under_src()
+        if changed:
+            print("\nGenerated assets differ from the committed ones:", file=sys.stderr)
+            print("\n".join(changed), file=sys.stderr)
+            return 1
+        print("\nGenerated assets are up to date.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

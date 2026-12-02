@@ -124,7 +124,13 @@ write("%s/blockstates/fuel_pump.json" % ASSETS, {"variants": {
     "facing=south": {"model": "golfgti:block/fuel_pump", "y": 180}, "facing=west": {"model": "golfgti:block/fuel_pump", "y": 270}}})
 write("%s/loot_table/blocks/fuel_pump.json" % DATA, {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "golfgti:fuel_pump"}],
                                                                                          "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
-write("src/main/resources/data/minecraft/tags/block/mineable/pickaxe.json", {"replace": False, "values": ["golfgti:fuel_pump"]})
+# Every pickaxe-mineable block of the mod, including those of the other generators and of Village.java.
+PICKAXE = ["fuel_pump", "customs_workbench", "customs_floor", "customs_sign", "timing_line", "timing_sector",
+           "dealership_sign", "price_board", "key_cabinet", "showroom_tile", "tyre_stack", "tool_chest", "oil_drum",
+           "traffic_cone", "roller_shutter"]
+write("src/main/resources/data/minecraft/tags/block/mineable/pickaxe.json",
+      {"replace": False, "values": ["golfgti:" + b for b in PICKAXE]})
+write("src/main/resources/data/minecraft/tags/block/mineable/axe.json", {"replace": False, "values": ["golfgti:dealer_desk"]})
 
 
 def shaped(name, pattern, keys, count=1):

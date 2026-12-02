@@ -1,6 +1,6 @@
 """Textures for the village work: the dealer's desk block and the two villager outfits.
 
-Needs Pillow:  /tmp/venv/bin/python tools/gen_village_art.py
+Needs Pillow; run it with  python tools/gen_village_art.py  (or through tools/regen_all.py).
 Writes into src/main/resources/assets/golfgti/textures/.
 """
 import os

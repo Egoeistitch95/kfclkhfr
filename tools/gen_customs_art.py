@@ -1604,14 +1604,6 @@ def data():
         "G": "minecraft:glass_pane", "O": "minecraft:orange_dye", "R": "minecraft:glowstone_dust",
         "C": "minecraft:cyan_dye", "I": "minecraft:iron_nugget"}, 1))
 
-    tag = "src/main/resources/data/minecraft/tags/block/mineable/pickaxe.json"
-    with open(tag) as f:
-        t = json.load(f)
-    for b in ("golfgti:customs_workbench", "golfgti:customs_floor"):
-        if b not in t["values"]:
-            t["values"].append(b)
-    write_json(tag, t)
-
 
 STAGES = {"backdrop": backdrop, "icons": icons, "ui": ui, "workbench": workbench, "floor": floor, "sign": sign, "data": data}
 

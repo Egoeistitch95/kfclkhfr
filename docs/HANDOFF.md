@@ -154,7 +154,15 @@ Generated assets (never edit the outputs by hand)
   `door_r_hinge`, `exhaust_mount`. Seat, axle and exhaust constants in `GolfEntity` mirror the generator.
 - `tools/gen_damage.py`: `cracks.png`, `scratches.png`, `dirt.png`, shard particle textures.
 - `tools/gen_sounds.py`: every `.ogg` (needs numpy and ffmpeg with libvorbis).
-- Python: `uv venv /tmp/venv && uv pip install --python /tmp/venv/bin/python numpy pillow`.
+- Python: `uv venv .venv && uv pip install --python .venv/bin/python -r tools/requirements.txt` (numpy and Pillow are
+  pinned to the versions the output was verified with; Python 3.12).
+- `tools/regen_all.py` is the entry point: `--list`, `--only a,b`, `--sounds`, `--check` (CI's `generated-assets` job).
+  Order matters (assets, fleet, customs, collision, ... customs_lang). Verified on numpy 2.5.5 / Pillow 13.0.0: every
+  generator except the sound ones reproduces the committed files byte for byte, apart from the files in `KNOWN_STALE`
+  (five fleet item icons, `saloon_customs.json`, `estate_customs.json`, `customs_workbench.png`, `customs_bg.png`,
+  `customs_icons.png`), which were committed from older script versions; the scripts themselves are deterministic and
+  give the same bytes on Pillow 10 to 13. Sounds are not byte-reproducible (the Ogg encoder differs by build), so
+  `--check` skips them. The block tags `mineable/pickaxe.json` and `axe.json` are written by `gen_items.py`.
 
 ## How the mod was tested (reproducible)
 
@@ -349,7 +357,7 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
 - Found and left alone: `fleet.json` did change in 1.12.0 against the note above (estate tail and half width by
   3 mm, crew_pickup nose by 7 mm, and the Defender's exhaust anchor, now at its side exit). Regenerating the assets
   in this sandbox changes a few hundred pixels in `fleet.png`, `livery_4.png` and two item icons, so they were built
-  with another Pillow or numpy; the generators themselves are deterministic.
+  from older script versions (see `KNOWN_STALE` in `tools/regen_all.py`); the generators themselves are deterministic.
 
 ## 1.13.0: collision by outline, the crawler crushes, Killdozer armour
 
