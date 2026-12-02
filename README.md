@@ -433,7 +433,7 @@ Rain stays outside the car: it falls onto the roof, not through the cabin, and t
 
 Press **Z** in any seat to open the head unit. It plays your own music: put `.mp3`, `.ogg` (Vorbis) or `.wav` files into the `golfgti/tracks` folder inside the game directory (the head unit has a button that opens it) and press *Rescan*. Pick a track from the list, skip back and forth, stop, and set the volume; when a track ends the next one starts.
 
-The music is heard inside the car and, more quietly, by anybody standing near it. On a server only the file name is shared: other players hear the track if they have a file of the same name in their own folder, and nothing otherwise. MP3 files are decoded by the bundled JLayer 1.0.1 library (LGPL), which ships inside the mod jar as a separate jar (see `THIRD_PARTY_NOTICES.md`).
+The music is heard inside the car and, more quietly, by anybody standing near it. On a server other players hear the track straight away if they have a file of the same name in their own folder; if not, the file is sent to them (see below). MP3 files are decoded by the bundled JLayer 1.0.1 library (LGPL), which ships inside the mod jar as a separate jar (see `THIRD_PARTY_NOTICES.md`).
 
 Tracks in a folder of their own inside `golfgti/tracks` form a **playlist**; the button at the bottom of the head unit steps through them, and next, previous and the automatic move to the next track stay within the playlist of what is playing. **Shuffle** picks the next track at random. The bar under the title shows how far through the track you are; click on it to jump there. The position is kept on the server, so everybody hears the same part of the track and somebody who walks up later joins in at the right place.
 

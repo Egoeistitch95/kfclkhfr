@@ -117,6 +117,8 @@ public final class TrackRelay {
 	/** Forgets everything about a player who left. */
 	public static void disconnect(UUID player) {
 		queues.remove(player);
+		// A half-sent upload can never finish, and would block a fresh request once its owner is back
+		transfers.values().removeIf(transfer -> player.equals(transfer.owner) && (transfer.chunks == null || transfer.received < transfer.chunks.length));
 		for (Transfer transfer : transfers.values()) {
 			transfer.waiting.remove(player);
 		}
