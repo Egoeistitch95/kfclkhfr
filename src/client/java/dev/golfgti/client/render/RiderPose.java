@@ -6,6 +6,7 @@ import java.util.WeakHashMap;
 import dev.golfgti.client.GearLever;
 import dev.golfgti.entity.GolfEntity;
 import dev.golfgti.tuning.Tuning;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.entity.Entity;
@@ -35,6 +36,7 @@ public final class RiderPose {
 	private static final float PARK_TICKS = 12f;
 	/** As far as the hands go round with the steering wheel before they let it slide through, in degrees. */
 	private static final float HAND_TURN = 60f;
+	private static final float EYE_SET_BACK = 0.2f;
 
 	/** How a figure is fitted into a seat: cushion height, where it meets the seat, its size and its squash. */
 	public record Figure(float cushion, float contact, float size, float squash) {
@@ -121,7 +123,7 @@ public final class RiderPose {
 		Figure figure = figure(car, entity, index);
 		double[] seat = car.seat(index);
 		seatX = (float) seat[0];
-		seatZ = (float) seat[2];
+		seatZ = (float) seat[2] - setBack(entity);
 		// The mesh is let down on lowered springs; the figure is not
 		floorY = figure.cushion() + Tuning.rideDrop(car.spec, car.getMods());
 		unit = PIXEL * figure.size();
@@ -162,6 +164,29 @@ public final class RiderPose {
 			}
 		}
 		model.hat.copyTransform(model.head);
+		if (seenFromWithin(entity)) {
+			// The eye is inside the head
+			model.head.visible = false;
+			model.hat.visible = false;
+		}
+	}
+
+	/**
+	 * Whether this is the player whose eyes the game looks out of, aboard a vehicle: their figure is drawn so that
+	 * they see their hands and legs, but without its head. A door mirror shows them whole.
+	 */
+	/**
+	 * How far back a figure that is looked out of sits, so that the eye is where its eyes are rather than in the
+	 * middle of its head, and looking down shows the lap and the controls rather than the chest.
+	 */
+	public static float setBack(Entity entity) {
+		return seenFromWithin(entity) ? EYE_SET_BACK : 0f;
+	}
+
+	public static boolean seenFromWithin(Entity entity) {
+		MinecraftClient client = MinecraftClient.getInstance();
+		return entity instanceof PlayerEntity && entity == client.getCameraEntity() && entity.getVehicle() instanceof GolfEntity
+				&& client.options.getPerspective().isFirstPerson() && !MirrorRenderer.isRendering();
 	}
 
 	private static void drive(BipedEntityModel<?> model, LivingEntity entity, GolfEntity car, CarMesh.Model mesh, Controls controls, float now, float tickDelta,
@@ -191,6 +216,8 @@ public final class RiderPose {
 		// The clutch goes down for a gear change, and for as long as the driver holds it down
 		float declutch = Math.max(1f - car.clutch, sinceShift >= 0f && sinceShift < SHIFT_TICKS ? MathHelper.sin(MathHelper.PI * sinceShift / SHIFT_TICKS) : 0f);
 		boolean shifting = controls.lever && (sinceShift >= 0f && sinceShift < SHIFT_TICKS + 2f || GearLever.isHeld(car) || 1f - car.clutch > 0.25f);
+		// Seen from within, the shoulders are further from the controls
+		float armReach = seenFromWithin(entity) ? 1.6f : 1.3f;
 		boolean pulling = controls.parkGrip != null && now - state.pulled >= 0f && now - state.pulled < PARK_TICKS;
 		state.onLever = CabinState.approach(state.onLever, shifting && !pulling ? 1f : 0f, 0.5f, dt);
 		state.onPark = CabinState.approach(state.onPark, pulling ? 1f : 0f, 0.5f, dt);
@@ -267,10 +294,10 @@ public final class RiderPose {
 			TARGET.lerp(OTHER_KNOB, smooth(state.onPark));
 		}
 		if (haveShift && !busy) {
-			reach(shiftArm, TARGET, ARM, 0.8f, 1.3f);
+			reach(shiftArm, TARGET, ARM, 0.8f, armReach);
 		}
 		if (haveOther) {
-			reach(otherArm, OTHER, ARM, 0.8f, 1.3f);
+			reach(otherArm, OTHER, ARM, 0.8f, armReach);
 		}
 	}
 

@@ -47,7 +47,7 @@ public abstract class EntityRenderDispatcherMixin {
 			GolfRenderer.applyBodyFrame(car, tickDelta, matrices);
 			double[] seat = car.seat(index);
 			RiderPose.Figure figure = RiderPose.figure(car, entity, index);
-			matrices.translate(seat[0], figure.cushion(), seat[2]);
+			matrices.translate(seat[0], figure.cushion(), seat[2] - RiderPose.setBack(entity));
 			// The figure brings its own heading, which is the car's
 			matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(MathHelper.lerpAngleDegrees(tickDelta, car.prevYaw, car.getYaw())));
 			matrices.scale(figure.size(), figure.size() * figure.squash(), figure.size());
