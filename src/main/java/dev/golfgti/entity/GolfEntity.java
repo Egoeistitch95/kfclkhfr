@@ -1292,11 +1292,13 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 	protected void addPassenger(Entity passenger) {
 		// Where they stood, relative to the car: they glide from there into the seat
 		Vec3d from = passenger.getPos().subtract(getPos());
-		this.boarding.put(passenger, new double[] {from.x, from.y, from.z, this.age});
+		this.boarding.put(passenger, new double[] {from.x, from.y, from.z, this.age, 0, 0, 0});
 		super.addPassenger(passenger);
 		// Sit down facing forwards, whichever way the player walked up to the door
 		passenger.setYaw(getYaw());
 		passenger.setHeadYaw(getYaw());
+		// Measures how far off they are, so that the first frame already draws them there
+		updatePassengerPosition(passenger);
 		if (!getWorld().isClient) {
 			playSound(GolfGti.DOOR, 0.8f, 1.0f);
 		}
@@ -1349,22 +1351,47 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 
 	/** How long getting in takes, in ticks. */
 	static final int BOARD_TICKS = 8;
+	/** How long an occupant takes to settle at the controls after getting in, in ticks; the figure is posed by it. */
+	public static final float SETTLE_TICKS = 14f;
+	/** Per occupant who is getting in: where they stood, when they got in, and how far that is from the seat. */
 	private final java.util.Map<Entity, double[]> boarding = new java.util.WeakHashMap<>();
+
+	/** Ticks since an occupant got in, or a very long time once they have settled. */
+	public float boardedFor(Entity passenger, float tickDelta) {
+		double[] from = this.boarding.get(passenger);
+		return from != null ? Math.max(0f, this.age + tickDelta - (float) from[3]) : Float.MAX_VALUE;
+	}
+
+	/** How far an occupant who is getting in still is from their seat, in the world's axes; null once seated. */
+	@Nullable
+	public Vec3d boardingOffset(Entity passenger, float tickDelta) {
+		double[] from = this.boarding.get(passenger);
+		float t = from != null ? (this.age + tickDelta - (float) from[3]) / BOARD_TICKS : 1f;
+		if (t >= 1f || t < 0f) {
+			return null;
+		}
+		double left = 1.0 - t * t * (3.0 - 2.0 * t);
+		return new Vec3d(from[4] * left, from[5] * left, from[6] * left);
+	}
 
 	@Override
 	protected void updatePassengerPosition(Entity passenger, PositionUpdater positionUpdater) {
 		super.updatePassengerPosition(passenger, positionUpdater);
 		double[] from = this.boarding.get(passenger);
 		if (from != null) {
-			float t = (this.age - (float) from[3]) / BOARD_TICKS;
-			if (t >= 1f || t < 0f) {
+			float ticks = this.age - (float) from[3];
+			float t = ticks / BOARD_TICKS;
+			if (ticks >= SETTLE_TICKS || ticks < 0f) {
 				this.boarding.remove(passenger);
-			} else {
+			} else if (t < 1f) {
 				// Ease in and out; a start further off than a door's reach would look like flying
 				double left = 1.0 - t * t * (3.0 - 2.0 * t);
 				Vec3d seat = passenger.getPos();
 				Vec3d offset = getPos().add(from[0], from[1], from[2]).subtract(seat);
 				if (offset.lengthSquared() <= 16.0) {
+					from[4] = offset.x;
+					from[5] = offset.y;
+					from[6] = offset.z;
 					positionUpdater.accept(passenger, seat.x + offset.x * left, seat.y + offset.y * left, seat.z + offset.z * left);
 				}
 			}

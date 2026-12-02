@@ -281,6 +281,11 @@ public final class CarMesh {
 		torn = current.tears != null ? current.tears[Math.floorMod(seed, current.tears.length)] : Map.of();
 	}
 
+	/** The mesh of a vehicle, whichever is selected; null if it has none. */
+	static Model model(String id) {
+		return MODELS.get(id);
+	}
+
 	static float[] part(String name) {
 		float[] data = torn.get(name);
 		return data != null ? data : parts.get(name);

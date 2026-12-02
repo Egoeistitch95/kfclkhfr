@@ -33,7 +33,12 @@ public class GolfRenderer extends EntityRenderer<GolfEntity> {
 
 	private static final float WINDOW_DROP = 0.56f;
 
-	private final Map<GolfEntity, CabinState> cabins = new WeakHashMap<>();
+	private static final Map<GolfEntity, CabinState> CABINS = new WeakHashMap<>();
+
+	/** The cockpit state of a car that has been drawn, or null. */
+	static CabinState cabin(GolfEntity car) {
+		return CABINS.get(car);
+	}
 
 	private final CrashDeform deform = new CrashDeform();
 	private final CarCustoms customs = new CarCustoms();
@@ -135,7 +140,7 @@ public class GolfRenderer extends EntityRenderer<GolfEntity> {
 		for (int i = 0; i < 6; i++) {
 			flap[i] = MathHelper.lerp(tickDelta, car.prevFlap[i], car.flap[i]);
 		}
-		CabinState cabin = this.cabins.computeIfAbsent(car, key -> new CabinState());
+		CabinState cabin = CABINS.computeIfAbsent(car, key -> new CabinState());
 		boardingDoors(cabin, car, tickDelta, flap);
 		if (flap[0] > 0f) {
 			at[0] = hinged(matrices, CarMesh.anchor("bonnet_hinge"), 0, 0, 0, RotationAxis.POSITIVE_X.rotationDegrees(-flap[0]));
