@@ -37,10 +37,38 @@ final class CabinState {
 		float windowR;
 		float tool;
 		float door;
+		/** How many were aboard at the last frame, and when the door of each flap last let somebody in. */
+		int riders = -1;
+		final float[] entered = {Float.NaN, Float.NaN, Float.NaN, Float.NaN, Float.NaN, Float.NaN};
 		/** Dozer blade tilt, -1 to 1. */
 		float bladeTilt;
 		float pods;
 		final WindscreenRain.State rain = new WindscreenRain.State();
+
+	static final float ENTRY_TICKS = 18f;
+	private static final String[] DOOR_HINGES = {null, "door_l_hinge", "door_r_hinge", null, "door_rl_hinge", "door_rr_hinge"};
+
+	/** Swings open, and shut again, the door beside the seat somebody has just taken. */
+	static void boardingDoors(CabinState cabin, GolfEntity car, float tickDelta, float[] flap) {
+		float now = car.age + tickDelta;
+		int count = car.getPassengerList().size();
+		for (int seat = Math.max(cabin.riders, 0); cabin.riders >= 0 && seat < count && !car.spec.passengerDoors; seat++) {
+			int door = car.seat(seat)[0] > 0 ? 1 : 2;
+			if (seat >= 2 && CarMesh.hasAnchor(DOOR_HINGES[door + 3])) {
+				door += 3;
+			}
+			if (CarMesh.hasAnchor(DOOR_HINGES[door])) {
+				cabin.entered[door] = now;
+			}
+		}
+		cabin.riders = count;
+		for (int door = 1; door < 6; door++) {
+			float t = (now - cabin.entered[door]) / ENTRY_TICKS;
+			if (t >= 0f && t < 1f) {
+				flap[door] = Math.max(flap[door], 58f * smoothDoor(MathHelper.sin(MathHelper.PI * t)));
+			}
+		}
+	}
 
 	/** Eases the cockpit state towards the car's current state and returns the elapsed ticks since the last frame. */
 	static float advance(CabinState cabin, GolfEntity car, float tickDelta) {

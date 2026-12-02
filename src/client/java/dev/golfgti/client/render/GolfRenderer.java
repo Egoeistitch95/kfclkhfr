@@ -135,6 +135,8 @@ public class GolfRenderer extends EntityRenderer<GolfEntity> {
 		for (int i = 0; i < 6; i++) {
 			flap[i] = MathHelper.lerp(tickDelta, car.prevFlap[i], car.flap[i]);
 		}
+		CabinState cabin = this.cabins.computeIfAbsent(car, key -> new CabinState());
+		boardingDoors(cabin, car, tickDelta, flap);
 		if (flap[0] > 0f) {
 			at[0] = hinged(matrices, CarMesh.anchor("bonnet_hinge"), 0, 0, 0, RotationAxis.POSITIVE_X.rotationDegrees(-flap[0]));
 		}
@@ -204,7 +206,6 @@ public class GolfRenderer extends EntityRenderer<GolfEntity> {
 		}
 
 		// A dozer blade or tipper body moves about its pivot, and is too stout to bend
-		CabinState cabin = this.cabins.computeIfAbsent(car, key -> new CabinState());
 		advance(cabin, car, tickDelta);
 		if (car.spec.passengerDoors && cabin.door > 0.001f && attached[4] && CarMesh.hasAnchor("door_r_hinge")) {
 			// The door swings out from its front edge; flap[2] is the loose door's angle, which takes over if it is hanging
