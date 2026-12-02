@@ -158,16 +158,20 @@ public class TrailerRenderer extends EntityRenderer<TrailerEntity> {
 		float down = ANCHORS.getOrDefault("ramp_down_deg", new float[] {-20f})[0];
 		float raised = ANCHORS.getOrDefault("ramp_up_deg", new float[] {90f})[0];
 		float angle = MathHelper.lerp(up, down, raised);
-		VertexConsumer custom = FITTINGS.isEmpty() || mods == 0L ? null : consumers.getBuffer(RenderLayer.getEntityCutoutNoCull(CarMesh.CUSTOMS));
-		for (String side : new String[] {"l", "r"}) {
-			if (ramps) {
-				placed(FITTINGS, "ramp_" + skirts + "_" + side, ANCHORS.get("ramp_" + side), matrices, custom, light, RotationAxis.POSITIVE_X.rotationDegrees(angle));
-			} else {
+		if (!ramps) {
+			for (String side : new String[] {"l", "r"}) {
 				placed(PARTS, "ramp_" + side, matrices, out, light, RotationAxis.POSITIVE_X.rotationDegrees(angle));
 			}
 		}
 		placed(PARTS, JOCKEY, matrices, out, light, RotationAxis.POSITIVE_X.rotationDegrees(trailer.isHitched() ? 90f : 0f));
-		if (custom != null) {
+		// Asking for another layer's buffer ends the one before it, so each layer is filled in one go
+		if (!FITTINGS.isEmpty() && mods != 0L) {
+			VertexConsumer custom = consumers.getBuffer(RenderLayer.getEntityCutoutNoCull(CarMesh.CUSTOMS));
+			if (ramps) {
+				for (String side : new String[] {"l", "r"}) {
+					placed(FITTINGS, "ramp_" + skirts + "_" + side, ANCHORS.get("ramp_" + side), matrices, custom, light, RotationAxis.POSITIVE_X.rotationDegrees(angle));
+				}
+			}
 			drawFittings(trailer, mods, spin, red, green, blue, matrices, consumers, custom, light);
 		}
 		if (finish != 0 && finish != 3) {
@@ -208,13 +212,11 @@ public class TrailerRenderer extends EntityRenderer<TrailerEntity> {
 	private static void drawFittings(TrailerEntity trailer, long mods, float spin, float red, float green, float blue, MatrixStack matrices,
 			VertexConsumerProvider consumers, VertexConsumer custom, int light) {
 		MatrixStack.Entry body = matrices.peek();
-		VertexConsumer paint = consumers.getBuffer(RenderLayer.getEntityCutoutNoCull(CarMesh.CUSTOMS_PAINT));
 		String[] fitted = {"bumper_front_" + Tuning.Slot.FRONT_BUMPER.of(mods), "bumper_rear_" + Tuning.Slot.REAR_BUMPER.of(mods),
 				"spoiler_" + Tuning.Slot.SPOILER.of(mods), "bonnet_" + Tuning.Slot.BONNET.of(mods), "livery_" + Tuning.Slot.LIVERY.of(mods)};
 		for (String name : fitted) {
 			if (!name.endsWith("_0")) {
 				draw(FITTINGS.get(name), body, custom, light, 1f, 1f, 1f);
-				draw(FITTINGS.get(name + "_paint"), body, paint, light, red, green, blue);
 			}
 		}
 		int rimColour = Tuning.RIM_COLORS[Tuning.Slot.RIM_COLOR.of(mods)];
@@ -237,6 +239,12 @@ public class TrailerRenderer extends EntityRenderer<TrailerEntity> {
 				draw(FITTINGS.get("rim_" + Tuning.Slot.WHEELS.of(mods)), matrices.peek(), custom, light, rr, rg, rb);
 				draw(FITTINGS.get("tyre_" + Tuning.Slot.TYRES.of(mods)), matrices.peek(), custom, light, 1f, 1f, 1f);
 				matrices.pop();
+			}
+		}
+		VertexConsumer paint = consumers.getBuffer(RenderLayer.getEntityCutoutNoCull(CarMesh.CUSTOMS_PAINT));
+		for (String name : fitted) {
+			if (!name.endsWith("_0")) {
+				draw(FITTINGS.get(name + "_paint"), body, paint, light, red, green, blue);
 			}
 		}
 		int neon = Tuning.NEON_COLORS[Tuning.Slot.NEON.of(mods)];

@@ -153,4 +153,26 @@ class TuningTest {
 			assertTrue(bar >= 0.04f && bar <= 1f);
 		}
 	}
+
+	@Test
+	void everySlotAndOptionShownInTheWorkshopHasAName() throws java.io.IOException {
+		String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/golfgti/lang/en_us.json"));
+		java.util.List<VehicleSpec> specs = new java.util.ArrayList<>(VehicleSpec.all());
+		specs.add(VehicleSpec.GOLF);
+		specs.add(TRAILER);
+		java.util.List<String> missing = new java.util.ArrayList<>();
+		for (VehicleSpec spec : specs) {
+			for (Tuning.Slot slot : Tuning.slots(spec)) {
+				if (!lang.contains('"' + Tuning.nameKey(spec, slot) + '"')) {
+					missing.add(spec.id + ": " + Tuning.nameKey(spec, slot));
+				}
+				for (int option = 0; option < Tuning.options(spec, slot); option++) {
+					if (!lang.contains('"' + Tuning.optionKey(spec, slot, option) + '"')) {
+						missing.add(spec.id + ": " + Tuning.optionKey(spec, slot, option));
+					}
+				}
+			}
+		}
+		assertTrue(missing.isEmpty(), "no translation for " + missing);
+	}
 }

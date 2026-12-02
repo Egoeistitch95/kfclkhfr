@@ -234,7 +234,7 @@ VARIANTS = OrderedDict([
     ("armour_bike", (None, [
         ("None", "Нет"), ("Frame Gussets", "Усиление рамы косынками"), ("Bash Plate", "Защита двигателя"), ("Armoured Frame", "Бронированная рама")])),
     # The car trailer
-    ("livery_trailer", (None, [
+    ("livery_trailer", (("Livery", "Оформление"), [
         ("None", "Нет"), ("Hazard Chevrons", "Сигнальные шевроны"), ("Haulage Stripes", "Полосы перевозчика"), ("Chequered Rail", "Шахматная полоса")])),
     ("front_bumper_trailer", (("Front Fittings", "Оснащение спереди"), [
         ("None", "Нет"), ("Spare Wheel", "Запасное колесо"), ("Tyre Rack", "Стойка для шин"), ("Toolbox", "Ящик для инструментов"), ("Toolbox and Spare Wheel", "Ящик и запасное колесо")])),
