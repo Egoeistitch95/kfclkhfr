@@ -192,7 +192,7 @@ public class GolfGti implements ModInitializer {
 				entries.add(CUSTOMS_WORKBENCH_ITEM);
 				entries.add(CUSTOMS_FLOOR_ITEM);
 				entries.add(CUSTOMS_SIGN_ITEM);
-				entries.add(dev.golfgti.village.Village.DEALER_DESK_ITEM);
+				dev.golfgti.village.Village.ITEMS.forEach(entries::add);
 				entries.add(TIMING_LINE_ITEM);
 				entries.add(TIMING_SECTOR_ITEM);
 				entries.add(CAR_KEY);

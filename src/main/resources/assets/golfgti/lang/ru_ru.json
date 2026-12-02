@@ -569,5 +569,20 @@
   "golfgti.dealer.too_far": "Вы слишком далеко от продавца.",
   "golfgti.dealer.cant_afford": "Нужно изумрудов: %s.",
   "golfgti.dealer.bought": "Вы купили %s за %s изумрудов. Машина стоит на площадке, ключ у вас в инвентаре.",
-  "golfgti.dealer.bought_item": "Вы купили %s за %s изумрудов. Места на площадке не нашлось, поэтому машина выдана предметом."
+  "golfgti.dealer.bought_item": "Вы купили %s за %s изумрудов. Места на площадке не нашлось, поэтому машина выдана предметом.",
+  "block.golfgti.dealership_sign": "Вывеска автосалона",
+  "block.golfgti.price_board": "Стойка с ценником",
+  "block.golfgti.key_cabinet": "Шкафчик для ключей",
+  "block.golfgti.showroom_tile": "Плитка автосалона",
+  "block.golfgti.tyre_stack": "Стопка покрышек",
+  "block.golfgti.tool_chest": "Инструментальная тележка",
+  "block.golfgti.oil_drum": "Бочка с маслом",
+  "block.golfgti.traffic_cone": "Дорожный конус",
+  "block.golfgti.roller_shutter": "Рольставни",
+  "entity.golfgti.car_dealer": "Продавец автосалона",
+  "entity.golfgti.garage_mechanic": "Автомеханик",
+  "item.golfgti.car_dealer_spawn_egg": "Яйцо призыва продавца автосалона",
+  "item.golfgti.garage_mechanic_spawn_egg": "Яйцо призыва автомеханика",
+  "entity.golfgti.hit_part": "Машина",
+  "entity.golfgti.car_trailer": "Автомобильный прицеп"
 }

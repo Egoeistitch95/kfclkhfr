@@ -128,11 +128,16 @@ class Plan:
             nbt["Owner"] = IntArray([0, 0, 0, 0])  # nobody's key fits a showroom car
         self.entities.append((x, y, z, nbt))
 
-    def villager(self, profession, x, y, z, yaw, level, xp):
-        nbt = {"id": "minecraft:villager", "Xp": xp, "PersistenceRequired": Byte(1),
-               "VillagerData": {"level": level, "profession": profession, "type": self.pal["village"]},
-               "Rotation": nbtio.Typed(5, [Float(yaw), Float(0.0)])}
+    def npc(self, kind, x, y, z, yaw):
+        """A shopkeeper of the mod's own (golfgti:car_dealer, golfgti:garage_mechanic)."""
+        nbt = {"id": "golfgti:" + kind, "PersistenceRequired": Byte(1), "Rotation": nbtio.Typed(5, [Float(yaw), Float(0.0)])}
         self.entities.append((x, y, z, nbt))
+
+    def decor(self, x, y, z, name, facing="west"):
+        self.put(x, y, z, "golfgti:" + name, {"facing": facing})
+
+    def tyres(self, x, y, z, count):
+        self.put(x, y, z, "golfgti:tyre_stack", {"tyres": str(count)})
 
     def to_nbt(self):
         palette, index = [], {}
@@ -210,7 +215,7 @@ def dealership(pal):
             p.put(x, 0, z, pal["stripe"])
     # building: foundation and floor
     p.fill(X0, X1 + 0, 0, 0, Z0, Z1, pal["base"])
-    p.fill(X0 + 1, X1 - 1, 0, 0, Z0 + 1, Z1 - 1, pal["floor"])
+    p.fill(X0 + 1, X1 - 1, 0, 0, Z0 + 1, Z1 - 1, "golfgti:showroom_tile")
     # walls
     p.fill(X0, X1, 1, 4, Z0, Z0, pal["wall"]); p.fill(X0, X1, 1, 4, Z1, Z1, pal["wall"])
     p.fill(X0, X0, 1, 4, Z0, Z1, pal["wall"]); p.fill(X1, X1, 1, 4, Z0, Z1, pal["wall"])
@@ -248,6 +253,7 @@ def dealership(pal):
             continue
         p.put(14, 1, z, "minecraft:bookshelf"); p.put(14, 2, z, "minecraft:bookshelf")
     p.put(14, 1, 7, "minecraft:barrel", {"facing": "up", "open": "false"})
+    p.decor(14, 2, 7, "key_cabinet")
     for z in (4, 8):
         p.lantern(10, 4, z, True)
     p.lantern(13, 4, 7, True)
@@ -257,9 +263,13 @@ def dealership(pal):
         p.post(6, 1, z)
         p.post(6, 2, z)
         p.lantern(6, 3, z, False)
+    # the lit sign over the door (three blocks wide, hung by the middle), a price board by each car on show
+    p.decor(6, 4, 6, "dealership_sign")
+    p.decor(6, 1, 3, "price_board"); p.decor(6, 1, 9, "price_board")
+    p.decor(9, 1, 3, "price_board", "south")
     p.jigsaw()
     # people and cars
-    p.villager("golfgti:dealer", 13.5, 1, 7.5, 90.0, 2, 10)
+    p.npc("car_dealer", 13.5, 1, 7.5, 90.0)
     (s1, c1), (s2, c2) = pal["cars"]
     p.car(s1, c1, 3.5, 1.0, 2.5, 270.0)
     p.car(s2, c2, 3.5, 1.0, 10.5, 270.0)
@@ -289,7 +299,7 @@ def customs(pal):
     # roller door: opening z=4..8, shutter half rolled down (iron bars at y=3), housing above
     p.clear(X0, X0, 1, 3, 4, 8)
     for z in range(4, 9):
-        p.put(X0, 3, z, "minecraft:iron_bars", {"north": "true" if z > 4 else "false", "south": "true" if z < 8 else "false", "east": "false", "west": "false", "waterlogged": "false"})
+        p.decor(X0, 3, z, "roller_shutter")
         p.put(X0, 4, z, "minecraft:iron_block")
     p.put(X0, 4, 3, pal["trim"]); p.put(X0, 4, 9, pal["trim"])
     # side door
@@ -307,26 +317,31 @@ def customs(pal):
     # tools and parts: north wall
     p.put(6, 1, 3, "minecraft:grindstone", {"face": "floor", "facing": "north"})
     p.put(7, 1, 3, "minecraft:anvil", {"facing": "east"})
-    p.put(8, 1, 3, "minecraft:smithing_table")
-    p.put(9, 1, 3, "minecraft:barrel", {"facing": "up", "open": "false"})
+    p.decor(8, 1, 3, "tool_chest", "south")
+    p.decor(9, 1, 3, "oil_drum", "south")
+    p.decor(10, 1, 3, "oil_drum", "east")
     p.put(12, 1, 3, "minecraft:chest", {"facing": "south", "type": "single", "waterlogged": "false"}, {
         "id": "minecraft:chest", "Items": [
             {"Slot": Byte(0), "id": "golfgti:fuel_canister", "count": 3},
             {"Slot": Byte(1), "id": "golfgti:spare_wheel", "count": 1},
             {"Slot": Byte(2), "id": "golfgti:brake_pads", "count": 2}]})
     p.put(12, 1, 9, "minecraft:cauldron")
-    # tyre stacks and a rack: south wall
-    for x, h in ((6, 3), (7, 2), (10, 1)):
-        for y in range(1, 1 + h):
-            p.put(x, y, 9, "minecraft:black_wool")
+    p.decor(11, 1, 9, "tool_chest", "north")
+    # tyre stacks: south wall
+    for x, h in ((6, 3), (7, 2), (9, 1)):
+        p.tyres(x, 1, 9, h)
+    p.tyres(6, 2, 9, 2)
     for x in (7, 11):
         p.lantern(x, 4, 6, True)
     p.lantern(10, 4, 3, True)
     p.lantern(10, 4, 9, True)
     # outside: lamp post and tyre by the pump island
-    p.put(4, 1, 1, "minecraft:black_wool"); p.put(4, 1, 11, "minecraft:black_wool")
+    p.tyres(4, 1, 1, 2); p.tyres(4, 1, 11, 3)
+    p.decor(4, 1, 10, "oil_drum", "west")
+    # cones marking the way in off the street
+    p.decor(1, 1, 3, "traffic_cone"); p.decor(1, 1, 9, "traffic_cone")
     p.jigsaw()
-    p.villager("golfgti:mechanic", 12.5, 1, 7.5, 90.0, 1, 1)
+    p.npc("garage_mechanic", 12.5, 1, 7.5, 90.0)
     spec, color = pal["workshop_car"]
     p.car(spec, color, 9.5, 1.0, 6.5, 90.0)
     return p

@@ -115,6 +115,28 @@ bend with it in a crash, and go with the panel they are bolted to.
 
 ![The workbench](docs/customs_workbench.png)
 
+## Village car shop and garage
+
+Every village (plains, desert, savanna, snowy and taiga, each in its own materials) gets one **car shop** and one
+**customization garage**, placed once per village wherever a plot is big enough.
+
+- **Car shop**: a glazed showroom on a chequered tile floor with cars on display, a forecourt, a price board and a
+  key cabinet behind the counter. The **Car Dealer**, in a suit and tie, stands at the desk: talk to him to open the
+  showroom list and buy a vehicle for emeralds.
+- **Garage**: a workshop bay behind a roller shutter with a Customs Workbench, tool chests, oil drums, stacks of
+  tyres and cones out front. The **Garage Mechanic**, in overalls and a cap, sells fuel, spares and workshop
+  equipment for emeralds, and his stock does not run out. Park a car in the bay to rebuild it at the workbench.
+
+Both shopkeepers keep to their shop and cannot be hurt. Each has a spawn egg in creative mode.
+
+The buildings come with nine new blocks, all craftable: **Car Shop Sign**, **Price Board**, **Key Cabinet**,
+**Showroom Tile**, **Stack of Tyres** (place a tyre on a stack to raise it, up to three), **Tool Chest**,
+**Oil Drum**, **Traffic Cone** and **Roller Shutter**.
+
+![The car shop](docs/village_car_shop.png)
+
+![The garage](docs/village_garage.png)
+
 ## Collision
 
 Since 1.13.0 every vehicle collides by its own outline, measured from its model in slices half a block long: as wide

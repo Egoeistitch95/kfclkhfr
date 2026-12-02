@@ -1,5 +1,8 @@
 package dev.golfgti.client;
 
+import dev.golfgti.client.render.ShopNpcModel;
+import dev.golfgti.client.render.ShopNpcRenderer;
+import dev.golfgti.village.Village;
 import dev.golfgti.GolfGti;
 import dev.golfgti.client.render.CarMesh;
 import dev.golfgti.client.render.GolfRenderer;
@@ -22,6 +25,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
@@ -37,6 +41,10 @@ public class GolfGtiClient implements ClientModInitializer {
 			EntityRendererRegistry.register(spec.type(), GolfRenderer::new);
 		}
 		EntityRendererRegistry.register(GolfGti.DEBRIS, DebrisRenderer::new);
+		EntityModelLayerRegistry.registerModelLayer(ShopNpcModel.DEALER, ShopNpcModel::dealer);
+		EntityModelLayerRegistry.registerModelLayer(ShopNpcModel.MECHANIC, ShopNpcModel::mechanic);
+		EntityRendererRegistry.register(Village.CAR_DEALER, context -> new ShopNpcRenderer<>(context, ShopNpcModel.DEALER, false, "car_dealer"));
+		EntityRendererRegistry.register(Village.GARAGE_MECHANIC, context -> new ShopNpcRenderer<>(context, ShopNpcModel.MECHANIC, true, "garage_mechanic"));
 		EntityRendererRegistry.register(GolfGti.HIT_PART, dev.golfgti.client.render.HitPartRenderer::new);
 		EntityRendererRegistry.register(dev.golfgti.entity.MachineryRegistry.CAR_TRAILER, dev.golfgti.client.render.TrailerRenderer::new);
 		ParticleFactoryRegistry.getInstance().register(GolfGti.SHARD, ShardParticle.Factory::new);

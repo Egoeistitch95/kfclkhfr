@@ -569,5 +569,20 @@
   "golfgti.dealer.too_far": "You are too far from the dealer.",
   "golfgti.dealer.cant_afford": "You need %s emeralds.",
   "golfgti.dealer.bought": "You bought a %s for %s emeralds. It is parked outside, and its key is in your inventory.",
-  "golfgti.dealer.bought_item": "You bought a %s for %s emeralds. There was no room outside, so you were handed it as an item."
+  "golfgti.dealer.bought_item": "You bought a %s for %s emeralds. There was no room outside, so you were handed it as an item.",
+  "block.golfgti.dealership_sign": "Car Shop Sign",
+  "block.golfgti.price_board": "Price Board",
+  "block.golfgti.key_cabinet": "Key Cabinet",
+  "block.golfgti.showroom_tile": "Showroom Tile",
+  "block.golfgti.tyre_stack": "Stack of Tyres",
+  "block.golfgti.tool_chest": "Tool Chest",
+  "block.golfgti.oil_drum": "Oil Drum",
+  "block.golfgti.traffic_cone": "Traffic Cone",
+  "block.golfgti.roller_shutter": "Roller Shutter",
+  "entity.golfgti.car_dealer": "Car Dealer",
+  "entity.golfgti.garage_mechanic": "Garage Mechanic",
+  "item.golfgti.car_dealer_spawn_egg": "Car Dealer Spawn Egg",
+  "item.golfgti.garage_mechanic_spawn_egg": "Garage Mechanic Spawn Egg",
+  "entity.golfgti.hit_part": "Vehicle",
+  "entity.golfgti.car_trailer": "Car Trailer"
 }

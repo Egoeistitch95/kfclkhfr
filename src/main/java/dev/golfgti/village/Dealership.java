@@ -15,7 +15,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.NbtComponent;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.passive.VillagerEntity;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -89,13 +89,13 @@ public final class Dealership {
 		return list;
 	}
 
-	public static void open(ServerPlayerEntity player, VillagerEntity dealer) {
+	public static void open(ServerPlayerEntity player, Entity dealer) {
 		ServerPlayNetworking.send(player, new OpenDealerPayload(dealer.getId()));
 	}
 
 	/** Using the counter itself opens the list of the nearest dealer. */
 	public static void openFromDesk(ServerPlayerEntity player, BlockPos desk) {
-		VillagerEntity dealer = player.getServerWorld().getEntitiesByClass(VillagerEntity.class, new Box(desk).expand(8), Village::isDealer).stream()
+		Entity dealer = player.getServerWorld().getEntitiesByClass(LivingEntity.class, new Box(desk).expand(8), Village::sellsCars).stream()
 				.min(Comparator.comparingDouble(candidate -> candidate.squaredDistanceTo(desk.toCenterPos()))).orElse(null);
 		if (dealer == null) {
 			player.sendMessage(Text.translatable("golfgti.dealer.no_dealer"), true);
@@ -107,8 +107,7 @@ public final class Dealership {
 	private static void buy(ServerPlayerEntity player, BuyCarPayload payload) {
 		ServerWorld world = player.getServerWorld();
 		Entity entity = world.getEntityById(payload.dealer());
-		if (!(entity instanceof VillagerEntity dealer) || !Village.isDealer(dealer) || !dealer.isAlive() || dealer.isBaby()
-				|| player.squaredDistanceTo(dealer) > REACH * REACH) {
+		if (!(entity instanceof LivingEntity dealer) || !Village.sellsCars(dealer) || player.squaredDistanceTo(dealer) > REACH * REACH) {
 			player.sendMessage(Text.translatable("golfgti.dealer.too_far"), true);
 			return;
 		}
