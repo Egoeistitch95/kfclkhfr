@@ -156,6 +156,10 @@ final class CarMeshDraw {
 	// Grime laid over the paint with its own repeating texture
 	public static final int GRIME_DIRT = 0;
 	public static final int GRIME_SCRAPES = 1;
+	public static final int GRIME_BLOOD = 2;
+	/** Where the mesh being drawn ends, for what is spattered on its nose and tail. */
+	public static float frontZ = 2.3f;
+	public static float rearZ = -2.3f;
 
 	private static float smooth(float t) {
 		t = Math.max(0f, Math.min(1f, t));
@@ -187,6 +191,12 @@ final class CarMeshDraw {
 				if (kind == GRIME_DIRT) {
 					// Thick along the sills and behind the wheels, thinning out towards the roof
 					alpha = a * (1f - smooth((y - 0.5f) / 0.8f)) + Math.max(0f, a - 0.7f) * 0.8f;
+				} else if (kind == GRIME_BLOOD) {
+					// On the nose (a), up over the bonnet and the windscreen (b), and on the tail (c)
+					float front = a * smooth((z - (frontZ - 1.2f)) / 0.9f);
+					float top = b * smooth((y - 0.7f) / 0.3f) * smooth((z - (frontZ - 3.0f)) / 1.2f);
+					float rear = c * smooth((rearZ + 1.2f - z) / 0.9f);
+					alpha = Math.max(front, Math.max(top, rear)) * 1.5f;
 				} else {
 					alpha = Math.max(a * smooth((y - 1.4f) / 0.2f), (x > 0f ? b : c) * smooth((Math.abs(x) - 0.75f) / 0.15f));
 				}
@@ -204,7 +214,13 @@ final class CarMeshDraw {
 				}
 			}
 			if (most > 0.03f) {
-				emit(data, q, entry, consumer, light, overlay, 1f, 1f, 1f, 255, null, true);
+				if (kind == GRIME_BLOOD) {
+					// Twice over: thicker than road dirt, and darker
+					emit(data, q, entry, consumer, light, overlay, 0.55f, 0f, 0f, 255, null, true);
+					emit(data, q, entry, consumer, light, overlay, 0.55f, 0f, 0f, 255, null, true);
+				} else {
+					emit(data, q, entry, consumer, light, overlay, 1f, 1f, 1f, 255, null, true);
+				}
 			}
 		}
 	}

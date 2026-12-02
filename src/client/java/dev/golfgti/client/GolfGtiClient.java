@@ -46,9 +46,15 @@ public class GolfGtiClient implements ClientModInitializer {
 		EntityRendererRegistry.register(Village.CAR_DEALER, context -> new ShopNpcRenderer<>(context, ShopNpcModel.DEALER, false, "car_dealer"));
 		EntityRendererRegistry.register(Village.GARAGE_MECHANIC, context -> new ShopNpcRenderer<>(context, ShopNpcModel.MECHANIC, true, "garage_mechanic"));
 		EntityRendererRegistry.register(GolfGti.HIT_PART, dev.golfgti.client.render.HitPartRenderer::new);
+		EntityRendererRegistry.register(dev.golfgti.entity.MachineryRegistry.CORPSE, dev.golfgti.client.render.CorpseRenderer::new);
 		EntityRendererRegistry.register(dev.golfgti.entity.MachineryRegistry.CAR_TRAILER, dev.golfgti.client.render.TrailerRenderer::new);
 		ParticleFactoryRegistry.getInstance().register(GolfGti.SHARD, ShardParticle.Factory::new);
 		ClientPlayNetworking.registerGlobalReceiver(CrashFxPayload.ID, (payload, context) -> CrashFx.spawn(context.client().world, payload));
+		ClientPlayNetworking.registerGlobalReceiver(dev.golfgti.net.CarShovePayload.ID, (payload, context) -> {
+			if (context.client().world != null && context.client().world.getEntityById(payload.car()) instanceof GolfEntity car) {
+				car.shoved(payload.dvx(), payload.dvz(), payload.spin());
+			}
+		});
 		ClientPlayNetworking.registerGlobalReceiver(OpenCustomsPayload.ID, (payload, context) -> {
 			if (context.client().world != null && context.client().world.getEntityById(payload.car()) instanceof dev.golfgti.tuning.Tunable car) {
 				context.client().setScreen(new CustomsScreen(car));
@@ -82,7 +88,7 @@ public class GolfGtiClient implements ClientModInitializer {
 			ClientPlayNetworking.send(new CarStatePayload(car.getGear(), car.getRpm(), car.getSpeed(), car.getSteer(), car.getThrottle(), flags, car.getRoll(), car.getTumblePitch()));
 		};
 
-		GolfEntity.clientImpactSender = (forward, lateral, vertical, roof) -> ClientPlayNetworking.send(new CarImpactPayload(forward, lateral, vertical, roof));
+		GolfEntity.clientImpactSender = (forward, lateral, vertical, roof, struck) -> ClientPlayNetworking.send(new CarImpactPayload(forward, lateral, vertical, roof, struck));
 		DriverControls.register();
 		QualityClient.register();
 		RadioPlayer.register();

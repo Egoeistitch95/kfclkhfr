@@ -89,11 +89,17 @@ final class CarCollision {
 		return out;
 	}
 
+	/** The vehicle that held this one up most in the last move, and the part of the move it took away. */
+	GolfEntity struck;
+	double blockedX;
+	double blockedZ;
+
 	/**
 	 * Vehicles meet each other outline to outline. The game itself only stops one square hitbox at another, which
 	 * lets a bonnet pass through a boot and leaves most of a lorry as thin air to other traffic.
 	 */
 	Vec3d limitByVehicles(Vec3d horizontal) {
+		this.struck = null;
 		// A vehicle that is not moving cannot run into another
 		if (horizontal.x == 0 && horizontal.z == 0) {
 			return horizontal;
@@ -108,7 +114,10 @@ final class CarCollision {
 		List<Box> mine = null;
 		double dx = horizontal.x;
 		double dz = horizontal.z;
+		double most = 1.0e-9;
 		for (Entity entity : near) {
+			double wasX = dx;
+			double wasZ = dz;
 			GolfEntity other = entity instanceof GolfEntity vehicle ? vehicle : null;
 			double span = own + (other != null ? Math.max(other.spec.outlineNose, -other.spec.outlineTail) : TrailerEntity.DRAWBAR) + 1.0;
 			double ox = entity.getX() - car.getX();
@@ -139,7 +148,14 @@ final class CarCollision {
 					}
 				}
 			}
+			double taken = Math.abs(wasX - dx) + Math.abs(wasZ - dz);
+			if (other != null && taken > most) {
+				most = taken;
+				this.struck = other;
+			}
 		}
+		this.blockedX = horizontal.x - dx;
+		this.blockedZ = horizontal.z - dz;
 		return dx == horizontal.x && dz == horizontal.z ? horizontal : new Vec3d(dx, 0, dz);
 	}
 
@@ -189,6 +205,10 @@ final class CarCollision {
 				continue;
 			}
 			if (world.isClient && !(entity instanceof PlayerEntity)) {
+				continue;
+			}
+			// Knocked down in front of the wheels, or small enough to go under: not eased out from beneath
+			if (car.crash.liesUnder(entity)) {
 				continue;
 			}
 			Vec3d was = before.get(entity);

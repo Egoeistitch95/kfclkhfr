@@ -33,8 +33,16 @@ final class BlockSmash {
 	 * frame says where the body was hit.
 	 */
 	void detectImpact(Vec3d wanted, Vec3d limited, double fx, double fz, boolean wasOnGround) {
-		if (car.impactCooldown > 0) {
+		boolean cooling = car.impactCooldown > 0;
+		if (cooling) {
 			car.impactCooldown--;
+		}
+		GolfEntity struck = car.collision.struck;
+		car.collision.struck = null;
+		if (struck != null && meetVehicle(struck, wanted, fx, fz, cooling)) {
+			return;
+		}
+		if (cooling) {
 			return;
 		}
 		Vec3d after = car.getVelocity();
@@ -62,29 +70,74 @@ final class BlockSmash {
 		if (severity >= MIN_IMPACT) {
 			// Steel is not elastic: a little rebound, and a hit away from the centre of mass turns the car
 			car.setVelocity(hitX ? -wanted.x * 0.1 : after.x, after.y, hitZ ? -wanted.z * 0.1 : after.z);
-			float end = -forward / severity;
-			car.spin = MathHelper.clamp(car.spin - lateral * end * 0.9f, -14f, 14f);
-
-			// Tripped sideways the car rolls over; stopped dead from high speed the tail comes up and over
-			float rollKick = 0;
-			float pitchKick = 0;
-			if (Math.abs(lateral) > 6f) {
-				rollKick = Math.signum(lateral) * Math.min(38f, 6f + Math.abs(lateral) * 2.4f);
-			}
-			if (Math.abs(forward) > 20f) {
-				pitchKick = Math.signum(forward) * Math.min(20f, (Math.abs(forward) - 16f) * 0.5f);
-				rollKick += (car.getRandom().nextFloat() - 0.5f) * Math.abs(forward) * 0.5f;
-			}
-			if (car.spec.bike && severity >= BIKE_FALL) {
-				// A motorcycle does not roll over: it goes down on one side
-				float side = Math.abs(lateral) > 1f ? Math.signum(lateral) : car.getRandom().nextBoolean() ? 1f : -1f;
-				rollKick = side * Math.max(Math.abs(rollKick), 28f);
-			}
-			if (rollKick != 0 || pitchKick != 0) {
-				car.physics.upset(rollKick, pitchKick, 0.2 + severity * 0.006);
-			}
+			tumble(forward, lateral, severity);
 		}
 		car.physics.report(forward, lateral, vertical, roof);
+	}
+
+	/** What a blow that took this much speed out of the car (m/s, in its own frame) does to its attitude. */
+	private void tumble(float forward, float lateral, float severity) {
+		float end = -forward / severity;
+		car.spin = MathHelper.clamp(car.spin - lateral * end * 0.9f, -14f, 14f);
+
+		// Tripped sideways the car rolls over; stopped dead from high speed the tail comes up and over
+		float rollKick = 0;
+		float pitchKick = 0;
+		if (Math.abs(lateral) > 6f) {
+			rollKick = Math.signum(lateral) * Math.min(38f, 6f + Math.abs(lateral) * 2.4f);
+		}
+		if (Math.abs(forward) > 20f) {
+			pitchKick = Math.signum(forward) * Math.min(20f, (Math.abs(forward) - 16f) * 0.5f);
+			rollKick += (car.getRandom().nextFloat() - 0.5f) * Math.abs(forward) * 0.5f;
+		}
+		if (car.spec.bike && severity >= BIKE_FALL) {
+			// A motorcycle does not roll over: it goes down on one side
+			float side = Math.abs(lateral) > 1f ? Math.signum(lateral) : car.getRandom().nextBoolean() ? 1f : -1f;
+			rollKick = side * Math.max(Math.abs(rollKick), 28f);
+		}
+		if (rollKick != 0 || pitchKick != 0) {
+			car.physics.upset(rollKick, pitchKick, 0.2 + severity * 0.006);
+		}
+	}
+
+	/**
+	 * Another vehicle is not a wall: the two share the blow by their weights. The outline has stopped this one dead
+	 * for the tick; here it is given back what the other's weight does not take from it, so that a lorry ploughs on
+	 * with a car before it while the car that runs into the lorry is thrown back. The server gives the other vehicle
+	 * its share when it hears of the blow. Returns false if this was no meeting of two free vehicles.
+	 */
+	private boolean meetVehicle(GolfEntity other, Vec3d wanted, double fx, double fz, boolean cooling) {
+		double bx = car.collision.blockedX;
+		double bz = car.collision.blockedZ;
+		double blocked = Math.sqrt(bx * bx + bz * bz);
+		// A car lashed to a trailer's deck does not give
+		if (blocked < 1.0e-6 || other.isRemoved() || other.machinery.isCarried()) {
+			return false;
+		}
+		double nx = bx / blocked;
+		double nz = bz / blocked;
+		double theirYaw = Math.toRadians(other.getYaw());
+		double closing = (wanted.x * 20 + Math.sin(theirYaw) * other.getSpeed()) * nx + (wanted.z * 20 - Math.cos(theirYaw) * other.getSpeed()) * nz;
+		double mine = car.effectiveMass();
+		double theirs = other.effectiveMass();
+		boolean blow = !cooling && closing > 0.6;
+		// Between blows the heavier one keeps pushing, and the lighter one stays stopped
+		double loss = blow ? Impact.loss(mine, theirs, closing) : mine > theirs ? 0 : blocked * 20;
+		Vec3d after = car.getVelocity();
+		car.setVelocity(after.x + nx * (blocked - loss / 20), after.y, after.z + nz * (blocked - loss / 20));
+		if (!blow) {
+			return true;
+		}
+		float forward = (float) (-loss * (nx * fx + nz * fz));
+		float lateral = (float) (-loss * (nx * fz - nz * fx));
+		double felt = Impact.crushSpeed(mine, theirs, car.spec.stiffness(), closing);
+		car.impactCooldown = Math.max(felt, Impact.crushSpeed(theirs, mine, other.spec.stiffness(), closing)) < MIN_IMPACT ? 3 : 5;
+		if (loss >= MIN_IMPACT) {
+			tumble(forward, lateral, (float) loss);
+		}
+		float scale = (float) (felt / loss);
+		car.physics.report(forward * scale, lateral * scale, 0, 0, other);
+		return true;
 	}
 
 	public boolean isBladeDown() {

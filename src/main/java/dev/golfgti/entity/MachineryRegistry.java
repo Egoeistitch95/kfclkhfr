@@ -17,6 +17,13 @@ public final class MachineryRegistry {
 					.maxTrackingRange(10)
 					.trackingTickInterval(1)
 					.build("car_trailer"));
+	/** The body of someone a vehicle has killed. */
+	public static final EntityType<CorpseEntity> CORPSE = Registry.register(Registries.ENTITY_TYPE, GolfGti.id("corpse"),
+			EntityType.Builder.<CorpseEntity>create(CorpseEntity::new, SpawnGroup.MISC)
+					.dimensions(0.8f, 0.45f)
+					.maxTrackingRange(8)
+					.trackingTickInterval(2)
+					.build("corpse"));
 	public static final Item TRAILER_ITEM = Registry.register(Registries.ITEM, GolfGti.id("car_trailer"), new TrailerItem(new Item.Settings().maxCount(1)));
 
 	private MachineryRegistry() {

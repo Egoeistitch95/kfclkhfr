@@ -354,10 +354,15 @@ final class CarPhysics {
 	}
 
 	void report(float forward, float lateral, float vertical, float roof) {
+		report(forward, lateral, vertical, roof, null);
+	}
+
+	/** With another vehicle struck, forward and lateral say how hard this one was hit, as a speed into a wall. */
+	void report(float forward, float lateral, float vertical, float roof, GolfEntity struck) {
 		if (car.getWorld().isClient) {
-			clientImpactSender.send(forward, lateral, vertical, roof);
+			clientImpactSender.send(forward, lateral, vertical, roof, struck != null ? struck.getId() : -1);
 		} else {
-			car.crash.applyImpact(forward, lateral, vertical, roof, true);
+			car.crash.applyImpact(forward, lateral, vertical, roof, true, struck);
 		}
 	}
 

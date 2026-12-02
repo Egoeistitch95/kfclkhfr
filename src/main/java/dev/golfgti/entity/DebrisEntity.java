@@ -268,11 +268,13 @@ public class DebrisEntity extends Entity {
 			wanted = new Vec3d(wanted.x * 0.8, Math.max(wanted.y, -0.05), wanted.z * 0.8);
 		}
 		setVelocity(wanted);
-		move(MovementType.SELF, wanted);
+		// Vehicles stop it by their whole outline, not just the square round the cabin
+		Vec3d free = OutlineSweep.limitLoose(this, wanted);
+		move(MovementType.SELF, free);
 		Vec3d after = getVelocity();
 		// What it runs into throws it back with less than half its speed
-		double vx = after.x == 0 && wanted.x != 0 ? -wanted.x * 0.4 : after.x;
-		double vz = after.z == 0 && wanted.z != 0 ? -wanted.z * 0.4 : after.z;
+		double vx = free.x != wanted.x || after.x == 0 && wanted.x != 0 ? -wanted.x * 0.4 : after.x;
+		double vz = free.z != wanted.z || after.z == 0 && wanted.z != 0 ? -wanted.z * 0.4 : after.z;
 		double vy = after.y;
 		if (isOnGround()) {
 			vy = wanted.y < -0.18 ? -wanted.y * 0.35 : 0;
