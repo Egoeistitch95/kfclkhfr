@@ -117,7 +117,7 @@ bend with it in a crash, and go with the panel they are bolted to.
 
 ## Village car shop and garage
 
-Every village (plains, desert, savanna, snowy and taiga, each in its own materials) gets one **car shop** and one
+Since 1.19.0 every village (plains, desert, savanna, snowy and taiga, each in its own materials) gets one **car shop** and one
 **customization garage**, placed once per village wherever a plot is big enough.
 
 - **Car shop**: a glazed showroom on a chequered tile floor with cars on display, a forecourt, a price board and a
