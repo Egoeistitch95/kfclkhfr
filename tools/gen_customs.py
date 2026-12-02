@@ -2989,7 +2989,7 @@ def arc_points(cy, cz, r, a0, a1, n):
 
 
 def bike_fairings(mesh, stock):
-    lamp = stock.bounds(["lt_low"])
+    lamp = stock.bounds(["lt_low_fork"])
     yc = (lamp[0][1] + lamp[1][1]) / 2
     zl = lamp[1][2]
 
