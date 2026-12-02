@@ -130,8 +130,8 @@ final class BlockSmash {
 		}
 		float forward = (float) (-loss * (nx * fx + nz * fz));
 		float lateral = (float) (-loss * (nx * fz - nz * fx));
-		double felt = Impact.barrierSpeed(mine, theirs, closing);
-		car.impactCooldown = Math.max(felt, Impact.barrierSpeed(theirs, mine, closing)) < MIN_IMPACT ? 3 : 5;
+		double felt = Impact.crushSpeed(mine, theirs, car.spec.stiffness(), closing);
+		car.impactCooldown = Math.max(felt, Impact.crushSpeed(theirs, mine, other.spec.stiffness(), closing)) < MIN_IMPACT ? 3 : 5;
 		if (loss >= MIN_IMPACT) {
 			tumble(forward, lateral, (float) loss);
 		}

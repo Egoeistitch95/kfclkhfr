@@ -32,6 +32,28 @@ final class Impact {
 		return barrierSpeed / Math.sqrt(share(mine, theirs));
 	}
 
+	/** The part of a vehicle that is crushed where it is struck weighs no more than this, times its stiffness. */
+	static final double PANEL_MASS = 2500.0;
+
+	private static double crushFactor(double mine, double theirs, double stiffness) {
+		double reduced = mine * theirs / (mine + theirs);
+		return Math.min(1.0, Math.sqrt(reduced / Math.min(mine, PANEL_MASS * stiffness)));
+	}
+
+	/**
+	 * How hard a vehicle's bodywork is hit, as a speed into a wall. The energy of the meeting is taken up where the
+	 * two touch, and that part of a bus is no heavier than a car: its side is stove in by a car that hardly moves
+	 * the bus as a whole.
+	 */
+	static double crushSpeed(double mine, double theirs, double stiffness, double closing) {
+		return closing * crushFactor(mine, theirs, stiffness);
+	}
+
+	/** The closing speed that a crush speed came from. */
+	static double closingOfCrush(double mine, double theirs, double stiffness, double crushSpeed) {
+		return crushSpeed / crushFactor(mine, theirs, stiffness);
+	}
+
 	/**
 	 * What a creature weighs, from the room it takes up: some 85 kg for a player, 150 for a cow, 400 for a horse,
 	 * a tonne for a ravager. One that cannot be knocked back stands like so much more.

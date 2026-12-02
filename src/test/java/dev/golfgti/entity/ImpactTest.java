@@ -51,6 +51,20 @@ class ImpactTest {
 	}
 
 	@Test
+	void aCarStovesInTheSideOfABus() {
+		// A one-tonne car at 108 km/h: the bus as a whole is moved by under 3 m/s, but its side is hit as at 50 km/h
+		double bus = 10300;
+		double stiffness = Math.sqrt(3.0);
+		assertTrue(Impact.loss(bus, 1000, 30) < 3.0);
+		double crush = Impact.crushSpeed(bus, 1000, stiffness, 30);
+		assertTrue(crush > 12 && crush < 16);
+		assertEquals(30, Impact.closingOfCrush(bus, 1000, stiffness, crush), 1.0e-9);
+		// The car itself takes nearly all of it, and never more than the closing speed
+		assertTrue(Impact.crushSpeed(1000, bus, 1.0, 30) > 28);
+		assertTrue(Impact.crushSpeed(bus, 11000, stiffness, 30) <= 30);
+	}
+
+	@Test
 	void creaturesWeighWhatTheirSizeSuggests() {
 		assertEquals(84, Impact.bodyMass(0.6, 1.8, 0), 2);
 		assertTrue(Impact.bodyMass(0.9, 1.4, 0) > 120);

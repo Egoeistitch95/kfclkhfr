@@ -1,7 +1,9 @@
 package dev.golfgti.entity;
 
 import java.util.List;
+import net.minecraft.entity.Entity;
 import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
 
 /** Pure box-sweep maths for outline collision. */
 final class OutlineSweep {
@@ -58,5 +60,27 @@ final class OutlineSweep {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * What lies or flies loose on the road is stopped by vehicles outline to outline, so that wreckage does not
+	 * pass through the length of a bus. What is already within an outline, as a panel is when it comes off, is let out.
+	 */
+	static Vec3d limitLoose(Entity self, Vec3d wanted) {
+		if (wanted.x == 0 && wanted.z == 0) {
+			return wanted;
+		}
+		List<Box> mine = List.of(self.getBoundingBox());
+		double dx = wanted.x;
+		double dz = wanted.z;
+		for (GolfEntity car : self.getWorld().getEntitiesByClass(GolfEntity.class, self.getBoundingBox().stretch(wanted).expand(10.0), Entity::isAlive)) {
+			List<Box> theirs = car.outlineBoxes();
+			if (overlaps(mine, theirs, 0, 0)) {
+				continue;
+			}
+			dx = sweep(mine, theirs, true, dx, 0, 0);
+			dz = sweep(mine, theirs, false, dz, dx, 0);
+		}
+		return dx == wanted.x && dz == wanted.z ? wanted : new Vec3d(dx, wanted.y, dz);
 	}
 }

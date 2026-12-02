@@ -119,6 +119,12 @@ final class CrashDamage {
 		double up = scooped ? 0.3 + Math.min(0.4, closing * 0.016) : 0.1 + Math.min(0.12, closing * 0.004);
 		body.setVelocity(moving.x * 0.2 + fx * thrown, Math.max(moving.y, up), moving.z * 0.2 + fz * thrown);
 		body.velocityModified = true;
+		if (harm > 0) {
+			CorpseEntity.bleed(car.getWorld(), body.getPos().add(0, body.getHeight() * 0.6, 0), harm);
+		}
+		if (body.isDead()) {
+			CorpseEntity.leave(body, body.getVelocity(), harm / 20f);
+		}
 		if (gain > 5) {
 			body.removeAllPassengers();
 		}
@@ -164,6 +170,10 @@ final class CrashDamage {
 			return;
 		}
 		this.crushed.put(body, car.age);
+		CorpseEntity.bleed(car.getWorld(), body.getPos().add(0, 0.2, 0), harm);
+		if (body.isDead()) {
+			CorpseEntity.leave(body, body.getVelocity().multiply(0.2, 0, 0.2), 1f);
+		}
 		if (wheel) {
 			Vec3d moving = body.getVelocity();
 			body.setVelocity(moving.x * 0.2, Math.min(moving.y, 0), moving.z * 0.2);
@@ -209,14 +219,15 @@ final class CrashDamage {
 	 * The vehicle this one ran into takes its own share: how hard it is hit and how fast it is sent off both go by
 	 * the two weights, so a bulldozer sweeps a sports car away and is itself hardly moved by one.
 	 */
-	private void strike(GolfEntity other, float forward, float lateral, float severity) {
+	private void strike(GolfEntity other, float forward, float lateral, float severity, boolean crush) {
 		if (severity < 0.05f || other.isRemoved() || other.machinery.isCarried()) {
 			return;
 		}
 		double mine = car.effectiveMass();
 		double theirs = other.effectiveMass();
 		// No faster than the two were seen to go: a heavy vehicle's own small blow stands for a large closing speed
-		double closing = Math.min(Impact.closing(mine, theirs, severity), car.recentSpeed * 1.2 + other.recentSpeed + 5.0);
+		// What the car reports is how hard its own body was hit, or else, stopped as by a wall, the speed it lost
+		double closing = Math.min(crush ? Impact.closingOfCrush(mine, theirs, car.spec.stiffness(), severity) : severity, car.recentSpeed * 1.2 + other.recentSpeed + 5.0);
 		double yaw = Math.toRadians(car.getYaw());
 		double fx = -Math.sin(yaw);
 		double fz = Math.cos(yaw);
@@ -230,7 +241,7 @@ final class CrashDamage {
 		if (other.getControllingPassenger() instanceof PlayerEntity && other.getSpeed() * (ox * nx + oz * nz) < -1.0) {
 			return;
 		}
-		float blow = (float) Impact.barrierSpeed(theirs, mine, closing);
+		float blow = (float) Impact.crushSpeed(theirs, mine, other.spec.stiffness(), closing);
 		other.crash.struckNow = true;
 		try {
 			other.crash.applyImpact((float) (nx * ox + nz * oz) * blow, (float) (nx * oz - nz * ox) * blow, 0, 0, true, null);
@@ -512,6 +523,10 @@ final class CrashDamage {
 		double fx = -Math.sin(yaw);
 		double fz = Math.cos(yaw);
 		double way = solid ? -0.5 : 0.5;
+		if (solid && struck != null && struck.effectiveMass() > car.effectiveMass()) {
+			// Against something heavier there is no way on: what breaks off falls back from it
+			way = 0.15;
+		}
 		Vec3d thrown = new Vec3d((fx * forward + fz * lateral) / 20 * way, 0, (fz * forward - fx * lateral) / 20 * way);
 		float force = MathHelper.clamp(Math.max(severity / 30f, roof * 3f), 0.3f, 1.6f);
 		spawnDebris(broke, thrown, force, car.getChar());
@@ -545,7 +560,7 @@ final class CrashDamage {
 		}
 		if (solid && !car.vandal && !this.struckNow) {
 			if (struck != null) {
-				strike(struck, forward, lateral, severity);
+				strike(struck, forward, lateral, severity, true);
 			} else if (severity >= MIN_IMPACT) {
 				shuntOtherCars(forward, lateral, contactF, contactL);
 			}
@@ -637,8 +652,6 @@ final class CrashDamage {
 		double yaw = Math.toRadians(car.getYaw());
 		double fx = -Math.sin(yaw);
 		double fz = Math.cos(yaw);
-		double dvx = -(fx * forward + fz * lateral) * 0.8;
-		double dvz = -(fz * forward - fx * lateral) * 0.8;
 		Vec3d at = car.client.toWorld(contactL * 1.1 * car.spec.halfWidth, 0.8, contactF * 1.02 * (contactF > 0 ? car.spec.nose : -car.spec.tail));
 		Box reach = new Box(at.x - 0.9, at.y - 0.8, at.z - 0.9, at.x + 0.9, at.y + 0.8, at.z + 0.9);
 		// Whatever part of another vehicle was struck, however far that is from the square round its cabin
@@ -647,13 +660,8 @@ final class CrashDamage {
 			if (!other.getBoundingBox().intersects(reach) && other.outlineBoxes().stream().noneMatch(reach::intersects)) {
 				continue;
 			}
-			double otherYaw = Math.toRadians(other.getYaw());
-			double ox = -Math.sin(otherYaw);
-			double oz = Math.cos(otherYaw);
-			// What is heavier than this car takes less of the blow, in proportion
-			double weight = Math.min(1.0, car.effectiveMass() / other.effectiveMass());
-			other.applyImpact((float) ((dvx * ox + dvz * oz) * weight), (float) ((dvx * oz - dvz * ox) * weight), 0, 0, false);
-			other.crash.shove(dvx * weight * 0.6, dvz * weight * 0.6, 0f);
+			// This car was stopped as by a wall; the other takes its share by the two weights
+			strike(other, forward, lateral, MathHelper.sqrt(forward * forward + lateral * lateral), false);
 		}
 	}
 }
