@@ -135,6 +135,22 @@ public final class VehicleSpec {
 	public final boolean bike;
 	/** A light bar and a siren, worked by the equipment key: off, lights, lights and siren. */
 	public final boolean siren;
+	/** The highest ledge it climbs without stopping, in blocks: one for every vehicle but those built to climb. */
+	public final float step;
+	/** The speed in m/s above which a block-high step throws it into the air instead of being soaked up by its springs. */
+	public final float vaultSpeed;
+	/** How far a wheel moves up or down from where the body carries it, in blocks. */
+	public final float travel;
+	/** The depth of water in blocks that drowns the engine; in less, a vehicle that can wade (deeper than 0.9) is held back far less. */
+	public final double ford;
+	/**
+	 * How steeply the overhangs clear rising ground, as blocks of height per block of length beyond the hitbox (the
+	 * tangent of the approach angle). With none, the nose meets the second step of a terraced slope before the wheels
+	 * have climbed the first, and the slope stops the vehicle like a wall.
+	 */
+	public final double approach;
+	/** Three locking differentials, worked by the equipment key: open, centre, centre and rear, all three. */
+	public final boolean locks;
 	/** The vehicle whose workshop parts fit this one: its own id, unless it is another vehicle in a trim of its own. */
 	public final String kit;
 
@@ -219,6 +235,12 @@ public final class VehicleSpec {
 		this.antiLag = json.has("anti_lag") && json.get("anti_lag").getAsBoolean();
 		this.bike = json.has("bike") && json.get("bike").getAsBoolean();
 		this.siren = json.has("siren") && json.get("siren").getAsBoolean();
+		this.step = json.has("step") ? json.get("step").getAsFloat() : 1.0f;
+		this.vaultSpeed = json.has("vault_speed") ? json.get("vault_speed").getAsFloat() : GolfEntity.VAULT_SPEED;
+		this.travel = json.has("travel") ? json.get("travel").getAsFloat() : 0.16f;
+		this.ford = json.has("ford") ? json.get("ford").getAsDouble() : 0.9;
+		this.approach = json.has("approach") ? json.get("approach").getAsDouble() : 0.0;
+		this.locks = json.has("locks") && json.get("locks").getAsBoolean();
 		this.kit = json.has("kit") ? json.get("kit").getAsString() : this.id;
 		double[][] measured = outlines().get(this.id);
 		// Without a measured outline, a plain box as long and wide as the vehicle

@@ -6948,6 +6948,8 @@ import gen_newvehicles
 FLEET += gen_newvehicles.fleet(sys.modules[__name__])
 import gen_emergency
 FLEET += gen_emergency.fleet(sys.modules[__name__])
+import gen_offroad
+FLEET += gen_offroad.fleet(sys.modules[__name__])
 
 
 def prepare(v):
@@ -7134,6 +7136,7 @@ def _instances(mesh, steer=0.0, tool=None, pods=0.0):
     eye = np.eye(4)
     a = mesh["anchors"]
     inst = [(n, eye) for n in mesh["parts"] if n.endswith("_paint") and not n.startswith("tool") and not n.startswith("pod")]
+    inst += [(n, eye) for n in mesh["parts"] if n.startswith("axle_")]
     inst += [(n, eye) for n in ("body", "bonnet", "bumper_front", "bumper_rear", "door_l", "door_r", "door_rl", "door_rr", "hatch", "mirror_l", "mirror_r", "exhaust", "fork") if n in mesh["parts"]]
 
     def T(x, y, z):
@@ -7340,6 +7343,7 @@ RECIPES = {
 
 RECIPES.update(gen_newvehicles.RECIPES)
 RECIPES.update(gen_emergency.RECIPES)
+RECIPES.update(gen_offroad.RECIPES)
 
 
 def write_item_files(v):
@@ -7357,18 +7361,24 @@ def write_item_files(v):
 def write_lang():
     """Names, tooltips and messages for the fleet, merged into the language files."""
     extra = {
-        "en_us": {"itemGroup.golfgti.main": "Golf GTI Mk2 & Fleet", "key.golfgti.tool": "Lower Blade / Tip Body / Lights and Siren",
+        "en_us": {"itemGroup.golfgti.main": "Golf GTI Mk2 & Fleet", "key.golfgti.tool": "Lower Blade / Tip Body / Lights and Siren / Differential Locks",
                   "golfgti.msg.blade_on": "Blade lowered: drive forward to cut earth", "golfgti.msg.blade_off": "Blade raised",
                   "golfgti.msg.tipper_on": "Body raised: the load is tipped out behind", "golfgti.msg.tipper_off": "Body lowered",
                   "golfgti.msg.siren_lights": "Emergency lights on", "golfgti.msg.siren_on": "Emergency lights and siren on: hold the horn to yelp",
                   "golfgti.msg.siren_off": "Emergency lights and siren off", "golfgti.help.tool_siren": "Emergency lights / siren",
-                  "subtitles.golfgti.siren": "Siren wails"},
-        "ru_ru": {"itemGroup.golfgti.main": "Golf GTI Mk2 и автопарк", "key.golfgti.tool": "Опустить отвал / поднять кузов / маячки и сирена",
+                  "subtitles.golfgti.siren": "Siren wails",
+                  "golfgti.help.tool_locks": "Differential locks", "golfgti.msg.locks_0": "Differentials open",
+                  "golfgti.msg.locks_1": "Centre differential locked", "golfgti.msg.locks_2": "Centre and rear differentials locked",
+                  "golfgti.msg.locks_3": "All three differentials locked"},
+        "ru_ru": {"itemGroup.golfgti.main": "Golf GTI Mk2 и автопарк", "key.golfgti.tool": "Опустить отвал / поднять кузов / маячки и сирена / блокировки",
                   "golfgti.msg.blade_on": "Отвал опущен: двигайтесь вперёд, чтобы срезать грунт", "golfgti.msg.blade_off": "Отвал поднят",
                   "golfgti.msg.tipper_on": "Кузов поднят: груз высыпается назад", "golfgti.msg.tipper_off": "Кузов опущен",
                   "golfgti.msg.siren_lights": "Проблесковые маячки включены", "golfgti.msg.siren_on": "Маячки и сирена включены: удерживайте сигнал для «крякалки»",
                   "golfgti.msg.siren_off": "Маячки и сирена выключены", "golfgti.help.tool_siren": "Маячки / сирена",
-                  "subtitles.golfgti.siren": "Воет сирена"},
+                  "subtitles.golfgti.siren": "Воет сирена",
+                  "golfgti.help.tool_locks": "Блокировки дифференциалов", "golfgti.msg.locks_0": "Дифференциалы разблокированы",
+                  "golfgti.msg.locks_1": "Межосевой дифференциал заблокирован", "golfgti.msg.locks_2": "Межосевой и задний дифференциалы заблокированы",
+                  "golfgti.msg.locks_3": "Все три дифференциала заблокированы"},
     }
     for lang, suffix in (("en_us", ""), ("ru_ru", "_ru")):
         path = os.path.join(ASSETS, "lang/%s.json" % lang)

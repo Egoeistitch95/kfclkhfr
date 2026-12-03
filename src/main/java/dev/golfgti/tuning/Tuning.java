@@ -52,7 +52,7 @@ public final class Tuning {
 	 * for a spoiler, lift kits where a car is lowered, and tyres for mud rather than for the track.
 	 */
 	public static boolean offroader(VehicleSpec spec) {
-		return spec.kit.equals("pickup") || spec.kit.equals("crew_pickup");
+		return spec.kit.equals("pickup") || spec.kit.equals("crew_pickup") || spec.kit.equals("g_wagon");
 	}
 
 	/** A lorry: bull bar, sun visor and lamps over the cab, stacks, trims on its wheels, a livery on its body. */
@@ -150,6 +150,10 @@ public final class Tuning {
 				default -> "";
 			};
 		}
+		if (spec.kit.equals("g_wagon") && (slot == Slot.SPOILER || slot == Slot.BONNET)) {
+			// A wagon has a roof where a pickup has a bed; it takes the Defender's vents and raised intake
+			return slot == Slot.SPOILER ? "wagon" : "defender";
+		}
 		if (spec.kit.equals("crew_pickup") && (slot == Slot.SPOILER || slot == Slot.BONNET)) {
 			// The Defender carries a rack on its cab roof, and breathes through a snorkel
 			return "defender";
@@ -181,7 +185,7 @@ public final class Tuning {
 		boolean renamed = switch (variant) {
 			case "offroad" -> slot == Slot.SKIRTS || slot == Slot.SPOILER;
 			case "estate" -> slot == Slot.SPOILER;
-			case "defender" -> slot == Slot.SPOILER;
+			case "defender", "wagon" -> slot == Slot.SPOILER;
 			case "truck" -> slot == Slot.SKIRTS || slot == Slot.SPOILER || slot == Slot.BONNET || slot == Slot.LIVERY;
 			case "dozer" -> slot == Slot.FRONT_BUMPER || slot == Slot.REAR_BUMPER || slot == Slot.SPOILER || slot == Slot.BONNET;
 			case "rally" -> slot == Slot.SKIRTS || slot == Slot.SPOILER;
@@ -290,6 +294,8 @@ public final class Tuning {
 			"motorbike", prices(Slot.LIVERY, p(0, 3, 3, 4, 4), Slot.FRONT_BUMPER, p(0, 8, 14, 10, 6), Slot.REAR_BUMPER, p(0, 4, 5, 6),
 					Slot.SKIRTS, p(0, 6, 8, 7), Slot.SPOILER, p(0, 6, 8, 10, 8, 16), Slot.BONNET, p(0, 5, 6, 5),
 					Slot.WHEELS, p(0, 6, 8, 9, 8, 10), Slot.EXHAUST, p(0, 5, 8, 10, 14), Slot.SUSPENSION, p(0, 6, 10, 16)),
+			// No bed for the third exhaust's stacks to stand in; the roof takes a rack, bare or with lamps
+			"g_wagon", prices(Slot.SPOILER, p(0, 8, 14), Slot.EXHAUST, p(0, 5, 8)),
 			"car_trailer", prices(Slot.LIVERY, p(0, 3, 3, 4), Slot.FRONT_BUMPER, p(0, 5, 8, 6, 10), Slot.REAR_BUMPER, p(0, 4, 6, 6),
 					Slot.SKIRTS, p(0, 6, 8), Slot.SPOILER, p(0, 6, 5, 10), Slot.BONNET, p(0, 5, 6, 8), Slot.TYRES, p(0, 6, 8)));
 
@@ -705,6 +711,7 @@ public final class Tuning {
 			case "pickup" -> new float[] {-0.02f, -0.02f, -0.06f, -0.14f};
 			case "estate" -> new float[] {-0.04f, -0.07f, 0.0f, -0.03f};
 			case "crew_pickup" -> new float[] {-0.16f, -0.14f, -0.08f, -0.18f};
+			case "g_wagon" -> new float[] {0.10f, 0.08f, 0.0f, -0.16f};
 			case "box_truck" -> new float[] {-0.24f, -0.22f, -0.14f, -0.24f};
 			case "dump_truck" -> new float[] {-0.30f, -0.26f, -0.20f, -0.30f};
 			case "bulldozer" -> new float[] {-0.46f, -0.30f, 0.10f, -0.20f};

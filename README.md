@@ -308,6 +308,7 @@ driven the same way and has the same ignition, gearbox, lights, fuel, damage, ke
 | KrAZ-256B | 14.9 l V8 diesel, 240 hp | 6x4 | 2 | 54 | long bonnet between separate wings, rock body; **R** raises it and tips the load; since 1.12.0 modelled in detail inside and out: painted steel dashboard, brown vinyl, air cleaner and bonnet latches, tipping gear, springs and tanks |
 | Caterpillar D7G | 10.5 l diesel, 200 hp | tracks | 1 | 9 | three-speed gearbox, turns on the spot; under power it grinds down every breakable block in its way, walls and trees included, and climbs only the earth itself; **R** lowers the blade, which cuts shovel-diggable blocks too; since 1.12.0 modelled in detail: slatted radiator guard, engine doors, final drives, tanks on the fenders, ROPS frame, a worn blade with a bolted edge, and a platform with dials, a switch panel and levers |
 | Mercedes-Benz 190 E Police | 2.3 l, 136 PS | rear | 4 | 27 | since 1.22.0: the 190 E as a patrol car, white with a blue band and POLICE on the doors, a red and blue light bar on the roof; **R** switches on the lights, and again the siren |
+| Mercedes-Benz G 500 4x4² | 4.0 l V8 biturbo, 422 PS | all four, three locks | 5 | 36 | since 1.23.0: the upright box on portal axles and 22-inch wheels, carbon arch flares, indicators on the wing tops, the spare on the back door; built for the game's own terrain (see below); **R** locks the differentials one after another |
 
 ![Tipper body raised](docs/tipper.png)
 
@@ -346,6 +347,43 @@ the 190 E's parts. It has its own item and recipe
 ![The police car with its lights on at night](docs/police_car_night.png)
 
 ![The police car by day](docs/police_car.png)
+
+## The off-roader: Mercedes-Benz G 500 4x4²
+
+The rest of the fleet is at home on roads and on flat ground. On the terrain the game itself generates, three things
+stop a vehicle: a block-high step taken at more than 43 km/h throws it into the air and onto its roof; on a hillside
+of steps its nose meets the second step before its wheels have climbed the first, and the hill stops it like a wall;
+and water kills the engine. The G 500 4x4² (`golfgti:g_wagon`) is built for exactly that ground: 4.0 l V8 biturbo,
+422 PS, 3 t, permanent four-wheel drive on portal axles and 22-inch wheels.
+
+- **Steps at speed.** Its long springs soak up a block-high step at anything up to 108 km/h. On a test strip it took
+  one at about 100 km/h and went on accelerating; the Defender 130 hit the same step at 67 km/h, was thrown, and
+  came out of it at walking pace.
+- **Hillsides.** The nose rises with the front wheels, as far as its approach angle allows, so a terraced slope is
+  climbed step after step instead of being run into. From a standing start at the foot of a snowy hill it was eight
+  blocks up and twenty-six along in four seconds; the Defender stopped against the second step. A wall two blocks
+  high still stops it, and so does a tree.
+- **Ledges.** It climbs a block and a half in one go (a block with a slab or deep snow on it), where the others
+  climb one block.
+- **Water.** It wades 1.25 blocks deep with the engine running (the others drown at 0.9) and is held back far less
+  by shallow water. Deeper than that it stops like any other.
+- **Three differential locks** on the equipment key (**R**): centre, then rear as well, then all three, then open
+  again. Open, a wheel hanging in the air costs traction; locked, the wheels that still stand on something carry
+  the car, and loose ground gives a little more. The price is the real one: it turns wider with every lock that is
+  in. Each switch on the dashboard lights as its lock goes in.
+- **Axles that move.** Both axles are rigid, as on the real car, and are drawn as such: each rises, falls and swings
+  about its middle as its two wheels ride the ground, with its springs, twin dampers and portal gear cases, and the
+  wheels lean with it. Wheel travel is nearly twice that of the rest of the fleet.
+- A lamp bar over the windscreen comes on with main beam. Five seats, a load bay, the spare in its stainless cover
+  on the back door, side pipes ahead of the rear wheels.
+
+The workshop takes it in as an off-roader (bull bars, winch bumper, steps and flares, a raised air intake, lift kits,
+mud tyres, armour, engine stages) and has a roof rack for it, bare or with lamps, where a pickup has its bed. It has
+its own item and recipe, and the car dealer sells it for 96 emeralds.
+
+![The G 500 4x4²](docs/g_500_4x4.png)
+
+![Climbing a terraced hillside at 45 km/h](docs/g_500_4x4_climb.png)
 
 ## Controls
 
@@ -547,7 +585,7 @@ page, or from the `golf-gti-mod` artifact of a GitHub Actions run.
 To cut a release, set `mod_version` in `gradle.properties`, commit, then push a tag with the same number:
 
 ```
-git tag v1.22.1 && git push origin v1.22.1
+git tag v1.23.0 && git push origin v1.23.0
 ```
 
 The release workflow refuses a tag that differs from `mod_version`, builds the mod and attaches the jar to a new GitHub Release.

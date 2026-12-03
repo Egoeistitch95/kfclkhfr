@@ -121,7 +121,7 @@ final class CarClient {
 		for (int i = 0; i < 4; i++) {
 			car.prevWheelTravel[i] = car.wheelTravel[i];
 			double plane = targetY + (i < 2 ? 0.5 : -0.5) * (front - rear) + (i % 2 == 0 ? 0.5 : -0.5) * (left - right);
-			float target = ground ? (float) MathHelper.clamp(car.wheelGround[i] - plane, -0.16, 0.16) : -0.12f;
+			float target = ground ? (float) MathHelper.clamp(car.wheelGround[i] - plane, -car.spec.travel, car.spec.travel) : -0.75f * car.spec.travel;
 			car.wheelTravel[i] += (target - car.wheelTravel[i]) * 0.5f;
 			car.wheelContact[i] = ground && car.wheelGround[i] > car.getY() - 0.6;
 		}
@@ -190,9 +190,13 @@ final class CarClient {
 	}
 
 	double groundHeight(double x, double z) {
-		Vec3d from = new Vec3d(x, car.getY() + 1.1, z);
+		Vec3d from = new Vec3d(x, car.getY() + Math.max(1.1, car.spec.step + 0.1), z);
 		Vec3d to = new Vec3d(x, car.getY() - 1.3, z);
 		BlockHitResult hit = car.getWorld().raycast(new RaycastContext(from, to, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, car));
+		if (car.spec.approach > 0 && hit.getType() != HitResult.Type.MISS && hit.getPos().y >= from.y - 1e-6) {
+			// The ray began inside a block: a wall, not a step. A climber must not take it for ground to lift its nose onto.
+			return car.getY();
+		}
 		return hit.getType() == HitResult.Type.MISS ? car.getY() - (car.isOnGround() ? 1.0 : 0.0) : hit.getPos().y;
 	}
 

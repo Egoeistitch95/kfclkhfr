@@ -32,6 +32,10 @@ final class CarWheels {
 			}
 			return;
 		}
+		boolean rigid = CarMesh.hasAnchor("rigid_axles");
+		if (rigid && !fittedPass) {
+			drawAxles(car, tickDelta, matrices, consumer, light, dull, heave, wheelScale);
+		}
 		int count = 4;
 		while (CarMesh.hasAnchor("wheels." + count)) {
 			count++;
@@ -63,6 +67,10 @@ final class CarWheels {
 			matrices.translate(at[0], at[1] * wheelScale + travel - sag, at[2]);
 			if (wheelScale != 1f) {
 				matrices.scale(wheelScale, wheelScale, wheelScale);
+			}
+			if (rigid && axle < 4) {
+				// Both wheels of a rigid axle lean with its beam
+				matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(axleTilt(car, tickDelta, axle / 2)));
 			}
 			if (axle < 2 && !forked) {
 				matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(steer));
@@ -98,6 +106,39 @@ final class CarWheels {
 					CarMeshDraw.draw(bare ? "wheel_bare" : whole, matrices.peek(), consumer, light, NO_OVERLAY, dull, bloody, bloody, 1f);
 				}
 			}
+			matrices.pop();
+		}
+	}
+
+	/** How far a rigid axle is tipped by the ground under its two wheels, in degrees; positive with the left wheel up. */
+	static float axleTilt(GolfEntity car, float tickDelta, int pair) {
+		float left = MathHelper.lerp(tickDelta, car.prevWheelTravel[pair * 2], car.wheelTravel[pair * 2]);
+		float right = MathHelper.lerp(tickDelta, car.prevWheelTravel[pair * 2 + 1], car.wheelTravel[pair * 2 + 1]);
+		return (float) Math.toDegrees(Math.atan2(left - right, 2 * car.spec.track));
+	}
+
+	/**
+	 * Rigid axles (parts axle_0 and axle_1, each with an anchor at the middle of its beam): the whole axle, with its
+	 * springs and dampers, rises and falls with its two wheels and swings about its middle between them.
+	 */
+	private static void drawAxles(GolfEntity car, float tickDelta, MatrixStack matrices, VertexConsumer consumer, int light, float dull, float heave, float wheelScale) {
+		for (int pair = 0; pair < 2; pair++) {
+			String part = "axle_" + pair;
+			if (!CarMesh.has(part) || !CarMesh.hasAnchor(part)) {
+				continue;
+			}
+			if (car.isBroken(pair == 0 ? GolfEntity.P_FRONT_CLIP : GolfEntity.P_REAR_CLIP) && (pair == 0 ? car.frontWheelsGo() : car.rearWheelsGo())) {
+				continue;
+			}
+			float[] at = CarMesh.anchor(part);
+			float left = MathHelper.lerp(tickDelta, car.prevWheelTravel[pair * 2], car.wheelTravel[pair * 2]);
+			float right = MathHelper.lerp(tickDelta, car.prevWheelTravel[pair * 2 + 1], car.wheelTravel[pair * 2 + 1]);
+			float lift = (left + right) / 2f - heave + CarMesh.anchor("wheel_radius")[0] * (wheelScale - 1f);
+			matrices.push();
+			matrices.translate(at[0], at[1] + lift, at[2]);
+			matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(axleTilt(car, tickDelta, pair)));
+			matrices.translate(-at[0], -at[1], -at[2]);
+			CarMeshDraw.draw(part, matrices.peek(), consumer, light, NO_OVERLAY, dull, dull, dull, 1f);
 			matrices.pop();
 		}
 	}

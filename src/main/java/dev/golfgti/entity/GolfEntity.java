@@ -595,6 +595,11 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 		return this.dataTracker.get(FLAGS);
 	}
 
+	/** How many differentials are locked: 0 none, 1 the centre, 2 the rear as well, 3 all three. The two equipment bits count them. */
+	public int lockLevel() {
+		return this.spec.locks ? (hasSwitch(F_TOOL) ? 1 : 0) + (hasSwitch(F_SIREN) ? 2 : 0) : 0;
+	}
+
 	public boolean hasSwitch(int flag) {
 		return (getFlags() & flag) != 0;
 	}
@@ -1165,7 +1170,7 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 
 	@Override
 	public float getStepHeight() {
-		return isUpset() ? 0.3f : 1.0f;
+		return isUpset() ? 0.3f : this.spec.step;
 	}
 
 	@Override
@@ -1193,7 +1198,7 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 		if (engine == ENGINE_CRANKING && --this.crankTicks <= 0) {
 			// A damaged engine may need several attempts
 			float health = getEngineHealth();
-			boolean fires = getFuel() > 0 && getFluidHeight(FluidTags.WATER) < 0.9 && health > 0.05f && this.random.nextFloat() < 0.35f + health * 1.3f;
+			boolean fires = getFuel() > 0 && getFluidHeight(FluidTags.WATER) < this.spec.ford && health > 0.05f && this.random.nextFloat() < 0.35f + health * 1.3f;
 			this.dataTracker.set(ENGINE, fires ? ENGINE_RUNNING : ENGINE_OFF);
 			if (fires && getControllingPassenger() == null) {
 				this.rpm = (float) this.spec.rpm(1400);
@@ -1202,7 +1207,7 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 			double kw = torqueAt(this.rpm) * this.throttle * this.rpm / 9549.0;
 			float fuel = getFuel() - (float) ((0.00028 * this.spec.fuelIdle + kw * 0.000105 * this.spec.fuelPower) / 20);
 			this.dataTracker.set(FUEL, Math.max(0f, fuel));
-			if (fuel <= 0 || getFluidHeight(FluidTags.WATER) > 0.9) {
+			if (fuel <= 0 || getFluidHeight(FluidTags.WATER) > this.spec.ford) {
 				this.dataTracker.set(ENGINE, ENGINE_OFF);
 				playSound(SoundEvents.BLOCK_FIRE_EXTINGUISH, 0.6f, 0.7f);
 			}
@@ -1215,7 +1220,7 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 			setSwitch(F_HORN, false);
 		}
 		// A patrol car left standing keeps its lights going, but not its siren
-		if (getControllingPassenger() == null && hasSwitch(F_SIREN)) {
+		if (this.spec.siren && getControllingPassenger() == null && hasSwitch(F_SIREN)) {
 			setSwitch(F_SIREN, false);
 		}
 

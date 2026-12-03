@@ -1873,6 +1873,36 @@ def defender(atlas, vehicle):
     return mesh
 
 
+def g_wagon(atlas, vehicle):
+    """The G takes the Ram's bumpers, steps, vents and pipes and the Defender's snorkel; where a pickup has a bed it has a roof, for a rack."""
+    stock = Stock(vehicle)
+    mesh = Mesh(atlas)
+    wheel_at = stock.anchors["wheels"]
+    radius = stock.anchors["wheel_radius"]
+    truck_front(mesh, stock)
+    truck_rear(mesh, stock)
+    # The steps run from arch to arch: truck_steps ends them a little ahead of where a bed would begin
+    truck_steps(mesh, stock, wheel_at, radius, (wheel_at[2][2] + radius + 0.14,))
+    coupe_bonnets(mesh, stock)
+    coupe_exhausts(mesh, stock)
+    coupe_neon(mesh, stock, wheel_at, radius)
+    for part in ("bonnet_2", "bonnet_2_paint", "exhaust_3"):
+        mesh.parts.pop(part, None)
+    snorkel(mesh, "bonnet_2", stock)
+    shell = ("body_paint", "body")
+    top, zf, zr = roof_span(stock, names=shell)
+    half = stock.side(shell, (zf + zr) / 2, top - 0.2, top + 0.1, 0.8) - 0.12
+    for part in ("spoiler_1", "spoiler_2"):
+        mesh.begin(part, (0.0, top - 0.3, (zf + zr) / 2))
+        y = roof_basket(mesh, part, stock, zf - 0.55, zr + 0.30, half, names=shell)
+    for lx in (-0.45, -0.15, 0.15, 0.45):
+        rally_lamp(mesh, "spoiler_2", lx, y + 0.235, zf - 0.45)
+    wheels(mesh, "tread_mud")
+    brakes(mesh)
+    size_wheels(mesh, stock, radius)
+    return mesh
+
+
 def estate_roof(mesh, stock):
     """An estate carries its extras on the roof: a spoiler over the tailgate, a rack, a roof box in the car's colour."""
     top, zf, zr = roof_span(stock)
@@ -3607,7 +3637,7 @@ def trailer(atlas, vehicle):
 # with its off-road parts. "bed" has what is in the spoiler slot drawn on the body: in a load bed, or on an estate's roof.
 FITTED = {"coupe": (fitted, {"additive": 1}), "saloon": (fitted, {"additive": 1}), "pickup": (fitted_offroad, {"additive": 1, "bed": 1}),
           "estate": (lambda atlas, vehicle: fitted(atlas, vehicle, estate_roof), {"additive": 1, "bed": 1}),
-          "crew_pickup": (defender, {"additive": 1, "bed": 1}),
+          "crew_pickup": (defender, {"additive": 1, "bed": 1}), "g_wagon": (g_wagon, {"additive": 1, "bed": 1}),
           # "tool_livery": the livery's parts ride on the tipper body; "tool_front": the front slot's parts on the blade
           "box_truck": (lorry, {"additive": 1, "bed": 1, "roof": 1}), "dump_truck": (lorry, {"additive": 1, "bed": 1, "tool_livery": 1, "roof": 1}),
           # "roof": what is in the bonnet slot stands on the cab or the canopy, and stays there when the bonnet is lifted
