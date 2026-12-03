@@ -244,6 +244,49 @@ Monza's layout is drawn from the shape of the circuit, not surveyed: the order, 
 corners and straights are the real ones, the chicanes are opened out to what an eleven-block road can turn, and it
 is flat, as the real one very nearly is.
 
+## The city
+
+Since 1.21.0 a whole city to drive in is built by a command, the way the race tracks are:
+
+```
+/function golfgti:city
+```
+
+Stand where its middle should be, on flat ground, with operator rights or cheats on, and stay there until the chat
+says it is built (well under a minute). It is 576 blocks square, clears 72 blocks of air over the site and replaces
+the ground under it, so use a flat world or somewhere you can spare. When it is done you stand in a car park by the
+roundabout among cars that are anybody's to take.
+
+![Plan of the city](docs/city.png)
+
+- **The Ring** is a dual carriageway round the whole city, 1,767 blocks to the lap: long straights past the
+  towers, sweepers along the sea front, two river bridges. A **Timing Line** across it and two **Sector Markers**
+  time your laps as on the circuits. Its grass median can be driven over, and streets join it all the way round.
+- **The pass** climbs the hill in the north-west: 518 blocks from the Ring to the centre, through hairpins to a
+  lookout twenty blocks up and down the other side, with rails where the ground falls away. It rises in half-block
+  steps, which the cars take at speed without leaving the road.
+- **The tunnel** goes straight through the same hill, 140 blocks under it, lit.
+- **The centre** is a grid of two-lane streets between sixty glass towers whose windows are lit at night, with a
+  roundabout round an obelisk, a park with a pond, zebra crossings at the junctions, street lamps and trees tall
+  enough for the bus.
+- **The old town** lies south of the river under tiled roofs. Five bridges cross the river; the two on Hill Street
+  and West Bridge Street are humpbacked.
+- **The harbour** has sheds, stacks of containers, a dump truck and a bulldozer, and a lighthouse on a mole where
+  the river meets the sea. A beach with palms runs along the sea front.
+- On Third Street stand a **filling station** with four pumps under a canopy, the **customs garage** with its
+  workbench and the Garage Mechanic, and the **car shop** with the Car Dealer at his desk.
+
+![The centre](docs/city_centre.png)
+
+![The pass](docs/city_pass.png)
+
+![The old town from the humpbacked bridge](docs/city_old_town.png)
+
+![The centre at night](docs/city_night.png)
+
+About thirty vehicles stand about the city, a bus at its stop and lorries in the harbour among them. Building the
+city again in the same place replaces them and the two shopkeepers.
+
 ## The fleet
 
 Since 1.4.0 the Golf has company, and since 1.5.0 each of the others is modelled on a real vehicle of the same years:
@@ -478,7 +521,7 @@ page, or from the `golf-gti-mod` artifact of a GitHub Actions run.
 To cut a release, set `mod_version` in `gradle.properties`, commit, then push a tag with the same number:
 
 ```
-git tag v1.20.12 && git push origin v1.20.12
+git tag v1.21.0 && git push origin v1.21.0
 ```
 
 The release workflow refuses a tag that differs from `mod_version`, builds the mod and attaches the jar to a new GitHub Release.
