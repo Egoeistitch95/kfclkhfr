@@ -170,7 +170,7 @@ public final class CarMesh {
 
 	/**
 	 * The workshop's parts (tools/gen_customs.py) join a car's own, as mod_<part>; they are drawn with their own atlas.
-	 * The Golf's are in golf_customs.json, any other car's in <id>_customs.json.
+	 * The Golf's are in golf_customs.json, any other car's in <id>_customs.json, by the id of the vehicle whose kit it takes.
 	 */
 	private static void loadCustoms(ResourceManager manager) {
 		for (VehicleSpec spec : VehicleSpec.all()) {
@@ -179,7 +179,7 @@ public final class CarMesh {
 			for (int i = 1; shell != null && i < shell.length; i += i % QUAD_FLOATS == 16 ? 8 : 5) {
 				model.top = Math.max(model.top, shell[i]);
 			}
-			Identifier location = GolfGti.id("models/entity/" + (spec == VehicleSpec.GOLF ? "golf" : spec.id) + "_customs.json");
+			Identifier location = GolfGti.id("models/entity/" + (spec == VehicleSpec.GOLF ? "golf" : spec.kit) + "_customs.json");
 			if (manager.getResource(location).isEmpty()) {
 				continue;
 			}

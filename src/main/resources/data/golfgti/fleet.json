@@ -1432,7 +1432,8 @@
     1.1,
     1.56
    ],
-   "siren": true
+   "siren": true,
+   "kit": "saloon"
   }
  ]
 }

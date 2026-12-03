@@ -21,7 +21,7 @@ public final class Tuning {
 
 	/** The workshop takes in what it has parts for: the Golf, every vehicle of the fleet, and the car trailer. */
 	public static boolean fits(VehicleSpec spec) {
-		return spec == VehicleSpec.GOLF || switch (spec.id) {
+		return spec == VehicleSpec.GOLF || switch (spec.kit) {
 			case "coupe", "saloon", "estate" -> true;
 			default -> offroader(spec) || truck(spec) || dozer(spec) || rally(spec) || bus(spec) || bike(spec) || trailer(spec);
 		};
@@ -29,12 +29,12 @@ public final class Tuning {
 
 	/** A rally hatchback: arch extensions, a roof scoop, an adjustable wing, gravel tyres and a long-travel kit. */
 	public static boolean rally(VehicleSpec spec) {
-		return spec.id.equals("rally_car");
+		return spec.kit.equals("rally_car");
 	}
 
 	/** The coach: bull bars and roof gear, visors and lamps, its livery on the flanks, air suspension. */
 	public static boolean bus(VehicleSpec spec) {
-		return spec.id.equals("bus");
+		return spec.kit.equals("bus");
 	}
 
 	/** A motorcycle: fairings, bars, seats, luggage, crash bars and shocks for the parts a car has bumpers, a bonnet and sills for. */
@@ -44,7 +44,7 @@ public final class Tuning {
 
 	/** The car trailer, which has paint, wheels, mudguards, a deck, ramps and fittings but no engine. */
 	public static boolean trailer(VehicleSpec spec) {
-		return spec.id.equals("car_trailer");
+		return spec.kit.equals("car_trailer");
 	}
 
 	/**
@@ -52,12 +52,12 @@ public final class Tuning {
 	 * for a spoiler, lift kits where a car is lowered, and tyres for mud rather than for the track.
 	 */
 	public static boolean offroader(VehicleSpec spec) {
-		return spec.id.equals("pickup") || spec.id.equals("crew_pickup");
+		return spec.kit.equals("pickup") || spec.kit.equals("crew_pickup");
 	}
 
 	/** A lorry: bull bar, sun visor and lamps over the cab, stacks, trims on its wheels, a livery on its body. */
 	public static boolean truck(VehicleSpec spec) {
-		return spec.id.equals("box_truck") || spec.id.equals("dump_truck");
+		return spec.kit.equals("box_truck") || spec.kit.equals("dump_truck");
 	}
 
 	/** The crawler has blades, a ripper and guards of its own, and no wheels to dress. */
@@ -124,7 +124,7 @@ public final class Tuning {
 	/** Which set of names a slot's options go by on this vehicle: "" for the Golf's. */
 	private static String variant(VehicleSpec spec, Slot slot) {
 		if (slot == Slot.ENGINE) {
-			return spec == VehicleSpec.GOLF ? "" : spec.id;
+			return spec == VehicleSpec.GOLF ? "" : spec.kit;
 		}
 		if (rally(spec)) {
 			return switch (slot) {
@@ -150,7 +150,7 @@ public final class Tuning {
 				default -> "";
 			};
 		}
-		if (spec.id.equals("crew_pickup") && (slot == Slot.SPOILER || slot == Slot.BONNET)) {
+		if (spec.kit.equals("crew_pickup") && (slot == Slot.SPOILER || slot == Slot.BONNET)) {
 			// The Defender carries a rack on its cab roof, and breathes through a snorkel
 			return "defender";
 		}
@@ -172,7 +172,7 @@ public final class Tuning {
 				default -> "";
 			};
 		}
-		return spec.id.equals("estate") && slot == Slot.SPOILER ? "estate" : "";
+		return spec.kit.equals("estate") && slot == Slot.SPOILER ? "estate" : "";
 	}
 
 	/** The slot's own name, where a vehicle's set of parts changes what the slot holds. */
@@ -311,7 +311,7 @@ public final class Tuning {
 	}
 
 	private static int[] own(VehicleSpec spec, Slot slot) {
-		java.util.Map<Slot, int[]> own = OWN.get(spec.id);
+		java.util.Map<Slot, int[]> own = OWN.get(spec.kit);
 		return own == null ? null : own.get(slot);
 	}
 
@@ -441,7 +441,7 @@ public final class Tuning {
 	/** How far the body sits below its standard ride height, in metres. */
 	/** Negative for a truck on a lift kit. */
 	public static float rideDrop(VehicleSpec spec, long mods) {
-		Kit kit = KITS.get(spec.id);
+		Kit kit = KITS.get(spec.kit);
 		if (kit != null) {
 			return kit.drop[at(Slot.SUSPENSION.of(mods), kit.drop.length)];
 		}
@@ -449,7 +449,7 @@ public final class Tuning {
 	}
 
 	public static double cornering(VehicleSpec spec, long mods) {
-		Kit kit = KITS.get(spec.id);
+		Kit kit = KITS.get(spec.kit);
 		if (kit != null) {
 			return kit.cornering[at(Slot.SUSPENSION.of(mods), kit.cornering.length)];
 		}
@@ -457,7 +457,7 @@ public final class Tuning {
 	}
 
 	public static float bodyRoll(VehicleSpec spec, long mods) {
-		Kit kit = KITS.get(spec.id);
+		Kit kit = KITS.get(spec.kit);
 		if (kit != null) {
 			return kit.roll[at(Slot.SUSPENSION.of(mods), kit.roll.length)];
 		}
@@ -480,7 +480,7 @@ public final class Tuning {
 			return RALLY_WING[at(Slot.SPOILER.of(mods), RALLY_WING.length)];
 		}
 		// An estate's rack and roof box press nothing down; only its roof spoiler does
-		return spec.id.equals("estate") ? (Slot.SPOILER.of(mods) == 1 ? WING_GRIP[1] : 0) : WING_GRIP[at(Slot.SPOILER.of(mods), WING_GRIP.length)];
+		return spec.kit.equals("estate") ? (Slot.SPOILER.of(mods) == 1 ? WING_GRIP[1] : 0) : WING_GRIP[at(Slot.SPOILER.of(mods), WING_GRIP.length)];
 	}
 
 	/** Vehicles whose suspension slot holds lift kits and whose tyres are chosen for mud: off-road trucks and lorries. */
@@ -501,7 +501,7 @@ public final class Tuning {
 		if (lifted(spec)) {
 			return MUD_OFFROAD[Slot.TYRES.of(mods)] + LIFT_OFFROAD[Slot.SUSPENSION.of(mods)];
 		}
-		Kit kit = KITS.get(spec.id);
+		Kit kit = KITS.get(spec.kit);
 		double tyres = bus(spec) ? BUS_OFFROAD[at(Slot.TYRES.of(mods), BUS_OFFROAD.length)] : TYRE_OFFROAD[Slot.TYRES.of(mods)];
 		return kit == null ? tyres : tyres + kit.offroad[at(Slot.SUSPENSION.of(mods), kit.offroad.length)];
 	}
@@ -510,7 +510,7 @@ public final class Tuning {
 		if (lifted(spec)) {
 			return 1 + 0.25 * LIFT[Slot.SUSPENSION.of(mods)];
 		}
-		if (spec.id.equals("estate")) {
+		if (spec.kit.equals("estate")) {
 			// A rack or a box on the roof stands in the wind
 			return 1 + new double[] {0, 0, 0.03, 0.05}[at(Slot.SPOILER.of(mods), 4)];
 		}
@@ -574,7 +574,7 @@ public final class Tuning {
 				Integer option = wanted.get(slot);
 				if (option != null && option > 0 && option < options(spec, slot)) {
 					// An estate's roof options are a rack and a box: only the first is a wing
-					out.put(slot, spec.id.equals("estate") && slot == Slot.SPOILER ? Math.min(option, 1) : option);
+					out.put(slot, spec.kit.equals("estate") && slot == Slot.SPOILER ? Math.min(option, 1) : option);
 				}
 			}
 			return out;
@@ -699,7 +699,7 @@ public final class Tuning {
 	 * with soft ground as a fifth; a standard Golf is the yardstick.
 	 */
 	public static float[] stats(VehicleSpec spec, long mods) {
-		float[] start = switch (spec.id) {
+		float[] start = switch (spec.kit) {
 			case "coupe" -> new float[] {0.16f, 0.14f, 0.08f, 0.10f};
 			case "saloon" -> new float[] {0.03f, -0.03f, 0.03f, 0.02f};
 			case "pickup" -> new float[] {-0.02f, -0.02f, -0.06f, -0.14f};

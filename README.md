@@ -339,7 +339,8 @@ on the roof: red on the driver's side, blue on the other. **R** steps through th
 3. **Off.**
 
 Getting out leaves the lights flashing and stops the siren. The light bar is part of the roof: it is crushed with
-it, and goes with it if the roof is torn off. In everything else the car is a 190 E. It has its own item and recipe
+it, and goes with it if the roof is torn off. In everything else the car is a 190 E, and the workshop fits it with
+the 190 E's parts. It has its own item and recipe
 (a redstone lamp and a note block among the iron), the car dealer sells it, and one stands in the city's car park.
 
 ![The police car with its lights on at night](docs/police_car_night.png)

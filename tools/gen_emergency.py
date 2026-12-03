@@ -101,7 +101,7 @@ def police_entry():
              tip="2.3 l · 136 PS · light bar and siren", tip_ru="2,3 л · 136 л.с. · проблесковые маячки и сирена")
     v["spec"] = dict(saloon["spec"], mass=1180, litres=2.3, color=0xF2F2EE,
                      curve=[[0, 100], [800, 150], [2000, 190], [3500, 205], [4500, 198], [5100, 187.5], [6000, 155], [6500, 110]],
-                     extra=dict(siren=True))
+                     extra=dict(siren=True, kit="saloon"))
     return v
 
 
