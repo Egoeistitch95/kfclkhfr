@@ -167,6 +167,11 @@ public class DebrisRenderer extends EntityRenderer<DebrisEntity> {
 				CarMeshDraw.draw(panels[i] + "_paint", entry, paint, light, NO_OVERLAY, red, green, blue, 1f);
 			}
 		}
+		// Pop-up headlamps stay in the nose, shut. Their paint goes in before the next layer is asked for, which ends this one
+		boolean pods = section == CarMesh.SECTION_FRONT && CarMesh.has("pod");
+		if (pods) {
+			CarMeshDraw.draw("pod_paint", entry, paint, light, NO_OVERLAY, red, green, blue, 1f);
+		}
 		VertexConsumer solid = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(texture));
 		CarMeshDraw.draw("body_paint", entry, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
 		CarMeshDraw.draw("body", entry, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
@@ -179,9 +184,7 @@ public class DebrisRenderer extends EntityRenderer<DebrisEntity> {
 		if (section == CarMesh.SECTION_REAR && (gone & DebrisEntity.NO_EXHAUST) == 0) {
 			CarMeshDraw.draw("exhaust", entry, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
 		}
-		if (section == CarMesh.SECTION_FRONT && CarMesh.has("pod")) {
-			// Pop-up headlamps stay in the nose, shut
-			CarMeshDraw.draw("pod_paint", entry, paint, light, NO_OVERLAY, red, green, blue, 1f);
+		if (pods) {
 			CarMeshDraw.draw("pod_paint", entry, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
 			CarMeshDraw.draw("pod", entry, solid, light, NO_OVERLAY, dull, dull, dull, 1f);
 		}
