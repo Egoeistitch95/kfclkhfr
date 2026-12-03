@@ -173,12 +173,12 @@ public final class QualityClient {
 
 	/** Keys that only make sense on some vehicles; every other key, including any added later, is always listed. */
 	private static boolean fits(String name, VehicleSpec spec) {
-		return !name.equals("tool") || spec.tool != VehicleSpec.TOOL_NONE;
+		return !name.equals("tool") || spec.tool != VehicleSpec.TOOL_NONE || spec.siren;
 	}
 
 	private static Text label(String translationKey, GolfEntity car) {
 		if (car != null && translationKey.equals(PREFIX + "tool")) {
-			return Text.translatable(car.spec.tool == VehicleSpec.TOOL_BLADE ? "golfgti.help.tool_blade" : "golfgti.help.tool_tipper");
+			return Text.translatable(car.spec.siren ? "golfgti.help.tool_siren" : car.spec.tool == VehicleSpec.TOOL_BLADE ? "golfgti.help.tool_blade" : "golfgti.help.tool_tipper");
 		}
 		return Text.translatable(translationKey);
 	}

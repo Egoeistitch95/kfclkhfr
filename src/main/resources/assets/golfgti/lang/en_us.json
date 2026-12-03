@@ -91,7 +91,7 @@
   "golfgti.msg.pump_no_car": "No car within reach of the hose",
   "golfgti.msg.pump_engine": "Switch the engine off first",
   "golfgti.msg.pump_full": "The tank is full",
-  "key.golfgti.tool": "Lower Blade / Tip Body",
+  "key.golfgti.tool": "Lower Blade / Tip Body / Lights and Siren",
   "golfgti.msg.blade_on": "Blade lowered: drive forward to cut earth",
   "golfgti.msg.blade_off": "Blade raised",
   "golfgti.msg.tipper_on": "Body raised: the load is tipped out behind",
@@ -799,5 +799,13 @@
   "golfgti.customs.tyres_trailer.0": "Standard Road",
   "golfgti.customs.tyres_trailer.1": "All-Terrain",
   "golfgti.customs.tyres_trailer.2": "Mud-Terrain",
-  "golfgti.customs.slot.livery_trailer": "Livery"
+  "golfgti.customs.slot.livery_trailer": "Livery",
+  "golfgti.msg.siren_lights": "Emergency lights on",
+  "golfgti.msg.siren_on": "Emergency lights and siren on: hold the horn to yelp",
+  "golfgti.msg.siren_off": "Emergency lights and siren off",
+  "golfgti.help.tool_siren": "Emergency lights / siren",
+  "subtitles.golfgti.siren": "Siren wails",
+  "entity.golfgti.police_car": "Mercedes-Benz 190 E Police",
+  "item.golfgti.police_car": "Mercedes-Benz 190 E Police",
+  "item.golfgti.police_car.tooltip.1": "2.3 l · 136 PS · light bar and siren"
 }

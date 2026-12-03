@@ -50,6 +50,9 @@ final class CarLamps {
 		if (blink && car.isSignalling(false)) {
 			lamp("lt_right", body, glow, 1f, intact);
 		}
+		if (car.spec.siren && car.hasSwitch(GolfEntity.F_TOOL) && !car.isBroken(GolfEntity.P_ROOF) && car.getChar() < 0.5f) {
+			lightBar(car, body, glow, light);
+		}
 		if (lights == GolfEntity.LIGHTS_LOW) {
 			// Beams are faint in daylight and strong in the dark
 			float sky = LightmapTextureManager.getSkyLightCoordinates(light) / 15f;
@@ -60,6 +63,25 @@ final class CarLamps {
 				lamp("beam_high", body, glow, strength, intact, bulb);
 			}
 		}
+	}
+
+	/**
+	 * The light bar: each half flashes twice, then the other, eight ticks a side. Its lenses glow at full strength by
+	 * day too; the light they throw on the road shows in the dark.
+	 */
+	private static void lightBar(GolfEntity car, MatrixStack.Entry body, VertexConsumer glow, int light) {
+		int step = Math.floorMod(car.age, 16);
+		if (step % 4 >= 2) {
+			return;
+		}
+		boolean left = step < 8;
+		String side = left ? "l" : "r";
+		CarMeshDraw.drawLamps("lt_siren_" + side, body, glow, FULL_BRIGHT, NO_OVERLAY, 1f, CarMesh.ALL, false);
+		float sky = LightmapTextureManager.getSkyLightCoordinates(light) / 15f;
+		float day = car.getWorld() instanceof ClientWorld world ? world.getSkyBrightness(1f) : 1f;
+		float strength = 0.12f + 0.88f * (1f - sky * day);
+		CarMeshDraw.drawLamps("beam_siren_" + side, body, glow, FULL_BRIGHT, NO_OVERLAY, strength * (left ? 1f : 0.2f), strength * (left ? 0.12f : 0.4f),
+				strength * (left ? 0.1f : 1f), CarMesh.ALL, false);
 	}
 
 	private void lamp(String part, MatrixStack.Entry body, VertexConsumer glow, float strength, int quadrants, int bulb) {

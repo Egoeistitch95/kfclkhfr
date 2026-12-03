@@ -47,6 +47,7 @@ public final class Dealership {
 		PRICES.put("estate", 22);
 		PRICES.put("golf_gti", 30);
 		PRICES.put("coupe", 38);
+		PRICES.put("police_car", 34);
 		PRICES.put("pickup", 46);
 		PRICES.put("crew_pickup", 58);
 		PRICES.put("box_truck", 120);

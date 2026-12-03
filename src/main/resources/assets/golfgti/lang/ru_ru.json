@@ -91,7 +91,7 @@
   "golfgti.msg.pump_no_car": "В пределах шланга нет машины",
   "golfgti.msg.pump_engine": "Сначала заглушите двигатель",
   "golfgti.msg.pump_full": "Бак полон",
-  "key.golfgti.tool": "Опустить отвал / поднять кузов",
+  "key.golfgti.tool": "Опустить отвал / поднять кузов / маячки и сирена",
   "golfgti.msg.blade_on": "Отвал опущен: двигайтесь вперёд, чтобы срезать грунт",
   "golfgti.msg.blade_off": "Отвал поднят",
   "golfgti.msg.tipper_on": "Кузов поднят: груз высыпается назад",
@@ -799,5 +799,13 @@
   "golfgti.customs.tyres_trailer.0": "Стандартные дорожные",
   "golfgti.customs.tyres_trailer.1": "Вездеходные",
   "golfgti.customs.tyres_trailer.2": "Грязевые",
-  "golfgti.customs.slot.livery_trailer": "Оформление"
+  "golfgti.customs.slot.livery_trailer": "Оформление",
+  "golfgti.msg.siren_lights": "Проблесковые маячки включены",
+  "golfgti.msg.siren_on": "Маячки и сирена включены: удерживайте сигнал для «крякалки»",
+  "golfgti.msg.siren_off": "Маячки и сирена выключены",
+  "golfgti.help.tool_siren": "Маячки / сирена",
+  "subtitles.golfgti.siren": "Воет сирена",
+  "entity.golfgti.police_car": "Mercedes-Benz 190 E, полиция",
+  "item.golfgti.police_car": "Mercedes-Benz 190 E, полиция",
+  "item.golfgti.police_car.tooltip.1": "2,3 л · 136 л.с. · проблесковые маячки и сирена"
 }

@@ -3229,7 +3229,7 @@ summon golfgti:rally_car ~120.5 ~ ~-87.0 {Rotation:[180.0f,0f],PersistenceRequir
 summon golfgti:pickup ~128.5 ~ ~-87.0 {Rotation:[180.0f,0f],PersistenceRequired:1b,Tags:["golfgti_city"],Color:2788492}
 summon golfgti:crew_pickup ~136.5 ~ ~-87.0 {Rotation:[180.0f,0f],PersistenceRequired:1b,Tags:["golfgti_city"],Color:6954874}
 summon golfgti:crew_pickup ~116.5 ~ ~-72.0 {Rotation:[0.0f,0f],PersistenceRequired:1b,Tags:["golfgti_city"],Color:12105920}
-summon golfgti:estate ~124.5 ~ ~-72.0 {Rotation:[0.0f,0f],PersistenceRequired:1b,Tags:["golfgti_city"],Color:2788492}
+summon golfgti:police_car ~124.5 ~ ~-72.0 {Rotation:[0.0f,0f],PersistenceRequired:1b,Tags:["golfgti_city"],Color:15921902}
 summon golfgti:coupe ~132.5 ~ ~-72.0 {Rotation:[0.0f,0f],PersistenceRequired:1b,Tags:["golfgti_city"],Color:1973796}
 summon golfgti:rally_car ~140.5 ~ ~-72.0 {Rotation:[0.0f,0f],PersistenceRequired:1b,Tags:["golfgti_city"],Color:6954874}
 summon golfgti:pickup ~165.5 ~ ~-32.7 {Rotation:[90.0f,0f],PersistenceRequired:1b,Tags:["golfgti_city"],Color:3042106}

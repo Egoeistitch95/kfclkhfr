@@ -133,6 +133,10 @@ public final class VehicleSpec {
 	public final boolean antiLag;
 	/** Two wheels: it leans into corners, has no doors, belts or glass, and falls over when it crashes. */
 	public final boolean bike;
+	/** A light bar and a siren, worked by the equipment key: off, lights, lights and siren. */
+	public final boolean siren;
+	/** The vehicle whose workshop parts fit this one: its own id, unless it is another vehicle in a trim of its own. */
+	public final String kit;
 
 	private EntityType<GolfEntity> type;
 	private Item item;
@@ -214,6 +218,8 @@ public final class VehicleSpec {
 		this.looseGrip = json.has("loose_grip") ? json.get("loose_grip").getAsDouble() : 0.0;
 		this.antiLag = json.has("anti_lag") && json.get("anti_lag").getAsBoolean();
 		this.bike = json.has("bike") && json.get("bike").getAsBoolean();
+		this.siren = json.has("siren") && json.get("siren").getAsBoolean();
+		this.kit = json.has("kit") ? json.get("kit").getAsString() : this.id;
 		double[][] measured = outlines().get(this.id);
 		// Without a measured outline, a plain box as long and wide as the vehicle
 		this.outline = measured != null && measured.length > 0 ? measured : new double[][] {{this.tail, this.nose, this.halfWidth, this.height}};

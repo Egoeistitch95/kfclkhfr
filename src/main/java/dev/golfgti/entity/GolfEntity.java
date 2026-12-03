@@ -121,6 +121,8 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 	public static final int F_LOCKED = 2048;
 	/** Blade lowered, or tipper body raised. */
 	public static final int F_TOOL = 4096;
+	/** The siren of a vehicle that has one; its lights are on whenever {@link #F_TOOL} is. */
+	public static final int F_SIREN = 8192;
 
 	// Parts that hang loose, or small ones that have dropped off (server-owned)
 	public static final int L_BONNET = 1;
@@ -1190,6 +1192,10 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 		}
 		if (getControllingPassenger() == null && hasSwitch(F_HORN)) {
 			setSwitch(F_HORN, false);
+		}
+		// A patrol car left standing keeps its lights going, but not its siren
+		if (getControllingPassenger() == null && hasSwitch(F_SIREN)) {
+			setSwitch(F_SIREN, false);
 		}
 
 		this.recentSpeed = Math.max(absSpeed, this.recentSpeed * 0.9f);

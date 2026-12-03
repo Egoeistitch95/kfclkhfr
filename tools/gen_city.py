@@ -209,6 +209,8 @@ class City:
 
     def car(self, kind, x, z, yaw, colour=None, y=0, locked=False):
         colour = self.rng.choice(PAINT) if colour is None else colour
+        if kind == "police_car":
+            colour = 0xF2F2EE
         self.summon(kind, x, y, z, yaw, ",Color:%d%s" % (colour, ",Switches:2112" if locked else ""))
 
     def top(self, x, z):
@@ -809,7 +811,7 @@ class City:
         self.claim(x0, x1, z0, z1)
         self.fill(x0, x1, 0, 0, z0, z1, ROAD)
         self.spawn = (x0 + 18, z0 + 11)
-        kinds = ["coupe", "saloon", "rally_car", "estate", "pickup", "motorbike", "crew_pickup", "coupe", "estate", "saloon"]
+        kinds = ["coupe", "saloon", "rally_car", "estate", "pickup", "motorbike", "crew_pickup", "coupe", "police_car", "saloon"]
         for row, z in enumerate((z0 + 1, z1 - 6)):
             for bay in range(9):
                 x = x0 + 2 + 4 * bay

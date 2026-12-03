@@ -132,6 +132,8 @@ public class GolfGti implements ModInitializer {
 	public static final SoundEvent ENGINE_HIGH_IN = sound("engine_high_in");
 	public static final SoundEvent STARTER = sound("starter");
 	public static final SoundEvent HORN = sound("horn");
+	public static final SoundEvent SIREN = sound("siren");
+	public static final SoundEvent SIREN_YELP = sound("siren_yelp");
 	public static final SoundEvent BLINKER_ON = sound("blinker_on");
 	public static final SoundEvent BLINKER_OFF = sound("blinker_off");
 	public static final SoundEvent SKID = sound("skid");

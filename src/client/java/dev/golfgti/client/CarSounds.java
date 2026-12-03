@@ -48,7 +48,21 @@ public final class CarSounds {
 		int slot = Tuning.Slot.HORN.of(car.getMods());
 		// A stock horn is the one that make of vehicle left the factory with: air horns on the heavy ones
 		int sounding = slot != 0 ? slot : car.spec.mass > 3500 || car.spec.tool != dev.golfgti.entity.VehicleSpec.TOOL_NONE ? 2 : "coupe".equals(car.spec.id) ? 1 : 0;
-		return car.hasSwitch(GolfEntity.F_HORN) && sounding == fitted ? 1f : 0f;
+		// With the siren going, the horn button changes its note instead
+		return car.hasSwitch(GolfEntity.F_HORN) && sounding == fitted && !sirenOn(car) ? 1f : 0f;
+	}
+
+	private static boolean sirenOn(GolfEntity car) {
+		return car.spec.siren && car.hasSwitch(GolfEntity.F_SIREN);
+	}
+
+	/** The siren wails by itself, and yelps for as long as the horn is held. */
+	private static float siren(GolfEntity car, boolean yelp) {
+		if (!sirenOn(car) || car.hasSwitch(GolfEntity.F_HORN) != yelp) {
+			return 0f;
+		}
+		// It is on the roof: those inside with the windows up hear a good deal less of it
+		return CabinAcoustics.listenerCar() == car ? MathHelper.lerp(CabinAcoustics.openness(car), 0.4f, 1f) : 1f;
 	}
 
 	private static float blownExhaust(GolfEntity car) {
@@ -110,6 +124,8 @@ public final class CarSounds {
 					new Loop(car, Kind.HORN, GolfGti.HORN_SPORT, c -> horn(c, 1), c -> 1f),
 					new Loop(car, Kind.HORN, GolfGti.HORN_TRUCK, c -> horn(c, 2), c -> 1f),
 					new Loop(car, Kind.HORN, GolfGti.HORN_CLASSIC, c -> horn(c, 3), c -> 1f),
+					new Loop(car, Kind.HORN, GolfGti.SIREN, c -> siren(c, false), c -> 1f),
+					new Loop(car, Kind.HORN, GolfGti.SIREN_YELP, c -> siren(c, true), c -> 1f),
 					// A turbocharger whistles as it spools up
 					new Loop(car, Kind.ENGINE, GolfGti.TURBO_SPOOL, c -> c.isEngineRunning() && Tuning.Slot.TURBO.of(c.getMods()) != 0 ? 0.42f * c.getBoost() * outsideShare(c) + 0.12f * c.getBoost() : 0f,
 							c -> (Tuning.Slot.TURBO.of(c.getMods()) == 2 ? 0.6f : 0.75f) + 0.55f * c.getBoost() + 0.2f * c.getRpm() / c.spec.limitRpm),

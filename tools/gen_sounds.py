@@ -159,6 +159,31 @@ def horn():
     return x
 
 
+def siren_sweep(dur, cycles, lo, hi, rise):
+    """
+    An electronic siren through a horn loudspeaker, as a seamless loop: so many sweeps from lo to hi and back, rise
+    being the share of each sweep spent going up. The pitch is trimmed so that the loop ends on a whole cycle.
+    """
+    n = int(SR * dur)
+    u = (np.arange(n) / n * cycles) % 1.0
+    up = 0.5 - 0.5 * np.cos(np.pi * np.clip(u / rise, 0, 1))
+    down = 0.5 + 0.5 * np.cos(np.pi * np.clip((u - rise) / (1 - rise), 0, 1))
+    f = lo * (hi / lo) ** np.where(u < rise, up, down)
+    turns = np.cumsum(f) / SR
+    phase = TAU * turns * (round(turns[-1]) / turns[-1])
+    x = np.tanh(2.5 * np.sin(phase)) + 0.25 * np.sin(2 * phase + 0.6)
+    # The horn passes little below 500 Hz and rings a little above 2 kHz
+    return highpass(lowpass(x, 3800, order=2), 480, order=2) + 0.25 * bandpass(x, 1800, 3200)
+
+
+def siren():
+    return siren_sweep(4.0, 1, 640.0, 1480.0, 0.45)
+
+
+def siren_yelp():
+    return siren_sweep(1.2, 4, 700.0, 1600.0, 0.6)
+
+
 def click(dur, freqs, decays, body=0.0, bodyf=300, noise=0.4, nbw=(1500, 6000), nd=500):
     t = tt(dur)
     y = ring(t, freqs, decays, [1.0 / (i + 1) ** .3 for i in range(len(freqs))])
@@ -357,6 +382,7 @@ def main(only=()):
         "scrape": (scrape, -6, 0), "burst": (burst, -3, 0), "wind": (wind, -8, 1),
         "gravel": (gravel, -7, 1), "cabin": (cabin, -5, 1),
         "air_brake": (air_brake, -4, 0),
+        "siren": (siren, -3, 1), "siren_yelp": (siren_yelp, -3, 1),
     }
     for name, (fn, pk, lp) in sounds.items():
         if not only or name in only:
