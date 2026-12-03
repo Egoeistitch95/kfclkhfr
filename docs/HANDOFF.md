@@ -534,3 +534,31 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   accelerating, the Defender at about 19 m/s was thrown and left at 2-3 m/s. The equipment key cycles the locks and
   the message shows. Not checked in-game: wading depth, the lock lamps close up, the workshop parts on the car,
   crash damage and tearing, the axles with a wheel lost, a second client.
+
+## 1.24.0: the winch and the rally stage
+
+- `entity/Winch.java`: the server owns the line (tracked `WINCH`, the hook as a vector, and `WINCH_TOP`, NaN while
+  the line is on its drum, else the height of the edge above the hooked block or minus infinity if there is none).
+  The pull is in `CarPhysics.simulate` (`winch.pull` before the overhang check, `winch.lift` after it), so it runs
+  on the driver's client, or on the server for a car nobody sits in. `Winch.serverTick` lets go at the hook, when
+  the hooked block is gone, the bumper is lost or the car is on its roof. Not saved: a reloaded car has its line in.
+- Fitted: `VehicleSpec.winch` (`"winch": true` in `fleet.json`, the G) or an off-roader with front bumper option
+  `Tuning.WINCH_BUMPER`. Key `key.golfgti.winch` (default `;`, `CarActionPayload.WINCH`); `Z` is the head unit's.
+  The cable is drawn by `TowRope.drawWinch`.
+- `tools/gen_rally.py` (step `rally` in `regen_all.py`) subclasses the `Site` of `gen_tracks.py` and reuses its
+  `trace`, `raster` and `write`; the road's height is a per-sample profile in half blocks (`Stage.profile`), the
+  ground a blend of the road's height and a hill (`Stage.ground`). `gen_tracks.write` takes its last line of chat
+  from `self.arrival` if a site has one.
+- A car on a bottom slab reads the block under the slab as its surface (the game looks half a block below the
+  feet), which is what makes slab ramps on gravel loose going. Measured on three strips with the 190 E, six seconds
+  flat out from rest: stone 103 blocks, gravel 66, andesite slabs on gravel 68.
+- Checked in-game (dev server and client under Xvfb): the G hooked onto a post 23 blocks away from the foot of a
+  two-block ledge, was lifted over the edge and reeled in to the post in about ten seconds, and the line let go;
+  the stage builds completely; the Lancia crosses the line, climbs the first ramp flat out without being thrown,
+  takes the jump and goes through the ford with its engine running.
+- Found while testing: built in mid-air, the ford's gravel bed fell out of the world (there was nothing under it),
+  so the bed now lies on a layer of stone.
+- Not checked: a whole lap driven by hand, the sector splits, the winch on the Ram and the Defender with the winch
+  bumper fitted, winching out of deep water, a second client. Laying out a site this size force-loads 576 chunks at
+  once, as the circuits and the city do; on fresh terrain on a slow machine that froze the server for about a
+  minute, which a default server's watchdog (60 s) does not survive.

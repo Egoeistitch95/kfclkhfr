@@ -15,6 +15,9 @@ public final class Tuning {
 		SPRAY, WELD, WRENCH, RATCHET, DYNO, NEON
 	}
 
+	/** The off-roaders' front bumper that carries a winch. */
+	public static final int WINCH_BUMPER = 2;
+
 	public enum Group {
 		BODY, PERFORMANCE
 	}

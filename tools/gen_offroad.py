@@ -273,6 +273,12 @@ def details_g(v, B):
     Q("bumper_front", [V(-0.46, 0.50, zn - 0.36), V(0.46, 0.50, zn - 0.36), V(0.52, 0.745, zn + 0.12), V(-0.52, 0.745, zn + 0.12)], MAT["steel"], (0, 1, -0.5))
     for sx in (1, -1):
         cyl("bumper_front", (sx * 0.60, 0.70, zn + 0.10), 2, 0.035, 0.05, 8, "g_red", caps=True)
+    # The winch: its fairlead in the middle of the bumper, the hook hanging from it
+    box("bumper_front", (-0.13, 0.845, fb - 0.004), (0.13, 0.925, fb + 0.022), "steel")
+    box("bumper_front", (-0.10, 0.862, fb + 0.02), (0.10, 0.908, fb + 0.026), "black")
+    for x in (-0.115, 0.115):
+        cyl("bumper_front", (x, 0.885, fb + 0.024), 1, 0.012, 0.07, 6, "chrome")
+    rod("bumper_front", (0.0, 0.885, fb + 0.02), (0.0, 0.83, fb + 0.05), 0.012, "g_red", 6)
 
     # Flanks: wide carbon flares over the tyres, the rubbing strip at the waist of the doors, the sill, the badges
     for a in B.arches:
@@ -417,7 +423,7 @@ def g_entry():
                   # Where the shell parts: ahead of the doors, behind the rear doors, the waist, the lining
                   cuts=[1.22, -1.40, 1.80, 2.50],
                   # What the portal axles and long springs are for: see VehicleSpec (step, vault_speed, travel, ford, approach, locks)
-                  extra=dict(step=1.5, vault_speed=30.0, travel=0.30, ford=1.25, approach=1.3, locks=True)))
+                  extra=dict(step=1.5, vault_speed=30.0, travel=0.30, ford=1.25, approach=1.3, locks=True, winch=True)))
 
 
 def fleet(G):

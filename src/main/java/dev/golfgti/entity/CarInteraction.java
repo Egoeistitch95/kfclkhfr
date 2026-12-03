@@ -136,6 +136,7 @@ final class CarInteraction {
 				}
 			}
 			case CarActionPayload.LOCK -> car.ownership.toggleLockFromInside(player);
+			case CarActionPayload.WINCH -> car.winch.toggle(player);
 			case CarActionPayload.MANUAL_CLUTCH -> {
 				car.setSwitch(F_MANUAL_CLUTCH, !car.hasSwitch(F_MANUAL_CLUTCH));
 				player.sendMessage(Text.translatable(car.hasSwitch(F_MANUAL_CLUTCH) ? "golfgti.msg.clutch_on" : "golfgti.msg.clutch_off"), true);

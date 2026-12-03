@@ -466,8 +466,8 @@ class Site:
                  'summon minecraft:marker ~ ~ ~ {Tags:["golfgti_site","%s"]}' % tag]
         tick = ["# Lays one tile of the site a turn, as soon as the ground it stands on is loaded",
                 "tag %s] remove gg_busy" % marker]
-        done = ['tellraw @a {"text":"%s is built: %d blocks of lap. You are in the pit lane; the start line times your laps.","color":"gold"}'
-                % (self.title.title(), round(self.length))]
+        done = ['tellraw @a {"text":"%s is built: %d blocks of lap. %s","color":"gold"}'
+                % (self.title.title(), round(self.length), getattr(self, "arrival", "You are in the pit lane; the start line times your laps."))]
         for n, (tx, tz) in enumerate(tiles):
             start.append("forceload add %s %s %s %s" % (rel(tx), rel(tz), rel(tx + TILE - 1), rel(tz + TILE - 1)))
             done.append("forceload remove %s %s %s %s" % (rel(tx), rel(tz), rel(tx + TILE - 1), rel(tz + TILE - 1)))

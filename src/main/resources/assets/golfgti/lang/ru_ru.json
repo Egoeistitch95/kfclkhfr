@@ -824,5 +824,13 @@
   "golfgti.customs.engine_g_wagon.1": "Ступень 1: прошивка и впуск",
   "golfgti.customs.engine_g_wagon.2": "Ступень 2: даунпайпы и интеркулеры",
   "golfgti.customs.engine_g_wagon.3": "Ступень 3: увеличенные турбины",
-  "golfgti.customs.engine_g_wagon.4": "Ступень 4: кованый гоночный"
+  "golfgti.customs.engine_g_wagon.4": "Ступень 4: кованый гоночный",
+  "key.golfgti.winch": "Лебёдка: зацепить / отпустить",
+  "golfgti.msg.winch_on": "Трос лебёдки зацеплен, идёт намотка",
+  "golfgti.msg.winch_off": "Трос лебёдки отпущен",
+  "golfgti.msg.winch_done": "Подтянуто: трос отпущен",
+  "golfgti.msg.winch_snap": "Трос лебёдки сорвался",
+  "golfgti.msg.winch_none": "На этой машине нет лебёдки: в мастерской внедорожникам ставят бампер с лебёдкой",
+  "golfgti.msg.winch_far": "Не за что зацепиться: смотрите на блок не дальше 32 блоков",
+  "golfgti.msg.winch_ahead": "Лебёдка тянет вперёд: смотрите на блок перед бампером"
 }

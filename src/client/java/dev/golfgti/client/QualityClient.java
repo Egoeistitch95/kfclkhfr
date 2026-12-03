@@ -163,7 +163,7 @@ public final class QualityClient {
 		}
 		for (KeyBinding binding : client.options.allKeys) {
 			String name = binding.getTranslationKey();
-			if (!name.startsWith(PREFIX) || car != null && !fits(name.substring(PREFIX.length()), car.spec)) {
+			if (!name.startsWith(PREFIX) || car != null && !fits(name.substring(PREFIX.length()), car)) {
 				continue;
 			}
 			rows.add(new Row(label(name, car), binding.getBoundKeyLocalizedText()));
@@ -172,7 +172,11 @@ public final class QualityClient {
 	}
 
 	/** Keys that only make sense on some vehicles; every other key, including any added later, is always listed. */
-	private static boolean fits(String name, VehicleSpec spec) {
+	private static boolean fits(String name, GolfEntity car) {
+		VehicleSpec spec = car.spec;
+		if (name.equals("winch")) {
+			return car.hasWinch();
+		}
 		return !name.equals("tool") || spec.tool != VehicleSpec.TOOL_NONE || spec.siren || spec.locks;
 	}
 

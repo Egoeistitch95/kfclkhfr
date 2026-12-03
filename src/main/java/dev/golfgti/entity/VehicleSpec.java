@@ -149,6 +149,8 @@ public final class VehicleSpec {
 	 * have climbed the first, and the slope stops the vehicle like a wall.
 	 */
 	public final double approach;
+	/** A winch in the front bumper as standard; other off-roaders get theirs with the workshop's winch bumper. */
+	public final boolean winch;
 	/** Three locking differentials, worked by the equipment key: open, centre, centre and rear, all three. */
 	public final boolean locks;
 	/** The vehicle whose workshop parts fit this one: its own id, unless it is another vehicle in a trim of its own. */
@@ -240,6 +242,7 @@ public final class VehicleSpec {
 		this.travel = json.has("travel") ? json.get("travel").getAsFloat() : 0.16f;
 		this.ford = json.has("ford") ? json.get("ford").getAsDouble() : 0.9;
 		this.approach = json.has("approach") ? json.get("approach").getAsDouble() : 0.0;
+		this.winch = json.has("winch") && json.get("winch").getAsBoolean();
 		this.locks = json.has("locks") && json.get("locks").getAsBoolean();
 		this.kit = json.has("kit") ? json.get("kit").getAsString() : this.id;
 		double[][] measured = outlines().get(this.id);

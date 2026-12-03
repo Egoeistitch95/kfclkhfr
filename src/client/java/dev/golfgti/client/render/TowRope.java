@@ -48,6 +48,32 @@ final class TowRope {
 		}
 	}
 
+	/** The winch line, a thin steel cable drawn straight from the bumper to where it is hooked on. */
+	static void drawWinch(GolfEntity car, float tickDelta, MatrixStack matrices, VertexConsumerProvider consumers, int light) {
+		if (!car.isWinching()) {
+			return;
+		}
+		Vec3d mine = new Vec3d(MathHelper.lerp(tickDelta, car.prevX, car.getX()), MathHelper.lerp(tickDelta, car.prevY, car.getY()), MathHelper.lerp(tickDelta, car.prevZ, car.getZ()));
+		float yaw = MathHelper.lerpAngleDegrees(tickDelta, car.prevYaw, car.getYaw());
+		Vec3d from = new Vec3d(0, car.spec.wheelRadius * 1.9, car.spec.nose).rotateY((float) -Math.toRadians(yaw));
+		Vec3d to = car.winchAnchor().subtract(mine);
+		VertexConsumer out = consumers.getBuffer(RenderLayer.getLeash());
+		Matrix4f m = matrices.peek().getPositionMatrix();
+		Vec3d across = new Vec3d(-(to.z - from.z), 0, to.x - from.x);
+		across = across.lengthSquared() < 1.0e-6 ? new Vec3d(1, 0, 0) : across.normalize().multiply(0.03);
+		STEEL = true;
+		for (int i = 0; i < SEGMENTS; i++) {
+			Vec3d a = from.lerp(to, i / (double) SEGMENTS);
+			Vec3d b = from.lerp(to, (i + 1) / (double) SEGMENTS);
+			ribbon(out, m, a, b, across, 0.5f, light);
+			ribbon(out, m, a, b, new Vec3d(0, 0.03, 0), 0.42f, light);
+		}
+		STEEL = false;
+	}
+
+	/** Steel is grey where hemp is brown. */
+	private static boolean STEEL;
+
 	/** A point on the rope body: straight when taut, hanging in a parabola when slack. */
 	private static Vec3d point(Vec3d from, Vec3d to, double sag, double t) {
 		return from.lerp(to, t).add(0, -sag * 4 * t * (1 - t), 0);
@@ -58,7 +84,7 @@ final class TowRope {
 		return new Vec3d(0, 0.55, z).rotateY((float) -Math.toRadians(yaw)).add(at);
 	}
 
-	private static void ribbon(VertexConsumer out, Matrix4f m, Vec3d a, Vec3d b, Vec3d w, float tone, int light) {
+	static void ribbon(VertexConsumer out, Matrix4f m, Vec3d a, Vec3d b, Vec3d w, float tone, int light) {
 		vertex(out, m, a.subtract(w), tone, light);
 		vertex(out, m, a.add(w), tone, light);
 		vertex(out, m, b.add(w), tone, light);
@@ -66,6 +92,6 @@ final class TowRope {
 	}
 
 	private static void vertex(VertexConsumer out, Matrix4f m, Vec3d p, float tone, int light) {
-		out.vertex(m, (float) p.x, (float) p.y, (float) p.z).color(tone * 1.2f, tone, tone * 0.7f, 1f).light(light);
+		out.vertex(m, (float) p.x, (float) p.y, (float) p.z).color(STEEL ? tone : tone * 1.2f, tone, STEEL ? tone * 1.05f : tone * 0.7f, 1f).light(light);
 	}
 }
