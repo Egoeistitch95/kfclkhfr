@@ -6946,6 +6946,8 @@ FLEET = [
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_newvehicles
 FLEET += gen_newvehicles.fleet(sys.modules[__name__])
+import gen_emergency
+FLEET += gen_emergency.fleet(sys.modules[__name__])
 
 
 def prepare(v):
@@ -7337,6 +7339,7 @@ RECIPES = {
 
 
 RECIPES.update(gen_newvehicles.RECIPES)
+RECIPES.update(gen_emergency.RECIPES)
 
 
 def write_item_files(v):
@@ -7354,12 +7357,18 @@ def write_item_files(v):
 def write_lang():
     """Names, tooltips and messages for the fleet, merged into the language files."""
     extra = {
-        "en_us": {"itemGroup.golfgti.main": "Golf GTI Mk2 & Fleet", "key.golfgti.tool": "Lower Blade / Tip Body",
+        "en_us": {"itemGroup.golfgti.main": "Golf GTI Mk2 & Fleet", "key.golfgti.tool": "Lower Blade / Tip Body / Lights and Siren",
                   "golfgti.msg.blade_on": "Blade lowered: drive forward to cut earth", "golfgti.msg.blade_off": "Blade raised",
-                  "golfgti.msg.tipper_on": "Body raised: the load is tipped out behind", "golfgti.msg.tipper_off": "Body lowered"},
-        "ru_ru": {"itemGroup.golfgti.main": "Golf GTI Mk2 и автопарк", "key.golfgti.tool": "Опустить отвал / поднять кузов",
+                  "golfgti.msg.tipper_on": "Body raised: the load is tipped out behind", "golfgti.msg.tipper_off": "Body lowered",
+                  "golfgti.msg.siren_lights": "Emergency lights on", "golfgti.msg.siren_on": "Emergency lights and siren on: hold the horn to yelp",
+                  "golfgti.msg.siren_off": "Emergency lights and siren off", "golfgti.help.tool_siren": "Emergency lights / siren",
+                  "subtitles.golfgti.siren": "Siren wails"},
+        "ru_ru": {"itemGroup.golfgti.main": "Golf GTI Mk2 и автопарк", "key.golfgti.tool": "Опустить отвал / поднять кузов / маячки и сирена",
                   "golfgti.msg.blade_on": "Отвал опущен: двигайтесь вперёд, чтобы срезать грунт", "golfgti.msg.blade_off": "Отвал поднят",
-                  "golfgti.msg.tipper_on": "Кузов поднят: груз высыпается назад", "golfgti.msg.tipper_off": "Кузов опущен"},
+                  "golfgti.msg.tipper_on": "Кузов поднят: груз высыпается назад", "golfgti.msg.tipper_off": "Кузов опущен",
+                  "golfgti.msg.siren_lights": "Проблесковые маячки включены", "golfgti.msg.siren_on": "Маячки и сирена включены: удерживайте сигнал для «крякалки»",
+                  "golfgti.msg.siren_off": "Маячки и сирена выключены", "golfgti.help.tool_siren": "Маячки / сирена",
+                  "subtitles.golfgti.siren": "Воет сирена"},
     }
     for lang, suffix in (("en_us", ""), ("ru_ru", "_ru")):
         path = os.path.join(ASSETS, "lang/%s.json" % lang)

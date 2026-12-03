@@ -3,6 +3,8 @@
   "engine_high": {"subtitle": "subtitles.golfgti.engine", "sounds": [{"name": "golfgti:engine_high", "attenuation_distance": 48}]},
   "starter": {"subtitle": "subtitles.golfgti.starter", "sounds": [{"name": "golfgti:starter", "attenuation_distance": 24}]},
   "horn": {"subtitle": "subtitles.golfgti.horn", "sounds": [{"name": "golfgti:horn", "attenuation_distance": 64}]},
+  "siren": {"subtitle": "subtitles.golfgti.siren", "sounds": [{"name": "golfgti:siren", "attenuation_distance": 112}]},
+  "siren_yelp": {"subtitle": "subtitles.golfgti.siren", "sounds": [{"name": "golfgti:siren_yelp", "attenuation_distance": 112}]},
   "blinker_on": {"subtitle": "subtitles.golfgti.blinker", "sounds": ["golfgti:blinker_on"]},
   "blinker_off": {"subtitle": "subtitles.golfgti.blinker", "sounds": ["golfgti:blinker_off"]},
   "skid": {"subtitle": "subtitles.golfgti.skid", "sounds": [{"name": "golfgti:skid", "attenuation_distance": 40}]},

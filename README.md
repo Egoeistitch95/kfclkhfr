@@ -307,6 +307,7 @@ driven the same way and has the same ignition, gearbox, lights, fuel, damage, ke
 | Mercedes-Benz 814 | 4.0 l turbodiesel, 136 PS | rear, twin wheels | 2 | 54 | black grille panel with the star, box body with a roller shutter; since 1.12.0 modelled in detail inside and out: a cab with its own dials, lettering on the box, chassis, tanks and leaf springs |
 | KrAZ-256B | 14.9 l V8 diesel, 240 hp | 6x4 | 2 | 54 | long bonnet between separate wings, rock body; **R** raises it and tips the load; since 1.12.0 modelled in detail inside and out: painted steel dashboard, brown vinyl, air cleaner and bonnet latches, tipping gear, springs and tanks |
 | Caterpillar D7G | 10.5 l diesel, 200 hp | tracks | 1 | 9 | three-speed gearbox, turns on the spot; under power it grinds down every breakable block in its way, walls and trees included, and climbs only the earth itself; **R** lowers the blade, which cuts shovel-diggable blocks too; since 1.12.0 modelled in detail: slatted radiator guard, engine doors, final drives, tanks on the fenders, ROPS frame, a worn blade with a bolted edge, and a platform with dials, a switch panel and levers |
+| Mercedes-Benz 190 E Police | 2.3 l, 136 PS | rear | 4 | 27 | since 1.22.0: the 190 E as a patrol car, white with a blue band and POLICE on the doors, a red and blue light bar on the roof; **R** switches on the lights, and again the siren |
 
 ![Tipper body raised](docs/tipper.png)
 
@@ -321,6 +322,29 @@ through which the brakes show.
 Each has its own item and recipe. The lorries and the bulldozer are longer than their hitbox: you get in and hit them
 at the cab, and only the cab stops other entities, as with the Golf's nose and tail. The blade obeys `mobGriefing`
 and the driver's permission to change blocks, like everything else the cars knock down.
+
+## Special vehicles
+
+Since 1.22.0 the fleet has vehicles with equipment of their own, worked by the same key as the blade and the tipping
+body (**R**). The first is a police car.
+
+**Mercedes-Benz 190 E Police.** A 190 E with the 2.3 litre engine (136 PS), white with a blue band, and a light bar
+on the roof: red on the driver's side, blue on the other. **R** steps through three states:
+
+1. **Lights**: the two halves of the bar flash in turn, twice each, and throw their colour on the road and on
+   whatever stands round the car, strongly at night and faintly by day.
+2. **Lights and siren**: the siren wails, and can be heard about a hundred blocks away. Holding the horn (**B**)
+   changes it to a fast yelp for as long as it is held; the ordinary horn is silent meanwhile. Inside with the
+   windows up it is quieter.
+3. **Off.**
+
+Getting out leaves the lights flashing and stops the siren. The light bar is part of the roof: it is crushed with
+it, and goes with it if the roof is torn off. In everything else the car is a 190 E. It has its own item and recipe
+(a redstone lamp and a note block among the iron), the car dealer sells it, and one stands in the city's car park.
+
+![The police car with its lights on at night](docs/police_car_night.png)
+
+![The police car by day](docs/police_car.png)
 
 ## Controls
 
@@ -339,6 +363,7 @@ and the driver's permission to change blocks, like everything else the cars knoc
 | Indicate left / right | , / . |
 | Hazard lights | N |
 | Horn | B |
+| Vehicle equipment: lower the blade, tip the body, emergency lights and siren | R |
 | Wipers | Y |
 | Head unit | Z |
 | Seat belt (any seat) | O |
@@ -521,7 +546,7 @@ page, or from the `golf-gti-mod` artifact of a GitHub Actions run.
 To cut a release, set `mod_version` in `gradle.properties`, commit, then push a tag with the same number:
 
 ```
-git tag v1.21.0 && git push origin v1.21.0
+git tag v1.22.0 && git push origin v1.22.0
 ```
 
 The release workflow refuses a tag that differs from `mod_version`, builds the mod and attaches the jar to a new GitHub Release.

@@ -113,7 +113,15 @@ final class CarInteraction {
 				car.playSound(GolfGti.SWITCH, 0.7f, car.hasSwitch(window) ? 0.7f : 0.9f);
 			}
 			case CarActionPayload.TOOL -> {
-				if (car.spec.tool != VehicleSpec.TOOL_NONE) {
+				if (car.spec.siren) {
+					// Off, lights, lights and siren, and off again
+					boolean lights = car.hasSwitch(F_TOOL);
+					boolean siren = car.hasSwitch(F_SIREN);
+					car.setSwitch(F_TOOL, !(lights && siren));
+					car.setSwitch(F_SIREN, lights && !siren);
+					car.playSound(GolfGti.SWITCH, 0.9f, lights && siren ? 0.5f : 0.65f);
+					player.sendMessage(Text.translatable("golfgti.msg.siren_" + (!lights ? "lights" : siren ? "off" : "on")), true);
+				} else if (car.spec.tool != VehicleSpec.TOOL_NONE) {
 					car.setSwitch(F_TOOL, !car.hasSwitch(F_TOOL));
 					car.playSound(GolfGti.SWITCH, 0.9f, car.hasSwitch(F_TOOL) ? 0.5f : 0.65f);
 					String key = car.spec.tool == VehicleSpec.TOOL_BLADE ? "golfgti.msg.blade_" : "golfgti.msg.tipper_";
