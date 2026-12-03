@@ -21,7 +21,7 @@ ROOT = os.path.dirname(TOOLS)
 # (name, script, checked by --check, what it writes). Order matters: later steps read what earlier ones wrote.
 STEPS = [
     ("assets", "gen_assets.py", True, "Golf mesh, atlases, HUD sheet, icons (previews go to tools/out/)"),
-    ("fleet", "gen_fleet.py", True, "fleet meshes, atlas, icons, recipes, fleet.json, lang entries (includes gen_newvehicles and gen_emergency)"),
+    ("fleet", "gen_fleet.py", True, "fleet meshes, atlas, icons, recipes, fleet.json, lang entries (includes gen_newvehicles, gen_emergency and gen_offroad)"),
     ("customs", "gen_customs.py", True, "workshop part meshes and atlases, paint and livery overlays"),
     ("collision", "gen_collision.py", True, "data/golfgti/collision.json, measured from the meshes above"),
     ("items", "gen_items.py", True, "workshop item and fuel pump textures, models, recipes"),

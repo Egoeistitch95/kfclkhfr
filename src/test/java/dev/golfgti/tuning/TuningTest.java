@@ -25,6 +25,19 @@ class TuningTest {
 	}
 
 	@Test
+	void theOffRoaderClimbsWhatTheRestCannotAndIsFittedAsOne() {
+		VehicleSpec g = VehicleSpec.byId("g_wagon");
+		VehicleSpec defender = VehicleSpec.byId("crew_pickup");
+		assertEquals("g_wagon", g.id);
+		assertTrue(g.step > defender.step && g.vaultSpeed > 2 * defender.vaultSpeed && g.travel > defender.travel && g.ford > defender.ford);
+		assertTrue(g.approach > 1.0 && defender.approach == 0.0, "only the climber's nose rises with its wheels");
+		assertTrue(g.locks && !defender.locks);
+		assertTrue(Tuning.offroader(g));
+		assertEquals(3, Tuning.options(g, Tuning.Slot.SPOILER));
+		assertEquals(3, Tuning.options(g, Tuning.Slot.EXHAUST));
+	}
+
+	@Test
 	void theTrailerIsNotAFleetVehicle() {
 		assertFalse(VehicleSpec.all().contains(TRAILER));
 		assertEquals(VehicleSpec.GOLF, VehicleSpec.byId("car_trailer"));

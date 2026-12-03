@@ -510,3 +510,27 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   driven, the sector message (the HUD was hidden), gravel slowing a car, building on uneven terrain, a second client.
 - Not done: a rally stage. Hills need slab ramps, because a block-high step at speed throws a car (`vault`), and
   there are no gravel or dirt slabs for the cars to read as loose surface.
+
+## 1.23.0: the off-roader (Mercedes-Benz G 500 4x4²)
+
+- `tools/gen_offroad.py` (imported by `gen_fleet.py` after `gen_emergency.py`) builds `g_wagon` on the second atlas.
+  Its portal axles are parts of their own, `axle_0` and `axle_1`, each with an anchor of the same name at the middle
+  of its beam, and the anchor `rigid_axles` tells `CarWheels` to swing them and lean the wheels with them.
+  `lt_lock_1..3` are the lit faces of the three lock switches (`CarLamps`).
+- New optional keys in `fleet.json`, all read in `VehicleSpec` with defaults that leave every other vehicle as it
+  was: `step` (1.0), `vault_speed` (12), `travel` (0.16), `ford` (0.9), `approach` (0), `locks` (false).
+- `approach` is the important one. `CarCollision.limitByOverhangs` probes the bodywork beyond the hitbox from 1.15
+  above the vehicle's feet, so on a terraced slope the nose met the second step before the hitbox had climbed the
+  first. `overhangLift` raises the probes of an end by what the wheels under it have already risen, growing with
+  the distance out and capped by the approach angle. `CarClient.groundHeight` gives a climber no ground where its
+  ray starts inside a block, so a wall is not climbed and the nose does not lift onto it.
+- The lock level is counted in the two equipment bits (`F_TOOL` = 1, `F_SIREN` = 2; `GolfEntity.lockLevel`), so no
+  new tracked data. `F_SIREN` is only cleared on a driverless vehicle that has a siren.
+- Workshop: `g_wagon` in `gen_customs.py` (the Ram's set measured to this body, the Defender's snorkel, a roof rack
+  in the spoiler slot under the variant `wagon`), `Tuning.OWN` limits the roof and exhaust options.
+- Checked in-game (dev server and client under Xvfb, seed 4242, a snowy hillside by the spawn): it renders, drives,
+  climbs the hillside from (-6.5, 64, 2) heading south to y 72 where a two-block face stops it; the Defender stops
+  at z 14.9 after one step. On a stone strip with one block-high step the G crossed at about 28 m/s and went on
+  accelerating, the Defender at about 19 m/s was thrown and left at 2-3 m/s. The equipment key cycles the locks and
+  the message shows. Not checked in-game: wading depth, the lock lamps close up, the workshop parts on the car,
+  crash damage and tearing, the axles with a wheel lost, a second client.

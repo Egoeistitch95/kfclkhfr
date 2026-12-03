@@ -121,6 +121,13 @@ final class CarInteraction {
 					car.setSwitch(F_SIREN, lights && !siren);
 					car.playSound(GolfGti.SWITCH, 0.9f, lights && siren ? 0.5f : 0.65f);
 					player.sendMessage(Text.translatable("golfgti.msg.siren_" + (!lights ? "lights" : siren ? "off" : "on")), true);
+				} else if (car.spec.locks) {
+					// Open, the centre, the rear as well, all three, and open again: the order the switches are numbered in
+					int level = (car.lockLevel() + 1) % 4;
+					car.setSwitch(F_TOOL, (level & 1) != 0);
+					car.setSwitch(F_SIREN, (level & 2) != 0);
+					car.playSound(GolfGti.SWITCH, 0.9f, level == 0 ? 0.5f : 0.65f);
+					player.sendMessage(Text.translatable("golfgti.msg.locks_" + level), true);
 				} else if (car.spec.tool != VehicleSpec.TOOL_NONE) {
 					car.setSwitch(F_TOOL, !car.hasSwitch(F_TOOL));
 					car.playSound(GolfGti.SWITCH, 0.9f, car.hasSwitch(F_TOOL) ? 0.5f : 0.65f);

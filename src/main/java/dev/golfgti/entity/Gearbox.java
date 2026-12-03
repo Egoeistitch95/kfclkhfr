@@ -105,7 +105,7 @@ final class Gearbox {
 			car.getDataTracker().set(ENGINE, ENGINE_OFF);
 			car.playSound(GolfGti.STALL, 0.9f, 1.0f);
 		} else if (action == CarActionPayload.BUMP_START && car.getEngineState() == ENGINE_OFF && car.getFuel() > 0f && car.getEngineHealth() > 0.05f
-				&& Math.abs(car.speed) > 1.5f && car.getFluidHeight(FluidTags.WATER) < 0.9 && !car.isBroken(P_FIRE)) {
+				&& Math.abs(car.speed) > 1.5f && car.getFluidHeight(FluidTags.WATER) < car.spec.ford && !car.isBroken(P_FIRE)) {
 			car.getDataTracker().set(ENGINE, ENGINE_RUNNING);
 		}
 	}

@@ -45,11 +45,12 @@ final class CarCollision {
 			double cz = car.getZ() + fz * middle;
 			double hx = az * half + ax * length;
 			double hz = ax * half + az * length;
-			Box probe = new Box(cx - hx, car.getY() + 1.15, cz - hz, cx + hx, car.getY() + Math.max(1.5, slice[3] - 0.08), cz + hz);
+			double end = Math.abs(middle) < car.spec.width / 2 ? 0 : Math.signum(middle);
+			double lift = end == 0 ? 0 : overhangLift(end > 0, Math.abs(middle));
+			Box probe = new Box(cx - hx, car.getY() + 1.15 + lift, cz - hz, cx + hx, car.getY() + Math.max(1.5, slice[3] - 0.08) + lift, cz + hz);
 			horizontal = Entity.adjustMovementForCollisions(car, horizontal, probe, car.getWorld(), List.of());
 			// Turning on the spot can swing an end into a wall, and a box that already overlaps a block is no
 			// longer stopped by it. Such an end may back out but not push further in.
-			double end = Math.abs(middle) < car.spec.width / 2 ? 0 : Math.signum(middle);
 			if (end != 0 && car.getWorld().getBlockCollisions(car, probe.offset(horizontal).contract(0.08, 0, 0.08)).iterator().hasNext()) {
 				double inward = (horizontal.x * fx + horizontal.z * fz) * end;
 				if (inward > 0) {
@@ -59,6 +60,23 @@ final class CarCollision {
 		}
 		horizontal = limitByVehicles(horizontal);
 		return new Vec3d(horizontal.x, motion.y, horizontal.z);
+	}
+
+	/**
+	 * How far an overhang is carried up by the wheels under it. The hitbox is level, but the vehicle is not: once the
+	 * wheels at one end stand on a step, the bodywork beyond them has risen with them, the more the further out it is.
+	 * Only vehicles with an approach angle to speak of are given this ({@link VehicleSpec#approach}); a wall still
+	 * stops them, because the nose reaches a wall before the wheels do.
+	 */
+	double overhangLift(boolean front, double along) {
+		if (car.spec.approach <= 0 || !car.isOnGround()) {
+			return 0;
+		}
+		int first = front ? 0 : 2;
+		double ground = Math.max(car.wheelGround[first], car.wheelGround[first + 1]);
+		double rise = Math.max(0, Math.min(car.spec.step, ground - car.getY()));
+		double axle = Math.abs(front ? car.spec.frontAxle : car.spec.rearAxle);
+		return Math.min(rise * along / axle, car.spec.approach * (along - car.spec.width / 2));
 	}
 
 	/**

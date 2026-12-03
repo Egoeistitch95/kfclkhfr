@@ -50,6 +50,7 @@ public final class Dealership {
 		PRICES.put("police_car", 34);
 		PRICES.put("pickup", 46);
 		PRICES.put("crew_pickup", 58);
+		PRICES.put("g_wagon", 96);
 		PRICES.put("box_truck", 120);
 		PRICES.put("dump_truck", 240);
 		PRICES.put("bulldozer", 360);

@@ -53,6 +53,10 @@ final class CarLamps {
 		if (car.spec.siren && car.hasSwitch(GolfEntity.F_TOOL) && !car.isBroken(GolfEntity.P_ROOF) && car.getChar() < 0.5f) {
 			lightBar(car, body, glow, light);
 		}
+		for (int lock = 1; lock <= car.lockLevel(); lock++) {
+			// The lamp in each differential-lock switch
+			CarMeshDraw.drawLamps("lt_lock_" + lock, body, glow, FULL_BRIGHT, NO_OVERLAY, 1f, CarMesh.ALL, false);
+		}
 		if (lights == GolfEntity.LIGHTS_LOW) {
 			// Beams are faint in daylight and strong in the dark
 			float sky = LightmapTextureManager.getSkyLightCoordinates(light) / 15f;

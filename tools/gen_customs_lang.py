@@ -70,6 +70,9 @@ VARIANTS = OrderedDict([
     ("engine_estate", (None, [
         ("Standard 2.3 B230F", "Стандартный 2.3 B230F"), ("Stage 1: Chip & Cam", "Ступень 1: чип и распредвал"), ("Stage 2: Ported Head & Manifold", "Ступень 2: доработанная головка и коллектор"),
         ("Stage 3: 2.5 Stroker 16V", "Ступень 3: 2.5 строкер 16V"), ("Stage 4: Race Build", "Ступень 4: гоночный")])),
+    ("engine_g_wagon", (None, [
+        ("Standard 4.0 V8 Biturbo", "Стандартный 4.0 V8 битурбо"), ("Stage 1: Remap & Intake", "Ступень 1: прошивка и впуск"), ("Stage 2: Downpipes & Intercoolers", "Ступень 2: даунпайпы и интеркулеры"),
+        ("Stage 3: Larger Turbochargers", "Ступень 3: увеличенные турбины"), ("Stage 4: Forged Race Build", "Ступень 4: кованый гоночный")])),
     ("engine_crew_pickup", (None, [
         ("Standard 2.5 200Tdi", "Стандартный 2.5 200Tdi"), ("Stage 1: Pump Tune & Intercooler", "Ступень 1: настройка ТНВД и интеркулер"), ("Stage 2: Hybrid Turbo", "Ступень 2: гибридная турбина"),
         ("Stage 3: 2.8 Stroker", "Ступень 3: 2.8 строкер"), ("Stage 4: Competition Diesel", "Ступень 4: спортивный дизель")])),
@@ -86,6 +89,8 @@ VARIANTS = OrderedDict([
         ("Bare", "Без оснащения"), ("Roof Spoiler", "Спойлер над дверью багажника"), ("Roof Rack", "Багажник-корзина"), ("Roof Box", "Бокс на крыше")])),
     ("spoiler_defender", (("Load Gear", "Оснащение"), [
         ("None", "Нет"), ("Roll Bar with Lamps", "Дуга с фарами"), ("Cab Roof Rack with Lamps", "Багажник на крыше кабины с фарами"), ("Expedition Rack", "Экспедиционный багажник")])),
+    ("spoiler_wagon", (("Roof Gear", "Оснащение крыши"), [
+        ("None", "Нет"), ("Roof Rack", "Багажник-корзина"), ("Roof Rack with Lamps", "Багажник-корзина с фарами")])),
     ("bonnet_defender", (None, [
         ("Standard", "Стандартный"), ("Louvred Vents", "Жабры"), ("Raised Air Intake", "Шноркель")])),
     ("front_bumper_truck", (None, [

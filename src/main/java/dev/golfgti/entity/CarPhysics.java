@@ -8,6 +8,7 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.MovementType;
 import net.minecraft.registry.tag.BlockTags;
+import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
@@ -77,6 +78,34 @@ final class CarPhysics {
 	 * Which wheels have ground under them. The client works this out with the rest of the suspension; a car that
 	 * the server moves itself, with nobody at the wheel, has to look for itself.
 	 */
+	/** Share of the given wheels that are on the ground, none of them included. */
+	private double share(int from, int to) {
+		int count = 0;
+		for (int i = from; i < to; i++) {
+			if (car.wheelContact[i]) {
+				count++;
+			}
+		}
+		return count / (double) (to - from);
+	}
+
+	/**
+	 * What reaches the ground with differentials locked. An open differential lets a wheel in the air spin the drive
+	 * away; locked, the wheels that still stand on something carry it: with the centre locked the better axle,
+	 * with an axle's own lock either of its wheels.
+	 */
+	double lockedContact(int locks) {
+		double front = share(0, 2);
+		double rear = share(2, 4);
+		if (locks >= 2 && rear > 0) {
+			rear = 1;
+		}
+		if (locks >= 3 && front > 0) {
+			front = 1;
+		}
+		return Math.max(0.25, Math.max(front, rear));
+	}
+
 	void feelForGround() {
 		double yaw = Math.toRadians(car.getYaw());
 		double fx = -Math.sin(yaw);
@@ -142,7 +171,12 @@ final class CarPhysics {
 		double grip = ground ? base * weatherGrip(surface) * damagedGrip() * (0.5 + 0.5 * contact(0, 4))
 				* Tuning.grip(car.spec, mods, Math.abs(vF)) : 0;
 		double drivenContact = car.spec.drive == VehicleSpec.DRIVE_FRONT ? contact(0, 2) : car.spec.drive == VehicleSpec.DRIVE_REAR ? contact(2, 4) : contact(0, 4);
-		// Hot brakes fade
+		int locks = car.lockLevel();
+		if (locks > 0) {
+			drivenContact = lockedContact(locks);
+		}
+		// Shallow water holds back a vehicle built to wade far less than one that ploughs into it
+		double waterDrag = water && car.spec.ford > 0.9 && car.getFluidHeight(FluidTags.WATER) <= car.spec.ford ? 0.3 : 1.0;
 		// Hot brakes fade; worn pads never bite as they did
 		double fade = (car.brakeHeat < 0.6f ? 1.0 : Math.max(0.35, 1.0 - (car.brakeHeat - 0.6f) * 1.3)) * (1.0 - 0.5 * car.getPadWear()) * Tuning.brakes(mods);
 		boolean manual = car.isManualClutch() && car.getControllingPassenger() != null;
@@ -230,7 +264,7 @@ final class CarPhysics {
 			}
 
 			// Only the weight on the driven wheels gives traction: a little under 60% of it on a front-wheel-drive car
-			double traction = grip * car.effectiveMass() * G * car.spec.drivenShare * drivenWheels() * drivenContact;
+			double traction = grip * car.effectiveMass() * G * car.spec.drivenShare * drivenWheels() * drivenContact * (surface.loose ? 1 + 0.06 * locks : 1);
 			if (Math.abs(drive) > traction) {
 				if (Math.abs(drive) > traction * 1.04 && absV < 14) {
 					flags |= D_WHEELSPIN;
@@ -242,7 +276,7 @@ final class CarPhysics {
 				resist += rolling * car.effectiveMass() * G + car.brake * fade * grip * car.effectiveMass() * G + (handbrake ? 0.42 * grip * car.effectiveMass() * G : 0) + Math.min(hold, traction);
 			}
 			if (water) {
-				resist += 2500 + 600 * absV;
+				resist += (2500 + 600 * absV) * waterDrag;
 			}
 			vF += drive / car.effectiveMass() * dt;
 			double dec = resist / car.effectiveMass() * dt;
@@ -254,6 +288,10 @@ final class CarPhysics {
 				// Tracks slew the machine round, on the spot if need be, for as long as the engine drives them
 				double yawRate = car.spec.tracked ? car.machinery.trackedYawRate(wheel, vF, running, grip)
 						: vF * Math.tan(wheel * car.gearbox.maxSteerAngle(absV, grip)) / car.spec.wheelbase;
+				if (locks > 0) {
+					// Locked axles will not let their wheels turn at different speeds: the car pushes on in a bend
+					yawRate *= 1 - 0.12 * locks;
+				}
 				boolean rearLoose = handbrake && absV > 3 && !car.spec.tracked;
 				if (rearLoose && Math.abs(vL) > 0.5) {
 					yawRate *= 1.6;
@@ -327,12 +365,12 @@ final class CarPhysics {
 	 */
 	void vault(double vF, double vL) {
 		float travel = (float) Math.sqrt(vF * vF + vL * vL);
-		if (travel < VAULT_SPEED || car.impactCooldown > 0) {
+		if (travel < car.spec.vaultSpeed || car.impactCooldown > 0) {
 			return;
 		}
 		Vec3d v = car.getVelocity();
 		car.setVelocity(v.x * 0.6, v.y, v.z * 0.6);
-		float pitchKick = (float) Math.signum(vF) * Math.min(16f, (travel - VAULT_SPEED) * 0.4f + 2f);
+		float pitchKick = (float) Math.signum(vF) * Math.min(16f, (travel - car.spec.vaultSpeed) * 0.4f + 2f);
 		float rollKick = (float) vL * -2f + (car.getRandom().nextFloat() - 0.5f) * travel * 0.9f;
 		upset(rollKick, pitchKick, 0.26 + travel * 0.006);
 		car.impactCooldown = 5;
