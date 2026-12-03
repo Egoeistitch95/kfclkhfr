@@ -331,8 +331,8 @@ body (**R**). The first is a police car.
 **Mercedes-Benz 190 E Police.** A 190 E with the 2.3 litre engine (136 PS), white with a blue band, and a light bar
 on the roof: red on the driver's side, blue on the other. **R** steps through three states:
 
-1. **Lights**: the two halves of the bar flash in turn, twice each, and throw their colour on the road and on
-   whatever stands round the car, strongly at night and faintly by day.
+1. **Lights**: the two halves of the bar flash in turn, twice each, and throw their colour on the road round the
+   car, strongly at night and faintly by day.
 2. **Lights and siren**: the siren wails, and can be heard about a hundred blocks away. Holding the horn (**B**)
    changes it to a fast yelp for as long as it is held; the ordinary horn is silent meanwhile. Inside with the
    windows up it is quieter.
