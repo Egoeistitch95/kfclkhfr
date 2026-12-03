@@ -148,6 +148,11 @@ final class CrashDamage {
 				this.felled.put(body, car.age);
 			}
 		}
+		// Before a motorbike's rider is thrown off by the blow: the speed is lost by whoever is driving it, and with
+		// nobody left on it the whole loss would be taken from a vehicle that stands still on the server
+		if (loss > 0.4) {
+			shove(-fx * loss, -fz * loss, 0f);
+		}
 		// A body is softer than a wall, but a heavy one dents the panel it lands on all the same
 		float blow = (float) Math.min(14.0, Impact.barrierSpeed(mine, theirs, closing) * 0.55);
 		if (blow >= MIN_IMPACT) {
@@ -157,9 +162,6 @@ final class CrashDamage {
 			car.getDataTracker().set(PARTS, car.getParts() | P_WINDSCREEN);
 			car.playSound(SoundEvents.BLOCK_GLASS_BREAK, 0.9f, 0.9f + car.getRandom().nextFloat() * 0.2f);
 			sendFx(car.client.toWorld(0, 1.1, lead * 0.45), new Vec3d(fx * thrown, 0, fz * thrown), (float) closing, FX_GLASS);
-		}
-		if (loss > 0.4) {
-			shove(-fx * loss, -fz * loss, 0f);
 		}
 		if (car.spec.bike && loss >= 3.5) {
 			throwRiders((float) (-dir * loss), 0f, (float) Math.max(loss, BIKE_FALL));

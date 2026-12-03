@@ -148,7 +148,7 @@ public class TrailerEntity extends Entity implements dev.golfgti.tuning.Tunable 
 		GolfEntity car = null;
 		if (world.isClient) {
 			car = isHitched() && world.getEntityById(this.dataTracker.get(TRACTOR_ID)) instanceof GolfEntity found && !found.isRemoved() ? found : null;
-			clientTick(car != null);
+			clientTick(car);
 		} else if (world instanceof ServerWorld server) {
 			car = tickTractor(server);
 			tickCarried(server);
@@ -170,11 +170,13 @@ public class TrailerEntity extends Entity implements dev.golfgti.tuning.Tunable 
 		deck(from, getYaw());
 	}
 
-	private void clientTick(boolean towed) {
-		if (towed) {
-			// Behind a tractor it is placed from the tractor; what the server says only corrects a heading gone astray
+	private void clientTick(GolfEntity tractor) {
+		if (tractor != null) {
+			// Behind a tractor it is placed from the tractor; what the server says only corrects a heading gone astray.
+			// The axle goes round with it, or the next step would turn the trailer straight back to where it was
 			if (this.lerpSteps > 0 && Math.abs(MathHelper.wrapDegrees((float) this.lerpYaw - getYaw())) > 35f) {
 				setYaw((float) this.lerpYaw);
+				seat(tractor);
 			}
 			this.lerpSteps = 0;
 		} else if (this.lerpSteps > 0) {
@@ -241,7 +243,7 @@ public class TrailerEntity extends Entity implements dev.golfgti.tuning.Tunable 
 			s = Math.abs(root - along) < Math.abs(-root - along) ? root - along : -root - along;
 		}
 		s = MathHelper.clamp(s, -4.0, 4.0);
-		move(MovementType.SELF, limitByTraffic(new Vec3d(hx * s, 0, hz * s)));
+		move(MovementType.SELF, limitByBlocks(limitByTraffic(new Vec3d(hx * s, 0, hz * s))));
 		move(MovementType.SELF, new Vec3d(0, isOnGround() ? -0.05 : -0.3, 0));
 		double dx = hitch.x - getX();
 		double dz = hitch.z - getZ();
@@ -259,20 +261,37 @@ public class TrailerEntity extends Entity implements dev.golfgti.tuning.Tunable 
 		if (folded) {
 			heading = car.getYaw() + MathHelper.clamp(bend, -MAX_BEND, MAX_BEND);
 		}
-		setYaw(heading);
-		double slack = gap - DRAWBAR;
 		boolean drives = car.isLogicalSideForUpdatingMovement();
-		if (!folded && Math.abs(slack) > 0.02 && drives && gap > 1.0e-3) {
-			// The trailer is stopped by something: the tractor goes no further than the drawbar lets it
-			car.setPosition(car.getX() - dx / gap * slack, car.getY(), car.getZ() - dz / gap * slack);
-			if (car.speed * slack > 0) {
+		// Its ends swing as it turns, and a wall stops that as it stops the trailer going into it
+		boolean wasClear = drives && clearOfBlocks();
+		setYaw(heading);
+		if (wasClear && !clearOfBlocks()) {
+			heading = yawFrom;
+			setYaw(heading);
+		}
+		double turned = Math.toRadians(heading);
+		if (folded && drives) {
+			// Dragged round sideways on its tyres, but not through a wall
+			Vec3d drag = limitByBlocks(new Vec3d(hitch.x + Math.sin(turned) * DRAWBAR - getX(), 0, hitch.z - Math.cos(turned) * DRAWBAR - getZ()));
+			setPosition(getX() + drag.x, getY(), getZ() + drag.z);
+			car.speed *= 0.9f;
+		}
+		// How far the coupling is from the ball it sits on
+		double ex = getX() - Math.sin(turned) * DRAWBAR - hitch.x;
+		double ez = getZ() + Math.cos(turned) * DRAWBAR - hitch.z;
+		double off = Math.sqrt(ex * ex + ez * ez);
+		if (off > 0.02 && drives) {
+			// The trailer is stopped by something: the tractor goes no further than the drawbar lets it, and loses the
+			// speed it had against it, or it would stand there with its wheels turning
+			car.setPosition(car.getX() + ex, car.getY(), car.getZ() + ez);
+			Vec3d going = car.getVelocity();
+			double against = (going.x * ex + going.z * ez) / off;
+			if (against < 0) {
+				car.setVelocity(going.x - ex / off * against, going.y, going.z - ez / off * against);
 				car.speed *= 0.5f;
 			}
-		} else if (folded || Math.abs(slack) > 0.02) {
+		} else if (off > 0.02) {
 			seat(car);
-			if (folded && drives) {
-				car.speed *= 0.9f;
-			}
 		}
 		if (!world.isClient) {
 			this.velocityDirty = true;
@@ -341,6 +360,38 @@ public class TrailerEntity extends Entity implements dev.golfgti.tuning.Tunable 
 			double cz = getZ() + fz * middle - fx * across;
 			out.add(new Box(cx - bx, getY() + 0.15, cz - bz, cx + bx, getY() + top, cz + bz));
 		}
+	}
+
+	/**
+	 * Walls stop the trailer by its whole outline, as they stop a vehicle: the entity's own box is only the middle
+	 * of the deck, and the rest of it and the drawbar would go into them. What it can climb does not stop it.
+	 */
+	private Vec3d limitByBlocks(Vec3d step) {
+		if (step.x == 0 && step.z == 0) {
+			return step;
+		}
+		World world = getWorld();
+		double low = getY() + getStepHeight() + 0.05;
+		Vec3d free = step;
+		for (Box box : outlineBoxes()) {
+			Box body = new Box(box.minX, low, box.minZ, box.maxX, low + 0.5, box.maxZ);
+			// Already in a wall, there is nothing to be had from standing still
+			if (world.isSpaceEmpty(this, body)) {
+				free = Entity.adjustMovementForCollisions(this, free, body, world, List.of());
+			}
+		}
+		return free;
+	}
+
+	private boolean clearOfBlocks() {
+		World world = getWorld();
+		double low = getY() + getStepHeight() + 0.05;
+		for (Box box : outlineBoxes()) {
+			if (!world.isSpaceEmpty(this, new Box(box.minX, low, box.minZ, box.maxX, low + 0.5, box.maxZ))) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/** Other vehicles and trailers stop the trailer outline to outline. */
