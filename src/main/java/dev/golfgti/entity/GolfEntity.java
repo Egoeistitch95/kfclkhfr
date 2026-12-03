@@ -280,6 +280,8 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 	public static final int BLOOD_TOP = 1;
 	public static final int BLOOD_TAIL = 2;
 	public static final int BLOOD_WHEELS = 3;
+	/** Blood on the windscreen, a byte each: where the wipers reach, and round the edges where they do not. */
+	static final TrackedData<Integer> SCREEN_BLOOD = DataTracker.registerData(GolfEntity.class, TrackedDataHandlerRegistry.INTEGER);
 	/** Fastened seat belts, one bit per seat. */
 	static final TrackedData<Integer> BELTS = DataTracker.registerData(GolfEntity.class, TrackedDataHandlerRegistry.INTEGER);
 	/** What the customs workshop has fitted, packed as {@link Tuning} has it. */
@@ -499,6 +501,7 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 		builder.add(DIRT, 0f);
 		builder.add(SCRAPES, 0);
 		builder.add(BLOOD, 0);
+		builder.add(SCREEN_BLOOD, 0);
 		builder.add(BELTS, 0);
 		builder.add(MODS, 0L);
 		builder.add(MACH, 0);
@@ -665,6 +668,7 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 		// A respray covers the scrapes
 		this.dataTracker.set(SCRAPES, 0);
 		this.dataTracker.set(BLOOD, 0);
+		this.dataTracker.set(SCREEN_BLOOD, 0);
 	}
 
 	/** Boost the turbocharger is making, 0 to 1. */
@@ -803,7 +807,24 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 		return (this.dataTracker.get(BLOOD) >>> (where * 8) & 0xFF) / 255f;
 	}
 
+	/** Blood on the windscreen, 0 to 1: in the part the wipers sweep, or outside it. */
+	public float getScreenBlood(boolean swept) {
+		return (this.dataTracker.get(SCREEN_BLOOD) >>> (swept ? 0 : 8) & 0xFF) / 255f;
+	}
+
+	public void addScreenBlood(boolean swept, float amount) {
+		int packed = this.dataTracker.get(SCREEN_BLOOD);
+		int shift = swept ? 0 : 8;
+		int level = MathHelper.clamp((packed >>> shift & 0xFF) + Math.round(amount * 255f), 0, 255);
+		this.dataTracker.set(SCREEN_BLOOD, packed & ~(0xFF << shift) | level << shift);
+	}
+
 	public void addBlood(int where, float amount) {
+		if (where == BLOOD_TOP && amount > 0f && !this.spec.bike) {
+			// What comes up over the bonnet lands on the glass as well
+			addScreenBlood(true, amount * 1.6f);
+			addScreenBlood(false, amount * 1.6f);
+		}
 		int packed = this.dataTracker.get(BLOOD);
 		int level = MathHelper.clamp((packed >>> (where * 8) & 0xFF) + Math.round(amount * 255f), 0, 255);
 		this.dataTracker.set(BLOOD, packed & ~(0xFF << (where * 8)) | level << (where * 8));

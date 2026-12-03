@@ -61,6 +61,7 @@ final class BodyWork {
 		car.getDataTracker().set(PAD_WEAR, 0f);
 		car.getDataTracker().set(DIRT, 0f);
 		car.getDataTracker().set(BLOOD, 0);
+		car.getDataTracker().set(SCREEN_BLOOD, 0);
 		car.getDataTracker().set(TEMP, Math.min(1f, car.tempExact));
 	}
 
@@ -221,6 +222,18 @@ final class BodyWork {
 			}
 			if (ground && absSpeed > 2f && car.age % 40 == 0) {
 				car.addBlood(BLOOD_WHEELS, -0.004f);
+			}
+		}
+		// On the windscreen the wipers take it off in a few sweeps, quicker in rain, but only where they reach;
+		// what is left round the edges goes as it does from the paint
+		if (car.getDataTracker().get(SCREEN_BLOOD) != 0) {
+			float wash = car.isTouchingWater() ? -0.02f : rain && car.age % 20 == 0 ? -0.004f : 0f;
+			if (wash < 0f) {
+				car.addScreenBlood(true, wash);
+				car.addScreenBlood(false, wash);
+			}
+			if (car.hasSwitch(F_WIPERS) && car.age % 4 == 0) {
+				car.addScreenBlood(true, rain ? -0.1f : -0.06f);
 			}
 		}
 

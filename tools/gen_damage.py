@@ -143,6 +143,34 @@ def drops(rng):
     print("wrote drops.png")
 
 
+def screen_blood(rng):
+    """Blood on glass: sixteen tiles like the raindrops', which the renderer lays over the windscreen and fades by how much is there."""
+    tiles, size, ss = 4, 32, 6
+    full = tiles * size * ss
+    img = Image.new("RGBA", (full, full), (150, 10, 12, 226))            # the film
+    d = ImageDraw.Draw(img)
+    for ty in range(tiles):
+        for tx in range(tiles):
+            def at(margin):
+                return (tx * size + rng.uniform(margin, size - margin)) * ss, (ty * size + rng.uniform(margin, size - margin)) * ss
+            for _ in range(rng.randint(3, 5)):                          # where it lies thin, and the light comes through
+                cx, cy = at(6)
+                r = rng.uniform(2.5, 5.0) * ss
+                d.ellipse([cx - r, cy - r * rng.uniform(0.6, 1.0), cx + r, cy + r], fill=(186, 24, 20, 170))
+            for _ in range(rng.randint(4, 7)):                          # clots
+                cx, cy = at(5)
+                r = rng.uniform(1.4, 3.6) * ss
+                d.ellipse([cx - r, cy - r, cx + r, cy + r * rng.uniform(1.0, 1.5)], fill=(92, 2, 6, 248))
+                d.ellipse([cx - r * 0.5, cy - r * 0.6, cx - r * 0.1, cy - r * 0.25], fill=(190, 60, 54, 200))
+            for _ in range(rng.randint(10, 16)):                        # drops
+                cx, cy = at(2)
+                r = rng.uniform(0.4, 1.0) * ss
+                d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(108, 4, 8, 240))
+    img = img.filter(ImageFilter.GaussianBlur(ss * 0.5)).resize((tiles * size, tiles * size), Image.LANCZOS)
+    img.save(os.path.join(ROOT, "src/main/resources/assets/golfgti/textures/entity/screen_blood.png"))
+    print("wrote screen_blood.png")
+
+
 def main():
     rng = random.Random(1987)
     n = SIZE * SS
@@ -160,6 +188,7 @@ def main():
     dirt(rng)
     # its own dice, so that adding it left the other textures as they were
     drops(random.Random(7))
+    screen_blood(random.Random(11))
 
 
 if __name__ == "__main__":
