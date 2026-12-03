@@ -18,6 +18,7 @@ public final class DriverControls {
 	private static final String CATEGORY = "key.categories.golfgti";
 
 	private static KeyBinding ignition;
+	private static KeyBinding winch;
 	private static KeyBinding autoShift;
 	private static KeyBinding lights;
 	private static KeyBinding highBeam;
@@ -64,6 +65,7 @@ public final class DriverControls {
 		seatBelt = key("seat_belt", GLFW.GLFW_KEY_O);
 		tool = key("tool", GLFW.GLFW_KEY_R);
 		lock = key("lock", GLFW.GLFW_KEY_U);
+		winch = key("winch", GLFW.GLFW_KEY_SEMICOLON);
 		bladeFloat = key("blade_float", GLFW.GLFW_KEY_BACKSLASH);
 		bladeTiltLeft = key("blade_tilt_left", GLFW.GLFW_KEY_LEFT_BRACKET);
 		bladeTiltRight = key("blade_tilt_right", GLFW.GLFW_KEY_RIGHT_BRACKET);
@@ -140,6 +142,9 @@ public final class DriverControls {
 		}
 		while (tool.wasPressed()) {
 			send(CarActionPayload.TOOL);
+		}
+		while (winch.wasPressed()) {
+			send(CarActionPayload.WINCH);
 		}
 		while (bladeFloat.wasPressed()) {
 			send(CarActionPayload.BLADE_FLOAT);

@@ -385,6 +385,52 @@ its own item and recipe, and the car dealer sells it for 96 emeralds.
 
 ![Climbing a terraced hillside at 45 km/h](docs/g_500_4x4_climb.png)
 
+## The winch
+
+Since 1.24.0 an off-roader that is stuck can pull itself out. The G 500 4x4² carries a winch in its front bumper
+as standard; the Dodge Ram and the Defender 130 get theirs with the workshop's **Winch Bumper**, which until now was
+only for show. A winch goes with its bumper if that is torn off.
+
+Look at a block ahead of the car, up to 32 blocks away, and press **;** : the line is hooked on there and the drum
+starts to reel in by itself, at two blocks a second, engine running or not. Press **;** again to let go; it lets go
+by itself when the bumper has reached the hook.
+
+- **Over a ledge.** Pulled against a face the wheels cannot climb, the car is hauled up it, as high as the hook
+  itself, and on over the top. Hook onto a tree or a rock that stands on the higher ground and a two-block or
+  three-block face is no longer the end of the road. Hooked onto the edge itself, it climbs up to that edge.
+- **Out of water and soft ground.** The winch does not need the engine, so a car drowned in a river is dragged
+  across the bed and up the bank.
+- The nose is swung round to face the hook as the line comes in, and you can drive with it: the line only ever
+  pulls, it never holds the car back.
+- It will not climb a tree: at a hook with nothing but more trunk or cliff above it, the car stops.
+
+![Winching up a two-block ledge](docs/winch.png)
+
+## The rally stage
+
+```
+/function golfgti:rally_stage
+```
+
+**Pine Ridge** (since 1.24.0) is built like the race tracks, by a command from where its middle should be, and is
+everything they are not: a seven-block gravel road, 1,041 blocks round, through spruces that stand right at its
+edge. It needs 384 x 384 blocks.
+
+![Plan of Pine Ridge](docs/track_rally_stage.png)
+
+From the start arch it runs through the forest and a ford, climbs nine blocks up the hill by three hairpins, runs
+along the ridge over a jump (a ramp of one block, then a drop of a block and a half), and comes down through esses
+and a long descent to the arch again. The line under the arch and two sector bands time it as they do a circuit lap.
+
+The hill is made for the cars. A block-high step throws a car that takes it at speed, so the road never rises by
+more than half a block at a time, on slabs, with at least four blocks between one rise and the next. The slabs lie
+on gravel and the cars read the gravel under them, so the whole stage is loose going: the Lancia Delta is at home
+on it, and anything else slides. Straw bales mark the outside of the tight corners; nothing else will stop you.
+
+![The start arch](docs/rally_start.png)
+
+![On the ridge, the jump ahead](docs/rally_jump.png)
+
 ## Controls
 
 | Action | Default key |
@@ -402,7 +448,8 @@ its own item and recipe, and the car dealer sells it for 96 emeralds.
 | Indicate left / right | , / . |
 | Hazard lights | N |
 | Horn | B |
-| Vehicle equipment: lower the blade, tip the body, emergency lights and siren | R |
+| Vehicle equipment: lower the blade, tip the body, emergency lights and siren, differential locks | R |
+| Winch: hook the line onto the block you are looking at, or release it | ; |
 | Wipers | Y |
 | Head unit | Z |
 | Seat belt (any seat) | O |
@@ -585,7 +632,7 @@ page, or from the `golf-gti-mod` artifact of a GitHub Actions run.
 To cut a release, set `mod_version` in `gradle.properties`, commit, then push a tag with the same number:
 
 ```
-git tag v1.23.0 && git push origin v1.23.0
+git tag v1.24.0 && git push origin v1.24.0
 ```
 
 The release workflow refuses a tag that differs from `mod_version`, builds the mod and attaches the jar to a new GitHub Release.

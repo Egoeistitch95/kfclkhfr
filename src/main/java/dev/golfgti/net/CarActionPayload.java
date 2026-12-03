@@ -30,6 +30,8 @@ public record CarActionPayload(int action) implements CustomPayload {
 	public static final int TOOL = 17;
 	/** Locks or unlocks the doors from the driver's seat. */
 	public static final int LOCK = 24;
+	/** Hooks the winch line onto what the driver looks at, or lets it go. */
+	public static final int WINCH = 25;
 	/** Dozer blade: float, tilt left, tilt right (numbered well clear of the other switches). */
 	public static final int BLADE_FLOAT = 60;
 	public static final int BLADE_TILT_LEFT = 61;

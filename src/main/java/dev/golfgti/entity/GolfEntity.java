@@ -293,6 +293,9 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 	static final TrackedData<Integer> TOW_LEADER = DataTracker.registerData(GolfEntity.class, TrackedDataHandlerRegistry.INTEGER);
 	/** Mass being pulled behind this vehicle, in kilograms. */
 	static final TrackedData<Integer> TOWED_KG = DataTracker.registerData(GolfEntity.class, TrackedDataHandlerRegistry.INTEGER);
+	/** Where the winch line is hooked on, and how high it may haul the vehicle: NaN while the line is on its drum. */
+	static final TrackedData<org.joml.Vector3f> WINCH = DataTracker.registerData(GolfEntity.class, TrackedDataHandlerRegistry.VECTOR3F);
+	static final TrackedData<Float> WINCH_TOP = DataTracker.registerData(GolfEntity.class, TrackedDataHandlerRegistry.FLOAT);
 	static final TrackedData<Integer> LOAD = DataTracker.registerData(GolfEntity.class, TrackedDataHandlerRegistry.INTEGER);
 	/** One of whatever there is most of in the load, for drawing the heap. */
 	static final TrackedData<ItemStack> LOAD_SHOWN = DataTracker.registerData(GolfEntity.class, TrackedDataHandlerRegistry.ITEM_STACK);
@@ -476,6 +479,8 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 		builder.add(COLOR, VehicleSpec.of(getType()).color);
 		builder.add(FUEL, Math.max(30f, VehicleSpec.of(getType()).tank * 0.4f));
 		builder.add(ODOMETER, 0f);
+		builder.add(WINCH, new org.joml.Vector3f());
+		builder.add(WINCH_TOP, Float.NaN);
 		builder.add(GEAR, 0);
 		builder.add(DRIVE_FLAGS, 0);
 		builder.add(MAY_SMASH, true);
@@ -593,6 +598,23 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 
 	public int getFlags() {
 		return this.dataTracker.get(FLAGS);
+	}
+
+	public boolean hasWinch() {
+		return this.winch.fitted();
+	}
+
+	public boolean isWinching() {
+		return this.winch.attached();
+	}
+
+	/** Where the winch line leaves the bumper and where it is hooked on, in the world. */
+	public Vec3d winchHook() {
+		return this.winch.hook();
+	}
+
+	public Vec3d winchAnchor() {
+		return this.winch.anchor();
 	}
 
 	/** How many differentials are locked: 0 none, 1 the centre, 2 the rear as well, 3 all three. The two equipment bits count them. */
@@ -1183,6 +1205,7 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 	boolean atStop = true;
 
 	void serverTick() {
+		this.winch.serverTick();
 		if (this.age % 20 == 1) {
 			boolean may = getWorld().getGameRules().getBoolean(GameRules.DO_MOB_GRIEFING)
 					&& !(getControllingPassenger() instanceof PlayerEntity driver && !driver.canModifyBlocks());
@@ -1579,6 +1602,7 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 	final CarPhysics physics = new CarPhysics(this);
 	final BlockSmash smash = new BlockSmash(this);
 	final CarCollision collision = new CarCollision(this);
+	final Winch winch = new Winch(this);
 	final CrashDamage crash = new CrashDamage(this);
 	final BodyWork bodywork = new BodyWork(this);
 	final CarOwnership ownership = new CarOwnership(this);

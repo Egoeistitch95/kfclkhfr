@@ -824,5 +824,13 @@
   "golfgti.customs.engine_g_wagon.1": "Stage 1: Remap & Intake",
   "golfgti.customs.engine_g_wagon.2": "Stage 2: Downpipes & Intercoolers",
   "golfgti.customs.engine_g_wagon.3": "Stage 3: Larger Turbochargers",
-  "golfgti.customs.engine_g_wagon.4": "Stage 4: Forged Race Build"
+  "golfgti.customs.engine_g_wagon.4": "Stage 4: Forged Race Build",
+  "key.golfgti.winch": "Winch: Hook On / Release",
+  "golfgti.msg.winch_on": "Winch line hooked on and reeling in",
+  "golfgti.msg.winch_off": "Winch line released",
+  "golfgti.msg.winch_done": "Winched in: line released",
+  "golfgti.msg.winch_snap": "The winch line has come off",
+  "golfgti.msg.winch_none": "No winch on this vehicle: the workshop fits a winch bumper to off-roaders",
+  "golfgti.msg.winch_far": "Nothing to hook onto: look at a block within 32 blocks",
+  "golfgti.msg.winch_ahead": "The winch pulls forwards: look at a block ahead of the bumper"
 }

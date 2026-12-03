@@ -346,8 +346,9 @@ final class CarPhysics {
 		}
 		car.setYaw((float) Math.toDegrees(yaw));
 		Vec3d motion = new Vec3d((fx * vF + fz * vL) / 20, vy, (fz * vF - fx * vL) / 20);
+		motion = car.winch.pull(motion);
 		motion = car.smash.smashThrough(motion);
-		Vec3d limited = car.collision.limitByOverhangs(motion, fx, fz);
+		Vec3d limited = car.winch.lift(motion, car.collision.limitByOverhangs(motion, fx, fz));
 		car.setVelocity(limited);
 		double yBefore = car.getY();
 		car.move(MovementType.SELF, car.getVelocity());

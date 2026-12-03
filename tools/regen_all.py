@@ -34,6 +34,7 @@ STEPS = [
     ("village", "gen_village.py", True, "village structure templates (.nbt)"),
     ("proving_ground", "gen_proving_ground.py", True, "proving ground function and plan image"),
     ("tracks", "gen_tracks.py", True, "race track functions (reads gen_proving_ground helpers)"),
+    ("rally", "gen_rally.py", True, "rally stage function and plan image (reads gen_tracks helpers)"),
     ("city", "gen_city.py", True, "city function and plan image (reads gen_proving_ground helpers)"),
     ("customs_lang", "gen_customs_lang.py", True, "customs entries in the lang files and sounds.json; run after the steps that write lang"),
     ("sounds", "gen_sounds.py", False, "sounds (.ogg), needs numpy and ffmpeg with libvorbis"),
