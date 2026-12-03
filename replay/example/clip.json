@@ -1,0 +1,11 @@
+{
+  "start": [12, 16],
+  "frames": [
+    {"image": "marker.png", "delta": [4, 0]},
+    {"image": "marker.png", "delta": [4, 0]},
+    {"image": "marker.png", "delta": [4, 0]},
+    {"image": "marker.png", "delta": [4, 0]},
+    {"image": "marker.png", "delta": [4, 0]},
+    {"image": "marker.png", "delta": [8, 0], "assist": false}
+  ]
+}
