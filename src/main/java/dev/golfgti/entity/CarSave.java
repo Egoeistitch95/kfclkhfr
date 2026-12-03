@@ -47,6 +47,7 @@ final class CarSave {
 		nbt.putFloat("Dirt", car.dirtExact);
 		nbt.putInt("Scrapes", car.getDataTracker().get(SCRAPES));
 		nbt.putInt("Blood", car.getDataTracker().get(BLOOD));
+		nbt.putInt("ScreenBlood", car.getDataTracker().get(SCREEN_BLOOD));
 		nbt.putString("RadioTrack", car.getRadioTrack());
 		nbt.putInt("RadioVolume", car.getRadioVolume());
 		nbt.putInt("RadioPosition", car.getRadioPosition());
@@ -96,6 +97,7 @@ final class CarSave {
 		car.getDataTracker().set(DIRT, car.dirtExact);
 		car.getDataTracker().set(SCRAPES, nbt.getInt("Scrapes") & 0xFFFFFF);
 		car.getDataTracker().set(BLOOD, nbt.getInt("Blood"));
+		car.getDataTracker().set(SCREEN_BLOOD, nbt.getInt("ScreenBlood") & 0xFFFF);
 		if (nbt.contains("RadioVolume", NbtElement.INT_TYPE)) {
 			car.setRadio(nbt.getString("RadioTrack"), nbt.getInt("RadioVolume"), false, Math.max(0, nbt.getInt("RadioPosition")), null);
 		}

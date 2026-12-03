@@ -331,7 +331,10 @@ public class GolfRenderer extends EntityRenderer<GolfEntity> {
 			CarMeshDraw.frontZ = (float) car.spec.nose;
 			CarMeshDraw.rearZ = (float) car.spec.tail;
 			CarMeshDraw.drawGrime("body_paint", body, stains, light, NO_OVERLAY, CarMeshDraw.GRIME_BLOOD, bloodNose, bloodTop, bloodTail);
-			CarMeshDraw.drawGrime("glass", body, stains, light, NO_OVERLAY, CarMeshDraw.GRIME_BLOOD, 0f, bloodTop, 0f);
+			if (!WindscreenRain.available()) {
+				// A vehicle whose windscreen has no cells of its own: over the glass as over the paint
+				CarMeshDraw.drawGrime("glass", body, stains, light, NO_OVERLAY, CarMeshDraw.GRIME_BLOOD, 0f, bloodTop, 0f);
+			}
 			for (int i = 0; i < PANELS.length; i++) {
 				if (stock[i]) {
 					CarMeshDraw.drawGrime(PANELS[i] + "_paint", at[i], stains, light, NO_OVERLAY, CarMeshDraw.GRIME_BLOOD, bloodNose, bloodTop, bloodTail);
@@ -431,6 +434,9 @@ public class GolfRenderer extends EntityRenderer<GolfEntity> {
 		}
 		// Rain gathers on the windscreen, and the wipers clear it
 		WindscreenRain.advance(cabin.rain, car, tickDelta, (present & CarMesh.PANE_FRONT) != 0);
+		if (WindscreenRain.isBloody(cabin.rain)) {
+			WindscreenRain.drawBlood(cabin.rain, body, vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(WindscreenRain.BLOOD)), light, 1f - 0.8f * charred);
+		}
 		if (WindscreenRain.isWet(cabin.rain)) {
 			WindscreenRain.draw(cabin.rain, body, vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(WindscreenRain.TEXTURE)), light);
 		}
