@@ -618,8 +618,10 @@ final class CarPhysics {
 		car.timedOn = on;
 		if (!(car.getControllingPassenger() instanceof ServerPlayerEntity driver)) {
 			car.lapStart = -1;
+			car.rally.reset();
 			return;
 		}
+		car.rally.tick(driver, under, on == GolfGti.TIMING_SECTOR && on != was && !isUpset());
 		if (on == null || on == was || isUpset()) {
 			return;
 		}

@@ -199,6 +199,9 @@ public class GolfRenderer extends EntityRenderer<GolfEntity> {
 			this.customs.fit("mod_bumper_front_", frontBumper, at[1]);
 			this.customs.fit("mod_bumper_rear_", rearBumper, at[2]);
 			this.customs.fit("mod_skirts_", Tuning.Slot.SKIRTS.of(mods), body);
+			// The cage of the reinforcement slot, where the workshop has one made for this car
+			int cage = Tuning.Slot.ARMOUR.of(mods);
+			this.customs.fit("mod_armour_", CarMesh.has("mod_armour_" + cage) ? cage : 0, body);
 			if (CarMesh.customsBed()) {
 				this.customs.fit("mod_spoiler_", rearGone ? 0 : Tuning.Slot.SPOILER.of(mods), body);
 			} else {

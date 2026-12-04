@@ -1937,6 +1937,69 @@ def estate_roof(mesh, stock):
     mesh.box((-0.04, y + 0.13, z0 - 0.012), (0.04, y + 0.17, z0 + 0.004), "chrome")
 
 
+def light_pod(mesh, stock, part="bonnet_3"):
+    """Four rally lamps on a bar across the front of the bonnet; they burn with the main beam."""
+    lo, hi = stock.bounds(["bonnet_paint"])
+    z = hi[2] - 0.20
+    y = max(stock.height(["bonnet_paint"], x, z, default=hi[1] - 0.05) for x in (0.0, 0.25, 0.4)) + 0.004
+    mesh.begin(part, (0.0, y - 0.3, z - 0.2))
+    mesh.box((-0.50, y, z - 0.03), (0.50, y + 0.028, z + 0.03), "satin")
+    for x in (-0.47, 0.47):
+        mesh.box((x - 0.03, y - 0.03, z - 0.03), (x + 0.03, y, z + 0.03), "satin")
+    mesh.begin(part + "_glow", (0.0, y, z - 0.2))
+    for x in (-0.36, -0.12, 0.12, 0.36):
+        rally_lamp(mesh, part, x, y + 0.146, z)
+        mesh.disc((x, y + 0.146, z + 0.051), (0, 0, 1), 0.098, "lamp_lit", part=part + "_glow")
+
+
+def roll_cage(mesh, stock):
+    """
+    A cage welded into the cabin, in the two stages the reinforcement slot already sells: the half cage is the main
+    hoop behind the front seats with its diagonal and two stays running back; the full cage adds legs up the screen
+    pillars, rails along the roof, a bar over the screen and a bar across each door.
+    """
+    shell = ["body_paint", "door_l_paint", "door_r_paint"]
+    dlo, dhi = stock.bounds(["door_l_paint"])
+    top = stock.bounds(["body_paint"])[1][1]
+    floor = dlo[1] + 0.07
+    zb, za = dlo[2] - 0.03, dhi[2] - 0.06
+    roof = lambda z, x: (stock.height(["body_paint"], x, z, default=top) or top) - 0.075
+    wide = lambda z, y: stock.side(shell, z, y - 0.12, y + 0.12, 0.8) - 0.13
+    belt = (floor + roof(zb, 0.0)) / 2
+    xb, xa = wide(zb, belt), wide(za, belt)
+    xr = min(xb - 0.10, wide(zb, roof(zb, 0.0) - 0.12))
+    yr = min(roof(zb, 0.0), roof(zb, xr))
+    zh = za - 0.40 * (za - zb)
+    yh = min(roof(zh, 0.0), roof(zh, xr), yr)
+    r = 0.024
+    for part in ("armour_2", "armour_3"):
+        mesh.begin(part, (0.0, belt, (za + zb) / 2))
+        for side in (1, -1):
+            mesh.tube((side * xb, floor, zb), (side * xb, belt, zb), r, "satin", wrap="round", part=part)
+            mesh.tube((side * xb, belt, zb), (side * xr, yr, zb), r, "satin", wrap="round", part=part)
+            mesh.tube((side * xr, yr, zb), (side * (xr - 0.06), floor + 0.22, zb - 0.95 * (za - zb) * 0.8), r, "satin", wrap="round", part=part)
+        mesh.tube((-xr, yr, zb), (xr, yr, zb), r, "satin", wrap="round", part=part)
+        mesh.tube((-xr, yr, zb), (xb, floor + 0.05, zb), r * 0.9, "satin", wrap="round", part=part)
+    part = "armour_3"
+    for side in (1, -1):
+        mesh.tube((side * xa, floor, za), (side * xa, belt, za), r, "satin", wrap="round", part=part)
+        mesh.tube((side * xa, belt, za), (side * xr, yh, zh), r, "satin", wrap="round", part=part)
+        mesh.tube((side * xr, yh, zh), (side * xr, yr, zb), r, "satin", wrap="round", part=part)
+        mesh.tube((side * xa, floor + 0.32, za), (side * xb, floor + 0.20, zb), r * 0.9, "satin", wrap="round", part=part)
+    mesh.tube((-xr, yh, zh), (xr, yh, zh), r, "satin", wrap="round", part=part)
+
+
+def rally_kit(mesh, stock):
+    """What a road car is given for a gravel stage: mud flaps, a pod of lamps on the bonnet, and a cage in the cabin."""
+    wheel_at = stock.anchors["wheels"]
+    radius = stock.anchors["wheel_radius"]
+    shell = ["body_paint", "door_l_paint", "door_r_paint"]
+    wide = stock.side(shell, (wheel_at[0][2] + wheel_at[2][2]) / 2, 0.5, 0.9, 1.0)
+    mud_flaps(mesh, "skirts_3", stock, (wheel_at[0], wheel_at[2]), radius, shell, wide)
+    light_pod(mesh, stock)
+    roll_cage(mesh, stock)
+
+
 def fitted(atlas, vehicle, spoilers=None):
     stock = Stock(vehicle)
     mesh = Mesh(atlas)
@@ -1949,6 +2012,7 @@ def fitted(atlas, vehicle, spoilers=None):
     coupe_bonnets(mesh, stock)
     coupe_exhausts(mesh, stock)
     coupe_neon(mesh, stock, wheel_at, radius)
+    rally_kit(mesh, stock)
     wheels(mesh)
     brakes(mesh)
     size_wheels(mesh, stock, radius)
@@ -2715,6 +2779,7 @@ def lancia(atlas, vehicle):
     brakes(mesh)
     size_wheels(mesh, stock, radius)
     lancia_livery(mesh, stock)
+    roll_cage(mesh, stock)
     return mesh
 
 
@@ -3659,6 +3724,7 @@ def golf(atlas):
     brakes(mesh)
     exhausts(mesh)
     neon(mesh)
+    rally_kit(mesh, Stock("golf_gti"))
     return mesh
 
 

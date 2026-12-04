@@ -441,30 +441,66 @@ dragged a box lorry sunk to its axles thirteen blocks out of a bog, and righted 
 
 ![A lorry winched out of the mud](docs/winch_recovery.png)
 
-## The rally stage
+## Rally stages
 
 ```
-/function golfgti:rally_stage
+/function golfgti:rally_stage     Pine Ridge
+/function golfgti:desert_stage    Dune Sea
 ```
 
-**Pine Ridge** (since 1.24.0) is built like the race tracks, by a command from where its middle should be, and is
-everything they are not: a seven-block gravel road, 1,041 blocks round, through spruces that stand right at its
-edge. It needs 384 x 384 blocks.
+Two stages are built like the race tracks, by a command from where the middle should be, and are everything the
+circuits are not: a seven-block loose road that climbs and falls, with nothing beside it but trees or sand.
+
+| | Site | Start to finish | |
+| --- | --- | --- | --- |
+| **Pine Ridge** (since 1.24.0) | 384 x 384 | 997 blocks | gravel through spruces that stand at the road's edge: a ford, nine blocks up a hill by three hairpins, a jump on the ridge, esses and a long descent |
+| **Dune Sea** (since 1.26.0) | 480 x 288 | 1,022 blocks | packed dirt over dunes, cacti and sandstone outcrops: long sweepers taken flat, a hairpin, and two crests that are jumps, the second on a straight of 275 blocks |
 
 ![Plan of Pine Ridge](docs/track_rally_stage.png)
+![Plan of Dune Sea](docs/track_desert_stage.png)
 
-From the start arch it runs through the forest and a ford, climbs nine blocks up the hill by three hairpins, runs
-along the ridge over a jump (a ramp of one block, then a drop of a block and a half), and comes down through esses
-and a long descent to the arch again. The line under the arch and two sector bands time it as they do a circuit lap.
+The hills are made for the cars. A block-high step throws a car that takes it at speed, so the road never rises by
+more than half a block at a time, on slabs, with at least four blocks between one rise and the next; a jump is a
+ramp of one block with a drop of a block and a half behind it. The slabs lie on the road's own surface and the cars
+read that, so a whole stage is loose going: the Lancia Delta is at home on it, and anything else slides. Dune Sea's
+dirt is much the faster surface. Straw bales mark the outside of the tight corners; nothing else will stop you.
 
-The hill is made for the cars. A block-high step throws a car that takes it at speed, so the road never rises by
-more than half a block at a time, on slabs, with at least four blocks between one rise and the next. The slabs lie
-on gravel and the cars read the gravel under them, so the whole stage is loose going: the Lancia Delta is at home
-on it, and anything else slides. Straw bales mark the outside of the tight corners; nothing else will stop you.
+**Rally mode** (since 1.26.0). A stage is driven once, from its start arch to a flying finish under a second arch
+short of the start, against the clock:
+
+- Stop on the green **Stage Start** blocks. The stage's name and its record come up, then three, two, one, go.
+  Leaving before "go" adds ten seconds.
+- **Pace notes.** Every corner, jump and water splash is read out a few seconds before you reach it, with the
+  distance: "50 · RIGHT 3", "80 · HAIRPIN LEFT", and two that follow closely as one, "40 · RIGHT 4 → WATER".
+  Corners are graded by their radius from 1 (tightest) to 6 (flat out); the notes are called earlier the faster
+  you go.
+- Two sector markers give splits. Crossing the yellow and black **Stage Finish** blocks stops the clock; you do
+  not have to stop.
+- **Best times are kept with the world**, for every player on every stage. Your time is shown with your best and
+  the record and its holder, and a new record is announced to everybody.
+- To give up a run, stop on the start line again.
+
+Both blocks can be crafted (four from five grey concrete, lime or yellow dye and redstone) and laid across a road
+of your own, four deep: any start and finish make a stage, named by where its start is. Pace notes come only with
+the stages the commands build.
 
 ![The start arch](docs/rally_start.png)
 
 ![On the ridge, the jump ahead](docs/rally_jump.png)
+
+![Dune Sea](docs/rally_desert.png)
+
+**Rally fittings for the road cars** (since 1.26.0). The workshop fits the Golf, the 190 E (and the police car),
+the 944 and the Volvo with what a gravel stage asks for, each as a further option of a slot they already had:
+
+- **Rally Mud Flaps** (side skirts), behind all four wheels.
+- **Rally Lamp Pod** (bonnet): four lamps on a bar across the front of the bonnet, which burn with the main beam
+  and lift with the bonnet.
+- **A roll cage you can see.** The reinforcement slot's Half Cage and Full Roll Cage were only numbers; they are
+  now welded into the cabin: the main hoop with its diagonal and stays, and for the full cage legs up the screen
+  pillars, roof rails, a bar over the screen and door bars. The Lancia Delta gets its cage too.
+
+![Lamp pods, mud flaps and cages on the Golf and the 190 E](docs/rally_fittings.png)
 
 ## Controls
 
@@ -669,7 +705,7 @@ page, or from the `golf-gti-mod` artifact of a GitHub Actions run.
 To cut a release, set `mod_version` in `gradle.properties`, commit, then push a tag with the same number:
 
 ```
-git tag v1.25.0 && git push origin v1.25.0
+git tag v1.26.0 && git push origin v1.26.0
 ```
 
 The release workflow refuses a tag that differs from `mod_version`, builds the mod and attaches the jar to a new GitHub Release.

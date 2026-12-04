@@ -107,6 +107,12 @@ final class CarCustoms {
 		if (frontBumper == 3 && car.isHighBeamOn()) {
 			CarMeshDraw.draw("mod_bumper_front_3_glow", bumper, vertexConsumers.getBuffer(RenderLayer.getEyes(CarMesh.CUSTOMS)), FULL_BRIGHT, NO_OVERLAY, 1f, 1f, 1f, 1f);
 		}
+		String pod = "mod_bonnet_" + Tuning.Slot.BONNET.of(mods);
+		int podAt = this.fitted.indexOf(pod);
+		if (podAt >= 0 && car.isHighBeamOn() && CarMesh.has(pod + "_glow")) {
+			// A lamp pod on the bonnet burns with the main beam, and lifts with the bonnet
+			CarMeshDraw.draw(pod + "_glow", this.fittedAt.get(podAt), vertexConsumers.getBuffer(RenderLayer.getEyes(CarMesh.CUSTOMS)), FULL_BRIGHT, NO_OVERLAY, 1f, 1f, 1f, 1f);
+		}
 		int neon = Tuning.NEON_COLORS[Tuning.Slot.NEON.of(mods)];
 		if (neon == 0) {
 			return;

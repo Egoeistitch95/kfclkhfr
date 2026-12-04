@@ -297,6 +297,11 @@ public final class Tuning {
 			"motorbike", prices(Slot.LIVERY, p(0, 3, 3, 4, 4), Slot.FRONT_BUMPER, p(0, 8, 14, 10, 6), Slot.REAR_BUMPER, p(0, 4, 5, 6),
 					Slot.SKIRTS, p(0, 6, 8, 7), Slot.SPOILER, p(0, 6, 8, 10, 8, 16), Slot.BONNET, p(0, 5, 6, 5),
 					Slot.WHEELS, p(0, 6, 8, 9, 8, 10), Slot.EXHAUST, p(0, 5, 8, 10, 14), Slot.SUSPENSION, p(0, 6, 10, 16)),
+			// The road cars take a gravel stage's fittings as a fourth option: mud flaps for skirts, a lamp pod on the bonnet
+			"golf_gti", prices(Slot.SKIRTS, p(0, 4, 9, 3), Slot.BONNET, p(0, 4, 6, 7)),
+			"coupe", prices(Slot.SKIRTS, p(0, 4, 9, 3), Slot.BONNET, p(0, 4, 6, 7)),
+			"saloon", prices(Slot.SKIRTS, p(0, 4, 9, 3), Slot.BONNET, p(0, 4, 6, 7)),
+			"estate", prices(Slot.SKIRTS, p(0, 4, 9, 3), Slot.BONNET, p(0, 4, 6, 7)),
 			// No bed for the third exhaust's stacks to stand in; the roof takes a rack, bare or with lamps
 			"g_wagon", prices(Slot.SPOILER, p(0, 8, 14), Slot.EXHAUST, p(0, 5, 8)),
 			"car_trailer", prices(Slot.LIVERY, p(0, 3, 3, 4), Slot.FRONT_BUMPER, p(0, 5, 8, 6, 10), Slot.REAR_BUMPER, p(0, 4, 6, 6),

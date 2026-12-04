@@ -582,3 +582,25 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   tyres; descent control down the terraced hillside; the G drags a bogged box lorry out and rights a Defender.
 - Not checked: deep snow and powder snow in game (only mud), the other clients' view of a bogged car, winching a
   vehicle up a bank, the self-pulled case against a heavier vehicle, soft tyres on the road.
+
+## 1.26.0: rally mode, a second stage, rally fittings
+
+- `entity/Rally.java`: a stage run per car (idle, counting down, running), driven from `CarPhysics.tickTiming` on
+  the server. Blocks `stage_start` and `stage_finish` (assets and words written by `gen_rally.block_assets`).
+  Times are a `PersistentState` (`golfgti_rally.dat`): stage, then player, then name and ticks.
+- Pace notes are vanilla marker entities the stage's `done` function summons (`Site.write` now appends a site's
+  `summons`): tags `golfgti_rally`, `golfgti_note`, `gn:<number>:<code>`; the start has `golfgti_stage`,
+  `gs:<name>`. `Rally.callNote` asks for markers near the car every four ticks and reads out the next number.
+  The codes and their words are `NOTES` in `gen_rally.py`; corners are graded by `grade(radius)`.
+- `gen_rally.py` builds both stages from one `Stage` class with a theme (`FOREST`, `DESERT`). A stage is still a
+  closed loop to `trace`; the finish is `RUN_OUT` blocks of road short of the start.
+- Rally fittings: `rally_kit` in `gen_customs.py` (parts `skirts_3`, `bonnet_3`, `bonnet_3_glow`, `armour_2`,
+  `armour_3`), called for the Golf (through `Stock("golf_gti")`), the 944, the 190 E and the Volvo; `Tuning.OWN`
+  gives those four a fourth skirt and bonnet option. `GolfRenderer` fits `mod_armour_<n>` where a mesh has it.
+- Checked in-game: the countdown, a pace note with "into", the finish with time, best and record on a short stage
+  laid by hand (twice, so the record was read back); both stages build; the Lancia off the line on both; lamp
+  pods, mud flaps and cages on the Golf and the 190 E.
+- Not checked: a whole stage driven by hand to its finish, the sector splits in a run, a jump start, the pod's
+  lamps lit, the fittings on the 944 and the Volvo, the workshop screen offering the new options, a second client.
+  A vehicle with a driver cannot be moved by `/tp` (its client puts it back), which is why the finish was tested on
+  a short stage.

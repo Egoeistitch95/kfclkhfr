@@ -122,6 +122,14 @@ public class GolfGti implements ModInitializer {
 	public static final Block TIMING_SECTOR = Registry.register(Registries.BLOCK, id("timing_sector"),
 			new Block(AbstractBlock.Settings.create().strength(1.8f).requiresTool().sounds(BlockSoundGroup.STONE)));
 	public static final Item TIMING_SECTOR_ITEM = Registry.register(Registries.ITEM, id("timing_sector"), new BlockItem(TIMING_SECTOR, new Item.Settings()));
+	/** The start of a rally stage: a car that stops on it is counted down and sent off against the clock. */
+	public static final Block STAGE_START = Registry.register(Registries.BLOCK, id("stage_start"),
+			new Block(AbstractBlock.Settings.create().strength(1.8f).requiresTool().sounds(BlockSoundGroup.STONE)));
+	public static final Item STAGE_START_ITEM = Registry.register(Registries.ITEM, id("stage_start"), new BlockItem(STAGE_START, new Item.Settings()));
+	/** The flying finish of a rally stage: crossing it stops the clock. */
+	public static final Block STAGE_FINISH = Registry.register(Registries.BLOCK, id("stage_finish"),
+			new Block(AbstractBlock.Settings.create().strength(1.8f).requiresTool().sounds(BlockSoundGroup.STONE)));
+	public static final Item STAGE_FINISH_ITEM = Registry.register(Registries.ITEM, id("stage_finish"), new BlockItem(STAGE_FINISH, new Item.Settings()));
 	public static final Block CUSTOMS_SIGN = Registry.register(Registries.BLOCK, id("customs_sign"),
 			new CustomsSignBlock(AbstractBlock.Settings.create().strength(1.0f).nonOpaque().noCollision().luminance(state -> 13).sounds(BlockSoundGroup.GLASS)));
 	public static final Item CUSTOMS_SIGN_ITEM = Registry.register(Registries.ITEM, id("customs_sign"), new BlockItem(CUSTOMS_SIGN, new Item.Settings()));
@@ -197,6 +205,8 @@ public class GolfGti implements ModInitializer {
 				dev.golfgti.village.Village.ITEMS.forEach(entries::add);
 				entries.add(TIMING_LINE_ITEM);
 				entries.add(TIMING_SECTOR_ITEM);
+				entries.add(STAGE_START_ITEM);
+				entries.add(STAGE_FINISH_ITEM);
 				entries.add(CAR_KEY);
 				entries.add(OWNERS_MANUAL);
 				entries.add(JACK);

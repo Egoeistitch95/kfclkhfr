@@ -7,6 +7,8 @@
     "golfgti:customs_sign",
     "golfgti:timing_line",
     "golfgti:timing_sector",
+    "golfgti:stage_start",
+    "golfgti:stage_finish",
     "golfgti:dealership_sign",
     "golfgti:price_board",
     "golfgti:key_cabinet",
