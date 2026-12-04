@@ -423,7 +423,7 @@ def g_entry():
                   # Where the shell parts: ahead of the doors, behind the rear doors, the waist, the lining
                   cuts=[1.22, -1.40, 1.80, 2.50],
                   # What the portal axles and long springs are for: see VehicleSpec (step, vault_speed, travel, ford, approach, locks)
-                  extra=dict(step=1.5, vault_speed=30.0, travel=0.30, ford=1.25, approach=1.3, locks=True, winch=True)))
+                  extra=dict(step=1.5, vault_speed=30.0, travel=0.30, ford=1.25, approach=1.3, locks=True, winch=True, low_range=2.93, airdown=True)))
 
 
 def fleet(G):

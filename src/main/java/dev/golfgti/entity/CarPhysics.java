@@ -33,6 +33,9 @@ final class CarPhysics {
 			return Surface.SNOW;
 		}
 		BlockState below = world.getBlockState(car.getVelocityAffectingPos());
+		if (below.isOf(Blocks.MUD) || below.isOf(Blocks.MUDDY_MANGROVE_ROOTS)) {
+			return Surface.MUD;
+		}
 		float slip = below.getBlock().getSlipperiness();
 		if (slip > 0.9f) {
 			return Surface.ICE;
@@ -53,6 +56,26 @@ final class CarPhysics {
 			return Surface.DIRT;
 		}
 		return Surface.ROAD;
+	}
+
+	/** How far the ground under the wheels gives way: 0 for firm ground, 1 for a bog (mud, powder snow), deep snow in between. */
+	double softness() {
+		BlockState feet = car.getBlockStateAtPos();
+		if (feet.isOf(Blocks.POWDER_SNOW)) {
+			return 1.0;
+		}
+		if (feet.isOf(Blocks.SNOW)) {
+			int layers = feet.get(net.minecraft.block.SnowBlock.LAYERS);
+			return layers >= 4 ? 0.5 + 0.1 * (layers - 4) : 0.0;
+		}
+		BlockState below = car.getWorld().getBlockState(car.getVelocityAffectingPos());
+		if (below.isOf(Blocks.MUD) || below.isOf(Blocks.MUDDY_MANGROVE_ROOTS)) {
+			return 1.0;
+		}
+		if (below.isOf(Blocks.SNOW) && below.get(net.minecraft.block.SnowBlock.LAYERS) == 8) {
+			return 0.9;
+		}
+		return below.isOf(Blocks.SOUL_SAND) ? 0.6 : 0.0;
 	}
 
 	/** Rain makes tarmac greasy and turns earth to mud. */
@@ -164,6 +187,11 @@ final class CarPhysics {
 		long mods = car.getMods();
 		double offroad = MathHelper.clamp(car.spec.offroad + Tuning.offroad(car.spec, mods), 0, 1);
 		double base = surface.grip + (1 - surface.grip) * 0.7 * offroad;
+		boolean aired = car.isAiredDown();
+		boolean descent = car.isDescentControl();
+		if (ground) {
+			car.bog = (float) Bog.step(car.bog, Bog.depth(Bog.soft(softness(), offroad), aired), Math.abs(vF), car.isEngineRunning() && car.gear != 0 ? car.throttle : 0, aired);
+		}
 		if (surface.loose) {
 			// Gravel tyres, long-travel suspension and a drivetrain tuned for it: a rally car keeps most of its road grip on dirt
 			base += (1 - base) * car.spec.looseGrip;
@@ -174,6 +202,10 @@ final class CarPhysics {
 		int locks = car.lockLevel();
 		if (locks > 0) {
 			drivenContact = lockedContact(locks);
+		}
+		if (aired && !surface.loose && Math.abs(vF) > Bog.SOFT_TYRE_SPEED) {
+			// Soft tyres squirm on a hard road
+			grip *= 0.85;
 		}
 		// Shallow water holds back a vehicle built to wade far less than one that ploughs into it
 		double waterDrag = water && car.spec.ford > 0.9 && car.getFluidHeight(FluidTags.WATER) <= car.spec.ford ? 0.3 : 1.0;
@@ -188,11 +220,18 @@ final class CarPhysics {
 		car.boost += (float) ((Tuning.boostTarget(mods, car.rpm, thr) - car.boost) * (Tuning.boostTarget(mods, car.rpm, thr) > car.boost ? Tuning.boostLag(mods) : 0.35));
 		double power = car.gearbox.enginePower() * Tuning.enginePower(mods) * (1 + Tuning.boost(mods) * car.boost);
 		double pull = steeringPull();
-		double rolling = 0.013 * rollingDrag() * (1 + (surface.drag - 1) * (1 - 0.8 * offroad));
+		double rolling = 0.013 * rollingDrag() * (1 + (surface.drag - 1) * (1 - 0.8 * offroad)) * (aired && !surface.loose ? 1.6 : 1.0);
 		double airDrag = car.spec.drag * Tuning.drag(car.spec, mods);
 		double cornering = Tuning.cornering(car.spec, mods);
 		double r = car.rpm;
 		int flags = car.brake > 0.1f ? D_BRAKE : 0;
+		// Descent control: off the pedals, the vehicle holds a walking pace, on its brakes or, where it would stop, on its engine
+		boolean holdBack = descent && ground && thr < 0.05 && car.brake < 0.05f && !handbrake;
+		if (holdBack && Math.abs(vF) > Bog.DESCENT_SPEED) {
+			flags |= D_BRAKE;
+		} else if (holdBack && running && car.gear != 0) {
+			thr = Math.min(0.4, (Bog.DESCENT_SPEED - Math.abs(vF)) * 0.6);
+		}
 
 		final int steps = 4;
 		final double dt = 0.05 / steps;
@@ -264,7 +303,8 @@ final class CarPhysics {
 			}
 
 			// Only the weight on the driven wheels gives traction: a little under 60% of it on a front-wheel-drive car
-			double traction = grip * car.effectiveMass() * G * car.spec.drivenShare * drivenWheels() * drivenContact * (surface.loose ? 1 + 0.06 * locks : 1);
+			double traction = grip * car.effectiveMass() * G * car.spec.drivenShare * drivenWheels() * drivenContact * (surface.loose ? 1 + 0.06 * locks : 1)
+					* Bog.traction(car.bog, locks) * (aired && surface.loose ? Bog.SOFT_TYRE_TRACTION : 1.0);
 			if (Math.abs(drive) > traction) {
 				if (Math.abs(drive) > traction * 1.04 && absV < 14) {
 					flags |= D_WHEELSPIN;
@@ -273,7 +313,8 @@ final class CarPhysics {
 			}
 			double resist = airDrag * vF * vF;
 			if (ground) {
-				resist += rolling * car.effectiveMass() * G + car.brake * fade * grip * car.effectiveMass() * G + (handbrake ? 0.42 * grip * car.effectiveMass() * G : 0) + Math.min(hold, traction);
+				resist += rolling * car.effectiveMass() * G + car.brake * fade * grip * car.effectiveMass() * G + (handbrake ? 0.42 * grip * car.effectiveMass() * G : 0) + Math.min(hold, traction)
+						+ car.bog * Bog.DRAG * car.effectiveMass() * G + (holdBack && absV > Bog.DESCENT_SPEED ? 0.6 * grip * car.effectiveMass() * G : 0);
 			}
 			if (water) {
 				resist += (2500 + 600 * absV) * waterDrag;
@@ -343,6 +384,13 @@ final class CarPhysics {
 		double vy = vel.y - (car.hasNoGravity() ? 0 : 0.08);
 		if (water) {
 			vy = Math.max(vy, -0.12);
+		}
+		if (descent && !ground && vy > -0.3 && Math.abs(vF) < 5) {
+			// Crawling off a ledge, the wheels are let down onto the ground below instead of dropping onto it
+			double under = car.client.groundHeight(car.getX(), car.getZ(), 2.3);
+			if (under < car.getY() - 1.0e-3 && under > car.getY() - 2.3) {
+				vy = Math.max(vy, -0.16);
+			}
 		}
 		car.setYaw((float) Math.toDegrees(yaw));
 		Vec3d motion = new Vec3d((fx * vF + fz * vL) / 20, vy, (fz * vF - fx * vL) / 20);

@@ -32,6 +32,10 @@ public record CarActionPayload(int action) implements CustomPayload {
 	public static final int LOCK = 24;
 	/** Hooks the winch line onto what the driver looks at, or lets it go. */
 	public static final int WINCH = 25;
+	/** The transfer case: high range, low range, low range with hill-descent control. */
+	public static final int TRANSFER = 26;
+	/** Lets the tyres down for soft ground, or pumps them up again. */
+	public static final int TYRE_PRESSURE = 27;
 	/** Dozer blade: float, tilt left, tilt right (numbered well clear of the other switches). */
 	public static final int BLADE_FLOAT = 60;
 	public static final int BLADE_TILT_LEFT = 61;

@@ -28,7 +28,7 @@ final class Gearbox {
 	}
 
 	double totalRatio(int g) {
-		return DriveMath.totalRatio(car.spec, Tuning.finalDrive(car.getMods()), g);
+		return DriveMath.totalRatio(car.spec, Tuning.finalDrive(car.getMods()), g) * (car.isLowRange() ? car.spec.lowRange : 1.0);
 	}
 
 	/** Whether the lever will go into the given gear right now. */

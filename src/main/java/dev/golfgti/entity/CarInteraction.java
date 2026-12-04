@@ -36,6 +36,46 @@ final class CarInteraction {
 		this.car = car;
 	}
 
+	/** High range, low range, low range with hill-descent control, and high again. The range is changed at a crawl. */
+	private void transferCase(ServerPlayerEntity player) {
+		if (car.spec.lowRange <= 0) {
+			player.sendMessage(Text.translatable("golfgti.msg.transfer_none"), true);
+			return;
+		}
+		int bits = car.machineBits();
+		boolean low = (bits & Machinery.LOW_RANGE) != 0;
+		boolean descent = (bits & Machinery.DESCENT) != 0;
+		if (low && !descent) {
+			car.setMachineBits(bits | Machinery.DESCENT);
+			player.sendMessage(Text.translatable("golfgti.msg.transfer_descent"), true);
+		} else if (Math.abs(car.speed) > 3f) {
+			player.sendMessage(Text.translatable("golfgti.msg.transfer_fast"), true);
+			return;
+		} else if (low) {
+			car.setMachineBits(bits & ~(Machinery.LOW_RANGE | Machinery.DESCENT));
+			player.sendMessage(Text.translatable("golfgti.msg.transfer_high"), true);
+		} else {
+			car.setMachineBits(bits | Machinery.LOW_RANGE);
+			player.sendMessage(Text.translatable("golfgti.msg.transfer_low"), true);
+		}
+		car.playSound(GolfGti.SHIFT, 0.9f, 0.6f);
+	}
+
+	private void tyrePressure(ServerPlayerEntity player) {
+		if (!car.spec.airdown) {
+			player.sendMessage(Text.translatable("golfgti.msg.tyres_none"), true);
+			return;
+		}
+		if (Math.abs(car.speed) > 1.5f) {
+			player.sendMessage(Text.translatable("golfgti.msg.tyres_stop"), true);
+			return;
+		}
+		boolean soft = !car.isAiredDown();
+		car.setMachineBits(soft ? car.machineBits() | Machinery.AIRED_DOWN : car.machineBits() & ~Machinery.AIRED_DOWN);
+		car.playSound(net.minecraft.sound.SoundEvents.BLOCK_FIRE_EXTINGUISH, 0.35f, soft ? 1.8f : 1.2f);
+		player.sendMessage(Text.translatable(soft ? "golfgti.msg.tyres_soft" : "golfgti.msg.tyres_road"), true);
+	}
+
 	public void handleAction(int action, ServerPlayerEntity player) {
 		switch (action) {
 			case CarActionPayload.IGNITION -> {
@@ -137,6 +177,8 @@ final class CarInteraction {
 			}
 			case CarActionPayload.LOCK -> car.ownership.toggleLockFromInside(player);
 			case CarActionPayload.WINCH -> car.winch.toggle(player);
+			case CarActionPayload.TRANSFER -> transferCase(player);
+			case CarActionPayload.TYRE_PRESSURE -> tyrePressure(player);
 			case CarActionPayload.MANUAL_CLUTCH -> {
 				car.setSwitch(F_MANUAL_CLUTCH, !car.hasSwitch(F_MANUAL_CLUTCH));
 				player.sendMessage(Text.translatable(car.hasSwitch(F_MANUAL_CLUTCH) ? "golfgti.msg.clutch_on" : "golfgti.msg.clutch_off"), true);

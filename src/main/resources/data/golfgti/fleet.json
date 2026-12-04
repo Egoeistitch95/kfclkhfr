@@ -420,7 +420,9 @@
     -0.85,
     1.45,
     2.12
-   ]
+   ],
+   "low_range": 2.72,
+   "airdown": true
   },
   {
    "id": "crew_pickup",
@@ -533,7 +535,9 @@
     -1.36,
     1.35,
     2.2
-   ]
+   ],
+   "low_range": 3.32,
+   "airdown": true
   },
   {
    "id": "box_truck",
@@ -1554,7 +1558,9 @@
    "ford": 1.25,
    "approach": 1.3,
    "locks": true,
-   "winch": true
+   "winch": true,
+   "low_range": 2.93,
+   "airdown": true
   }
  ]
 }

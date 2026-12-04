@@ -406,6 +406,41 @@ by itself when the bumper has reached the hook.
 
 ![Winching up a two-block ledge](docs/winch.png)
 
+## Off-road driving
+
+Since 1.25.0 soft ground is soft, and the off-roaders have the gear for it. The G 500 4x4², the Defender 130 and the
+Dodge Ram have all of what follows; what each key does is shown over the dials (LOW, HDC, LOCK, SOFT TYRES, WINCH,
+BOGGED).
+
+**Mud and deep snow.** Mud, powder snow, snow lying four layers deep or more and soul sand give way under a
+vehicle. One that crosses at speed (above 14 km/h) stays on top. One that crawls sinks slowly, and one that is given
+the throttle from a standstill digs itself in within a second or two: it is drawn lower, held back by up to nine
+tenths of its weight, and loses half its traction through its open differentials. A parked vehicle stays as it is.
+Mud is now a surface of its own (it used to count as road). What gets a vehicle out:
+
+- **Tyre pressure** (**-**, at a standstill): soft tyres sink about half as deep and find a quarter more traction
+  on loose ground. On a hard road they squirm above 43 km/h and roll heavily, so pump them up again.
+- **Differential locks** (the G, **R**): every lock that is in gives back a third of the traction lost.
+- **Low range** (**'**, below 10 km/h): the transfer case multiplies every gear by 2.7 to 3.3, so the engine can
+  pull against the drag instead of bogging down, and top speed falls to match.
+- **The winch**, on a tree, a rock or another vehicle.
+
+From a standstill in mud, with nothing engaged, the Golf, the Defender and the G all dug in and stopped within
+four blocks. The G then crawled out on three locks, the Defender on soft tyres.
+
+**Descent control** (**'** once more in low range): off the pedals, the vehicle holds a walking pace, 8 km/h, on its
+brakes downhill and on its engine on the level, and lets its wheels down ledges of up to two blocks instead of
+dropping off them. Down the test hillside it took six blocks of height at a steady two blocks a second.
+
+**Winching another vehicle.** Look at a vehicle instead of a block and the hook goes onto its nearer end. A winch
+pulls both ends together and the lighter one gives: your vehicle drags in anything no heavier than itself and,
+with the handbrake on, anything up to three times its weight; otherwise, or if someone is at the other wheel, it is
+you that is drawn to it. A vehicle on its roof is rolled back onto its wheels as the line comes taut, one that is
+bogged comes out of the mud, and one below a bank is hauled up it. In testing the G, braced on its handbrake,
+dragged a box lorry sunk to its axles thirteen blocks out of a bog, and righted a Defender lying on its roof.
+
+![A lorry winched out of the mud](docs/winch_recovery.png)
+
 ## The rally stage
 
 ```
@@ -449,7 +484,9 @@ on it, and anything else slides. Straw bales mark the outside of the tight corne
 | Hazard lights | N |
 | Horn | B |
 | Vehicle equipment: lower the blade, tip the body, emergency lights and siren, differential locks | R |
-| Winch: hook the line onto the block you are looking at, or release it | ; |
+| Winch: hook the line onto the block or vehicle you are looking at, or release it | ; |
+| Transfer case: high range, low range, low range with descent control | ' |
+| Tyre pressure: let down for soft ground, pumped up for the road | - |
 | Wipers | Y |
 | Head unit | Z |
 | Seat belt (any seat) | O |
@@ -632,7 +669,7 @@ page, or from the `golf-gti-mod` artifact of a GitHub Actions run.
 To cut a release, set `mod_version` in `gradle.properties`, commit, then push a tag with the same number:
 
 ```
-git tag v1.24.0 && git push origin v1.24.0
+git tag v1.25.0 && git push origin v1.25.0
 ```
 
 The release workflow refuses a tag that differs from `mod_version`, builds the mod and attaches the jar to a new GitHub Release.

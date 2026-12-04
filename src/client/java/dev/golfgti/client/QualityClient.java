@@ -177,6 +177,12 @@ public final class QualityClient {
 		if (name.equals("winch")) {
 			return car.hasWinch();
 		}
+		if (name.equals("transfer")) {
+			return spec.lowRange > 0;
+		}
+		if (name.equals("tyre_pressure")) {
+			return spec.airdown;
+		}
 		return !name.equals("tool") || spec.tool != VehicleSpec.TOOL_NONE || spec.siren || spec.locks;
 	}
 
