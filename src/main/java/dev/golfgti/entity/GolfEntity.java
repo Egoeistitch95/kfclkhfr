@@ -145,6 +145,7 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 		GRAVEL(0.68, 2.5, true),
 		SAND(0.55, 9.0, true),
 		SNOW(0.38, 5.0, true),
+		MUD(0.5, 4.0, true),
 		SLICK(0.45, 1.0, false),
 		ICE(0.15, 1.0, false);
 
@@ -295,6 +296,10 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 	static final TrackedData<Integer> TOWED_KG = DataTracker.registerData(GolfEntity.class, TrackedDataHandlerRegistry.INTEGER);
 	/** Where the winch line is hooked on, and how high it may haul the vehicle: NaN while the line is on its drum. */
 	static final TrackedData<org.joml.Vector3f> WINCH = DataTracker.registerData(GolfEntity.class, TrackedDataHandlerRegistry.VECTOR3F);
+	/** The vehicle on the winch's hook: its id if the line drags it in, minus its id if it is this vehicle that is dragged, 0 for a block. */
+	static final TrackedData<Integer> WINCH_TARGET = DataTracker.registerData(GolfEntity.class, TrackedDataHandlerRegistry.INTEGER);
+	/** How far the vehicle has sunk into soft ground, 0 to 1 (see {@link Bog}). */
+	static final TrackedData<Float> BOG = DataTracker.registerData(GolfEntity.class, TrackedDataHandlerRegistry.FLOAT);
 	static final TrackedData<Float> WINCH_TOP = DataTracker.registerData(GolfEntity.class, TrackedDataHandlerRegistry.FLOAT);
 	static final TrackedData<Integer> LOAD = DataTracker.registerData(GolfEntity.class, TrackedDataHandlerRegistry.INTEGER);
 	/** One of whatever there is most of in the load, for drawing the heap. */
@@ -481,6 +486,8 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 		builder.add(ODOMETER, 0f);
 		builder.add(WINCH, new org.joml.Vector3f());
 		builder.add(WINCH_TOP, Float.NaN);
+		builder.add(WINCH_TARGET, 0);
+		builder.add(BOG, 0f);
 		builder.add(GEAR, 0);
 		builder.add(DRIVE_FLAGS, 0);
 		builder.add(MAY_SMASH, true);
@@ -598,6 +605,25 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 
 	public int getFlags() {
 		return this.dataTracker.get(FLAGS);
+	}
+
+	/** How far the vehicle has sunk into soft ground, 0 to 1. Simulated with the drivetrain. */
+	public float bog;
+
+	public float getBog() {
+		return this.bog;
+	}
+
+	public boolean isLowRange() {
+		return this.spec.lowRange > 0 && (machineBits() & Machinery.LOW_RANGE) != 0;
+	}
+
+	public boolean isDescentControl() {
+		return isLowRange() && (machineBits() & Machinery.DESCENT) != 0;
+	}
+
+	public boolean isAiredDown() {
+		return this.spec.airdown && (machineBits() & Machinery.AIRED_DOWN) != 0;
 	}
 
 	public boolean hasWinch() {
@@ -1092,6 +1118,7 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 		this.dataTracker.set(STEER, this.steer);
 		this.dataTracker.set(THROTTLE, this.throttle);
 		this.dataTracker.set(ROLL, this.roll);
+		this.dataTracker.set(BOG, Math.round(this.bog * 50f) / 50f);
 		this.dataTracker.set(TUMBLE_PITCH, this.tumblePitch);
 	}
 
@@ -1103,6 +1130,7 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 		this.steer = this.dataTracker.get(STEER);
 		this.throttle = this.dataTracker.get(THROTTLE);
 		this.roll = this.dataTracker.get(ROLL);
+		this.bog = this.dataTracker.get(BOG);
 		this.tumblePitch = this.dataTracker.get(TUMBLE_PITCH);
 	}
 
@@ -1119,6 +1147,7 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 		this.driveFlags = state.flags() & 7;
 		this.roll = Float.isFinite(state.roll()) ? MathHelper.wrapDegrees(state.roll()) : 0f;
 		this.tumblePitch = Float.isFinite(state.pitch()) ? MathHelper.wrapDegrees(state.pitch()) : 0f;
+		this.bog = Float.isFinite(state.bog()) ? MathHelper.clamp(state.bog(), 0f, 1f) : 0f;
 		pushTrackers();
 	}
 
@@ -1206,6 +1235,10 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 
 	void serverTick() {
 		this.winch.serverTick();
+		if (this.bog > 0.25f && this.age % 100 == 7 && Math.abs(this.speed) < 0.5f && this.throttle > 0.4f
+				&& getControllingPassenger() instanceof net.minecraft.server.network.ServerPlayerEntity stuck) {
+			stuck.sendMessage(net.minecraft.text.Text.translatable("golfgti.msg.bogged"), true);
+		}
 		if (this.age % 20 == 1) {
 			boolean may = getWorld().getGameRules().getBoolean(GameRules.DO_MOB_GRIEFING)
 					&& !(getControllingPassenger() instanceof PlayerEntity driver && !driver.canModifyBlocks());

@@ -29,6 +29,8 @@ final class CarSave {
 		nbt.putInt("Fuse", car.fuse);
 		nbt.putFloat("Char", car.getChar());
 		nbt.putFloat("Roll", car.roll);
+		nbt.putFloat("Bog", car.bog);
+		nbt.putInt("OffRoad", car.machineBits() & Machinery.OFFROAD_BITS);
 		nbt.putInt("Loose", car.getLoose());
 		nbt.putInt("Belts", car.getDataTracker().get(BELTS));
 		nbt.putLong("Mods", car.getDataTracker().get(MODS));
@@ -80,6 +82,8 @@ final class CarSave {
 		car.getDataTracker().set(CHAR, MathHelper.clamp(nbt.getFloat("Char"), 0f, 1f));
 		// A car saved in mid-roll is put down on whichever side was nearer
 		car.roll = Math.abs(MathHelper.wrapDegrees(nbt.getFloat("Roll"))) > 90f ? 180f : 0f;
+		car.bog = MathHelper.clamp(nbt.getFloat("Bog"), 0f, 1f);
+		car.setMachineBits(car.machineBits() & ~Machinery.OFFROAD_BITS | nbt.getInt("OffRoad") & Machinery.OFFROAD_BITS);
 		car.getDataTracker().set(ROLL, car.roll);
 		car.getDataTracker().set(LOOSE, nbt.getInt("Loose"));
 		car.getDataTracker().set(BELTS, nbt.getInt("Belts") & 15);

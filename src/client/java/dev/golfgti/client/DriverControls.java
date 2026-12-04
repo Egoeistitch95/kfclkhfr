@@ -19,6 +19,8 @@ public final class DriverControls {
 
 	private static KeyBinding ignition;
 	private static KeyBinding winch;
+	private static KeyBinding transfer;
+	private static KeyBinding tyrePressure;
 	private static KeyBinding autoShift;
 	private static KeyBinding lights;
 	private static KeyBinding highBeam;
@@ -66,6 +68,8 @@ public final class DriverControls {
 		tool = key("tool", GLFW.GLFW_KEY_R);
 		lock = key("lock", GLFW.GLFW_KEY_U);
 		winch = key("winch", GLFW.GLFW_KEY_SEMICOLON);
+		transfer = key("transfer", GLFW.GLFW_KEY_APOSTROPHE);
+		tyrePressure = key("tyre_pressure", GLFW.GLFW_KEY_MINUS);
 		bladeFloat = key("blade_float", GLFW.GLFW_KEY_BACKSLASH);
 		bladeTiltLeft = key("blade_tilt_left", GLFW.GLFW_KEY_LEFT_BRACKET);
 		bladeTiltRight = key("blade_tilt_right", GLFW.GLFW_KEY_RIGHT_BRACKET);
@@ -145,6 +149,12 @@ public final class DriverControls {
 		}
 		while (winch.wasPressed()) {
 			send(CarActionPayload.WINCH);
+		}
+		while (transfer.wasPressed()) {
+			send(CarActionPayload.TRANSFER);
+		}
+		while (tyrePressure.wasPressed()) {
+			send(CarActionPayload.TYRE_PRESSURE);
 		}
 		while (bladeFloat.wasPressed()) {
 			send(CarActionPayload.BLADE_FLOAT);

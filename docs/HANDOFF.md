@@ -562,3 +562,23 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   bumper fitted, winching out of deep water, a second client. Laying out a site this size force-loads 576 chunks at
   once, as the circuits and the city do; on fresh terrain on a slow machine that froze the server for about a
   minute, which a default server's watchdog (60 s) does not survive.
+
+## 1.25.0: soft ground, low range, descent control, winching vehicles
+
+- `entity/Bog.java` holds every number of the soft-ground model as pure functions (tested in `BogTest`). `GolfEntity.bog`
+  (0 to 1) is simulated with the drivetrain in `CarPhysics.simulate`, sent to the server in `CarStatePayload`, pushed
+  to the other clients in the tracked `BOG` and saved. `CarPhysics.softness()` says which blocks give way;
+  `Surface.MUD` is new (mud used to read as road).
+- Low range, descent control and soft tyres are three bits in the machinery state (`Machinery.LOW_RANGE`, `DESCENT`,
+  `AIRED_DOWN`), saved as `OffRoad`. Which vehicles have them: `low_range` (the ratio) and `airdown` in `fleet.json`.
+  Low range multiplies `Gearbox.totalRatio`. The physics has no slope force, so descent control is a crawl control:
+  it brakes above `Bog.DESCENT_SPEED` and gives a little throttle below it, and limits the fall speed off a ledge
+  with ground within 2.3 blocks.
+- Winch on a vehicle: tracked `WINCH_TARGET` (the id, negative if it is the winching vehicle that moves).
+  `Winch.tickTarget` on the server moves the hooked vehicle the way `Tow.tick` moves a towed one, and cannot move
+  one with a driver (its client simulates it), in which case the winching vehicle is drawn in instead.
+- Keys: `key.golfgti.transfer` ('), `key.golfgti.tyre_pressure` (-). Status line in `DashHud`.
+- Checked in-game: Golf, Defender and G bog from rest on mud; the G leaves on three locks, the Defender on soft
+  tyres; descent control down the terraced hillside; the G drags a bogged box lorry out and rights a Defender.
+- Not checked: deep snow and powder snow in game (only mud), the other clients' view of a bogged car, winching a
+  vehicle up a bank, the self-pulled case against a heavier vehicle, soft tyres on the road.

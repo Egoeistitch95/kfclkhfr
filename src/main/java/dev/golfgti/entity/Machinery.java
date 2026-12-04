@@ -44,6 +44,11 @@ public final class Machinery {
 	public static final float ROPE_LENGTH = 5f;
 	/** Set while the vehicle rides a trailer: it neither drives nor takes passengers. */
 	public static final int CARRIED = 16;
+	/** The transfer case in low range; hill-descent control on (only in low range); the tyres let down. */
+	public static final int LOW_RANGE = 32;
+	public static final int DESCENT = 64;
+	public static final int AIRED_DOWN = 128;
+	public static final int OFFROAD_BITS = LOW_RANGE | DESCENT | AIRED_DOWN;
 
 	/** Heap of the tipper bed in model space: where the load sits. */
 	public static final float BED_HALF = 1.38f;

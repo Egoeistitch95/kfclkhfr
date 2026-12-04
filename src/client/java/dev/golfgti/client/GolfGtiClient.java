@@ -85,7 +85,7 @@ public class GolfGtiClient implements ClientModInitializer {
 			int flags = (car.hasDriveFlag(GolfEntity.D_BRAKE) ? GolfEntity.D_BRAKE : 0)
 					| (car.hasDriveFlag(GolfEntity.D_SKID) ? GolfEntity.D_SKID : 0)
 					| (car.hasDriveFlag(GolfEntity.D_WHEELSPIN) ? GolfEntity.D_WHEELSPIN : 0);
-			ClientPlayNetworking.send(new CarStatePayload(car.getGear(), car.getRpm(), car.getSpeed(), car.getSteer(), car.getThrottle(), flags, car.getRoll(), car.getTumblePitch()));
+			ClientPlayNetworking.send(new CarStatePayload(car.getGear(), car.getRpm(), car.getSpeed(), car.getSteer(), car.getThrottle(), flags, car.getRoll(), car.getTumblePitch(), car.getBog()));
 		};
 
 		GolfEntity.clientImpactSender = (forward, lateral, vertical, roof, struck) -> ClientPlayNetworking.send(new CarImpactPayload(forward, lateral, vertical, roof, struck));

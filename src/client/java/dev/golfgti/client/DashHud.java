@@ -112,6 +112,29 @@ public final class DashHud {
 		if (car.hasSwitch(GolfEntity.F_AUTO_SHIFT)) {
 			context.drawCenteredTextWithShadow(text, Text.translatable("golfgti.hud.auto"), 128, 50, 0xFF60DC5A);
 		}
+		// What the off-road gear is doing, over the dials
+		java.util.List<Text> gear4x4 = new java.util.ArrayList<>();
+		if (car.isLowRange()) {
+			gear4x4.add(Text.translatable(car.isDescentControl() ? "golfgti.hud.descent" : "golfgti.hud.low"));
+		}
+		if (car.lockLevel() > 0) {
+			gear4x4.add(Text.translatable("golfgti.hud.locks", car.lockLevel()));
+		}
+		if (car.isAiredDown()) {
+			gear4x4.add(Text.translatable("golfgti.hud.soft"));
+		}
+		if (car.isWinching()) {
+			gear4x4.add(Text.translatable("golfgti.hud.winch"));
+		}
+		if (car.getBog() > 0.25f) {
+			gear4x4.add(Text.translatable("golfgti.hud.bogged"));
+		}
+		int at = 252;
+		for (int i = gear4x4.size() - 1; i >= 0; i--) {
+			at -= text.getWidth(gear4x4.get(i));
+			context.drawTextWithShadow(text, gear4x4.get(i), at, -11, i == gear4x4.size() - 1 && car.getBog() > 0.25f ? 0xFFFF5040 : 0xFF60DC5A);
+			at -= 8;
+		}
 		boolean mph = config.units == GolfGtiConfig.Units.MPH;
 		context.drawCenteredTextWithShadow(text, Integer.toString(Math.round(mph ? kmh * 0.621371f : kmh)), 198, 84, 0xFFE8E8E0);
 		context.drawCenteredTextWithShadow(text, odometer(car.getOdometer(), mph), 58, 84, 0xFFA8A8B0);

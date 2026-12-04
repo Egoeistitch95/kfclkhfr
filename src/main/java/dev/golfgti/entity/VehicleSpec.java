@@ -149,6 +149,10 @@ public final class VehicleSpec {
 	 * have climbed the first, and the slope stops the vehicle like a wall.
 	 */
 	public final double approach;
+	/** The reduction of the transfer case's low range, or 0 for a vehicle that has none. */
+	public final double lowRange;
+	/** Tyres that may be run soft: the pressure is let down for mud, sand and snow and pumped up again for the road. */
+	public final boolean airdown;
 	/** A winch in the front bumper as standard; other off-roaders get theirs with the workshop's winch bumper. */
 	public final boolean winch;
 	/** Three locking differentials, worked by the equipment key: open, centre, centre and rear, all three. */
@@ -242,6 +246,8 @@ public final class VehicleSpec {
 		this.travel = json.has("travel") ? json.get("travel").getAsFloat() : 0.16f;
 		this.ford = json.has("ford") ? json.get("ford").getAsDouble() : 0.9;
 		this.approach = json.has("approach") ? json.get("approach").getAsDouble() : 0.0;
+		this.lowRange = json.has("low_range") ? json.get("low_range").getAsDouble() : 0.0;
+		this.airdown = json.has("airdown") && json.get("airdown").getAsBoolean();
 		this.winch = json.has("winch") && json.get("winch").getAsBoolean();
 		this.locks = json.has("locks") && json.get("locks").getAsBoolean();
 		this.kit = json.has("kit") ? json.get("kit").getAsString() : this.id;

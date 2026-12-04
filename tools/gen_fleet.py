@@ -6879,6 +6879,7 @@ FLEET = [
          spec=dict(mass=2140, idle=650, redline=5000, curve=[[0, 200], [650, 330], [1200, 405], [2000, 440], [3200, 454], [4000, 436], [4600, 372], [5000, 312], [5250, 150]],
                    ratios=[4.02, 2.32, 1.40, 1.00, 0.73], reverse=3.55, final_drive=3.55, tire=0.387, cd_a=1.45, turn=6.2,
                    drive="all", share=1.0, tank=98, color=0xB21E23, trunk=4, litres=5.9, diesel=False, tough=1.35, offroad=0.6, box=(2.2, 2.25),
+                   extra=dict(low_range=2.72, airdown=True),
                    # Where the shell parts: the bonnet, the cab's back wall (the bed goes), the waist, the lining
                    cuts=[1.22, -0.85, 1.45, 2.12])),
     dict(id="crew_pickup", build=car, rear_doors=True, details=details_defender,
@@ -6896,6 +6897,7 @@ FLEET = [
          spec=dict(mass=2090, idle=750, redline=4300, curve=[[0, 120], [750, 180], [1200, 225], [1800, 255], [2500, 245], [3200, 222], [3900, 196], [4300, 150], [4700, 80]],
                    ratios=[3.692, 2.132, 1.397, 1.000, 0.770], reverse=3.429, final_drive=4.99, tire=0.395, cd_a=1.75, turn=7.55,
                    drive="all", share=1.0, tank=75, color=0x2F4A37, trunk=4, litres=2.5, diesel=True, tough=1.4, offroad=0.7, box=(2.0, 2.35),
+                   extra=dict(low_range=3.32, airdown=True),
                    cuts=[1.26, -1.36, 1.35, 2.2])),
     dict(id="box_truck", build=box_truck,
          name="Mercedes-Benz 814", name_ru="Mercedes-Benz 814",
