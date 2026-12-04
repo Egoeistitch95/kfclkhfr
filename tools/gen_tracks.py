@@ -468,6 +468,8 @@ class Site:
                 "tag %s] remove gg_busy" % marker]
         done = ['tellraw @a {"text":"%s is built: %d blocks of lap. %s","color":"gold"}'
                 % (self.title.title(), round(self.length), getattr(self, "arrival", "You are in the pit lane; the start line times your laps."))]
+        # What a site leaves in the world besides blocks: a stage's markers, set down while its ground is still loaded
+        done += getattr(self, "summons", [])
         for n, (tx, tz) in enumerate(tiles):
             start.append("forceload add %s %s %s %s" % (rel(tx), rel(tz), rel(tx + TILE - 1), rel(tz + TILE - 1)))
             done.append("forceload remove %s %s %s %s" % (rel(tx), rel(tz), rel(tx + TILE - 1), rel(tz + TILE - 1)))

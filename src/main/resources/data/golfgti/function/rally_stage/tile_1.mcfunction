@@ -236,9 +236,9 @@ fill ~-144 ~ ~-82 ~-141 ~ ~-64 minecraft:grass_block
 fill ~-144 ~ ~-26 ~-144 ~ ~-25 minecraft:grass_block
 setblock ~-143 ~ ~-5 minecraft:spruce_log
 fill ~-140 ~ ~-96 ~-139 ~ ~-31 minecraft:coarse_dirt
-fill ~-138 ~ ~-96 ~-132 ~ ~-84 minecraft:gravel
-fill ~-138 ~ ~-83 ~-132 ~ ~-80 golfgti:timing_sector
-fill ~-138 ~ ~-79 ~-132 ~ ~-31 minecraft:gravel
+fill ~-138 ~ ~-96 ~-132 ~ ~-69 minecraft:gravel
+fill ~-138 ~ ~-68 ~-132 ~ ~-65 golfgti:timing_sector
+fill ~-138 ~ ~-64 ~-132 ~ ~-31 minecraft:gravel
 fill ~-138 ~ ~-30 ~-132 ~ ~-1 minecraft:andesite_slab[type=bottom]
 fill ~-131 ~ ~-96 ~-130 ~ ~-31 minecraft:coarse_dirt
 fill ~-129 ~ ~-96 ~-124 ~ ~-85 minecraft:grass_block

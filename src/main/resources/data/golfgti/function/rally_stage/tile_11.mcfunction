@@ -56,9 +56,8 @@ fill ~20 ~-1 ~118 ~27 ~-1 ~118 minecraft:dirt
 fill ~28 ~-1 ~113 ~67 ~-1 ~116 minecraft:grass_block
 fill ~28 ~-1 ~117 ~67 ~-1 ~131 minecraft:light_gray_concrete
 fill ~28 ~-1 ~132 ~93 ~-1 ~132 minecraft:grass_block
-fill ~32 ~-1 ~135 ~35 ~-1 ~141 golfgti:timing_line
-fill ~36 ~-1 ~135 ~95 ~-1 ~140 minecraft:gravel
-fill ~36 ~-1 ~141 ~94 ~-1 ~141 minecraft:gravel
+fill ~32 ~-1 ~135 ~35 ~-1 ~141 golfgti:stage_start
+fill ~36 ~-1 ~135 ~75 ~-1 ~141 minecraft:gravel
 fill ~38 ~-1 ~174 ~70 ~-1 ~177 minecraft:grass_block
 fill ~38 ~-1 ~178 ~38 ~-1 ~191 minecraft:dirt
 fill ~39 ~-1 ~172 ~67 ~-1 ~173 minecraft:grass_block
@@ -112,11 +111,14 @@ fill ~75 ~-1 ~152 ~77 ~-1 ~168 minecraft:dirt
 fill ~75 ~-1 ~177 ~95 ~-1 ~178 minecraft:dirt
 setblock ~75 ~-1 ~179 minecraft:grass_block
 fill ~75 ~-1 ~187 ~95 ~-1 ~187 minecraft:dirt
+fill ~76 ~-1 ~135 ~79 ~-1 ~141 golfgti:stage_finish
 fill ~76 ~-1 ~179 ~95 ~-1 ~179 minecraft:dirt
 fill ~76 ~-1 ~186 ~95 ~-1 ~186 minecraft:dirt
 fill ~77 ~-1 ~180 ~95 ~-1 ~185 minecraft:dirt
 fill ~78 ~-1 ~152 ~95 ~-1 ~152 minecraft:grass_block
 fill ~78 ~-1 ~153 ~80 ~-1 ~168 minecraft:dirt
+fill ~80 ~-1 ~135 ~95 ~-1 ~140 minecraft:gravel
+fill ~80 ~-1 ~141 ~94 ~-1 ~141 minecraft:gravel
 fill ~81 ~-1 ~153 ~95 ~-1 ~153 minecraft:grass_block
 fill ~81 ~-1 ~154 ~83 ~-1 ~168 minecraft:dirt
 fill ~82 ~-1 ~117 ~95 ~-1 ~117 minecraft:dirt
@@ -281,6 +283,8 @@ fill ~76 ~ ~109 ~95 ~ ~109 minecraft:dirt
 fill ~76 ~ ~179 ~91 ~ ~179 minecraft:grass_block
 fill ~76 ~ ~186 ~92 ~ ~186 minecraft:grass_block
 fill ~77 ~ ~180 ~91 ~ ~185 minecraft:grass_block
+setblock ~78 ~ ~133 minecraft:yellow_concrete
+setblock ~78 ~ ~143 minecraft:yellow_concrete
 setblock ~79 ~ ~119 minecraft:spruce_log
 fill ~82 ~ ~110 ~95 ~ ~110 minecraft:dirt
 fill ~82 ~ ~117 ~95 ~ ~117 minecraft:grass_block
@@ -483,6 +487,8 @@ fill ~77 ~1 ~119 ~78 ~1 ~120 minecraft:spruce_leaves[persistent=true]
 setblock ~77 ~1 ~156 minecraft:spruce_log
 fill ~78 ~1 ~117 ~80 ~1 ~117 minecraft:spruce_leaves[persistent=true]
 fill ~78 ~1 ~121 ~80 ~1 ~121 minecraft:spruce_leaves[persistent=true]
+setblock ~78 ~1 ~133 minecraft:black_concrete
+setblock ~78 ~1 ~143 minecraft:black_concrete
 setblock ~79 ~1 ~119 minecraft:spruce_log
 fill ~79 ~1 ~120 ~81 ~1 ~120 minecraft:spruce_leaves[persistent=true]
 setblock ~79 ~1 ~163 minecraft:spruce_log
@@ -855,6 +861,8 @@ setblock ~77 ~2 ~101 minecraft:spruce_log
 setblock ~77 ~2 ~156 minecraft:spruce_log
 fill ~77 ~2 ~157 ~79 ~2 ~157 minecraft:spruce_leaves[persistent=true]
 setblock ~78 ~2 ~119 minecraft:spruce_leaves[persistent=true]
+setblock ~78 ~2 ~133 minecraft:yellow_concrete
+setblock ~78 ~2 ~143 minecraft:yellow_concrete
 fill ~78 ~2 ~156 ~79 ~2 ~156 minecraft:spruce_leaves[persistent=true]
 setblock ~78 ~2 ~163 minecraft:spruce_leaves[persistent=true]
 setblock ~78 ~2 ~177 minecraft:spruce_leaves[persistent=true]
@@ -1342,6 +1350,8 @@ fill ~77 ~3 ~163 ~78 ~3 ~164 minecraft:spruce_leaves[persistent=true]
 fill ~78 ~3 ~101 ~79 ~3 ~101 minecraft:spruce_leaves[persistent=true]
 fill ~78 ~3 ~117 ~80 ~3 ~117 minecraft:spruce_leaves[persistent=true]
 fill ~78 ~3 ~121 ~80 ~3 ~121 minecraft:spruce_leaves[persistent=true]
+setblock ~78 ~3 ~133 minecraft:black_concrete
+setblock ~78 ~3 ~143 minecraft:black_concrete
 setblock ~78 ~3 ~156 minecraft:spruce_leaves[persistent=true]
 fill ~78 ~3 ~161 ~80 ~3 ~161 minecraft:spruce_leaves[persistent=true]
 fill ~78 ~3 ~165 ~80 ~3 ~165 minecraft:spruce_leaves[persistent=true]
@@ -1841,6 +1851,8 @@ setblock ~77 ~4 ~156 minecraft:spruce_log
 fill ~77 ~4 ~157 ~79 ~4 ~157 minecraft:spruce_leaves[persistent=true]
 setblock ~78 ~4 ~101 minecraft:spruce_leaves[persistent=true]
 setblock ~78 ~4 ~119 minecraft:spruce_leaves[persistent=true]
+setblock ~78 ~4 ~133 minecraft:yellow_concrete
+setblock ~78 ~4 ~143 minecraft:yellow_concrete
 fill ~78 ~4 ~156 ~79 ~4 ~156 minecraft:spruce_leaves[persistent=true]
 setblock ~78 ~4 ~163 minecraft:spruce_leaves[persistent=true]
 setblock ~78 ~4 ~177 minecraft:spruce_leaves[persistent=true]
@@ -2359,6 +2371,15 @@ fill ~77 ~5 ~163 ~78 ~5 ~164 minecraft:spruce_leaves[persistent=true]
 fill ~78 ~5 ~101 ~79 ~5 ~101 minecraft:spruce_leaves[persistent=true]
 fill ~78 ~5 ~117 ~80 ~5 ~117 minecraft:spruce_leaves[persistent=true]
 fill ~78 ~5 ~121 ~80 ~5 ~121 minecraft:spruce_leaves[persistent=true]
+setblock ~78 ~5 ~134 minecraft:yellow_concrete
+setblock ~78 ~5 ~135 minecraft:black_concrete
+setblock ~78 ~5 ~136 minecraft:yellow_concrete
+setblock ~78 ~5 ~137 minecraft:black_concrete
+setblock ~78 ~5 ~138 minecraft:yellow_concrete
+setblock ~78 ~5 ~139 minecraft:black_concrete
+setblock ~78 ~5 ~140 minecraft:yellow_concrete
+setblock ~78 ~5 ~141 minecraft:black_concrete
+setblock ~78 ~5 ~142 minecraft:yellow_concrete
 setblock ~78 ~5 ~156 minecraft:spruce_leaves[persistent=true]
 fill ~78 ~5 ~161 ~80 ~5 ~161 minecraft:spruce_leaves[persistent=true]
 fill ~78 ~5 ~165 ~80 ~5 ~165 minecraft:spruce_leaves[persistent=true]
@@ -2818,6 +2839,15 @@ setblock ~77 ~6 ~156 minecraft:spruce_log
 fill ~77 ~6 ~157 ~79 ~6 ~157 minecraft:spruce_leaves[persistent=true]
 setblock ~78 ~6 ~101 minecraft:spruce_leaves[persistent=true]
 setblock ~78 ~6 ~119 minecraft:spruce_leaves[persistent=true]
+setblock ~78 ~6 ~134 minecraft:black_concrete
+setblock ~78 ~6 ~135 minecraft:yellow_concrete
+setblock ~78 ~6 ~136 minecraft:black_concrete
+setblock ~78 ~6 ~137 minecraft:yellow_concrete
+setblock ~78 ~6 ~138 minecraft:black_concrete
+setblock ~78 ~6 ~139 minecraft:yellow_concrete
+setblock ~78 ~6 ~140 minecraft:black_concrete
+setblock ~78 ~6 ~141 minecraft:yellow_concrete
+setblock ~78 ~6 ~142 minecraft:black_concrete
 fill ~78 ~6 ~156 ~79 ~6 ~156 minecraft:spruce_leaves[persistent=true]
 setblock ~78 ~6 ~163 minecraft:spruce_leaves[persistent=true]
 setblock ~78 ~6 ~177 minecraft:spruce_leaves[persistent=true]

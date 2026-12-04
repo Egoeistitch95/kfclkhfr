@@ -2543,8 +2543,7 @@ fill ~33 ~6 ~-89 ~35 ~6 ~-89 minecraft:spruce_leaves[persistent=true]
 fill ~33 ~6 ~-85 ~35 ~6 ~-85 minecraft:spruce_leaves[persistent=true]
 fill ~33 ~6 ~-79 ~43 ~6 ~-79 minecraft:grass_block
 fill ~33 ~6 ~-78 ~38 ~6 ~-77 minecraft:coarse_dirt
-fill ~33 ~6 ~-76 ~35 ~6 ~-74 minecraft:gravel
-fill ~33 ~6 ~-73 ~34 ~6 ~-70 minecraft:gravel
+fill ~33 ~6 ~-76 ~37 ~6 ~-70 minecraft:gravel
 fill ~33 ~6 ~-69 ~36 ~6 ~-68 minecraft:coarse_dirt
 fill ~33 ~6 ~-67 ~36 ~6 ~-66 minecraft:grass_block
 setblock ~34 ~6 ~-87 minecraft:spruce_log
@@ -2553,19 +2552,16 @@ fill ~34 ~6 ~-65 ~41 ~6 ~-65 minecraft:grass_block
 fill ~35 ~6 ~-96 ~39 ~6 ~-96 minecraft:spruce_leaves[persistent=true]
 fill ~35 ~6 ~-95 ~36 ~6 ~-94 minecraft:spruce_leaves[persistent=true]
 fill ~35 ~6 ~-87 ~36 ~6 ~-87 minecraft:spruce_leaves[persistent=true]
-fill ~35 ~6 ~-73 ~38 ~6 ~-72 golfgti:timing_sector
-fill ~35 ~6 ~-71 ~37 ~6 ~-70 golfgti:timing_sector
 fill ~35 ~6 ~-58 ~39 ~6 ~-58 minecraft:spruce_leaves[persistent=true]
 fill ~35 ~6 ~-57 ~36 ~6 ~-56 minecraft:spruce_leaves[persistent=true]
 fill ~36 ~6 ~-93 ~38 ~6 ~-93 minecraft:spruce_leaves[persistent=true]
 setblock ~36 ~6 ~-83 minecraft:spruce_log
-fill ~36 ~6 ~-76 ~37 ~6 ~-74 golfgti:timing_sector
 fill ~36 ~6 ~-59 ~38 ~6 ~-59 minecraft:spruce_leaves[persistent=true]
 fill ~36 ~6 ~-55 ~38 ~6 ~-55 minecraft:spruce_leaves[persistent=true]
 setblock ~37 ~6 ~-95 minecraft:spruce_log
 fill ~37 ~6 ~-94 ~39 ~6 ~-94 minecraft:spruce_leaves[persistent=true]
 fill ~37 ~6 ~-80 ~40 ~6 ~-80 minecraft:grass_block
-setblock ~37 ~6 ~-69 golfgti:timing_sector
+fill ~37 ~6 ~-69 ~43 ~6 ~-69 minecraft:gravel
 fill ~37 ~6 ~-68 ~39 ~6 ~-67 minecraft:coarse_dirt
 fill ~37 ~6 ~-66 ~39 ~6 ~-66 minecraft:grass_block
 setblock ~37 ~6 ~-57 minecraft:spruce_log
@@ -2574,10 +2570,7 @@ fill ~38 ~6 ~-95 ~39 ~6 ~-95 minecraft:spruce_leaves[persistent=true]
 fill ~38 ~6 ~-84 ~46 ~6 ~-84 minecraft:spruce_leaves[persistent=true]
 fill ~38 ~6 ~-83 ~39 ~6 ~-82 minecraft:spruce_leaves[persistent=true]
 fill ~38 ~6 ~-76 ~44 ~6 ~-76 minecraft:coarse_dirt
-fill ~38 ~6 ~-75 ~39 ~6 ~-75 golfgti:timing_sector
-setblock ~38 ~6 ~-74 golfgti:timing_sector
-fill ~38 ~6 ~-71 ~44 ~6 ~-70 minecraft:gravel
-fill ~38 ~6 ~-69 ~43 ~6 ~-69 minecraft:gravel
+fill ~38 ~6 ~-75 ~41 ~6 ~-70 minecraft:gravel
 fill ~38 ~6 ~-64 ~41 ~6 ~-64 minecraft:grass_block
 fill ~38 ~6 ~-57 ~39 ~6 ~-57 minecraft:spruce_leaves[persistent=true]
 setblock ~38 ~6 ~-44 minecraft:spruce_leaves[persistent=true]
@@ -2586,7 +2579,6 @@ fill ~39 ~6 ~-85 ~44 ~6 ~-85 minecraft:spruce_leaves[persistent=true]
 fill ~39 ~6 ~-81 ~44 ~6 ~-81 minecraft:spruce_leaves[persistent=true]
 fill ~39 ~6 ~-78 ~46 ~6 ~-78 minecraft:grass_block
 fill ~39 ~6 ~-77 ~41 ~6 ~-77 minecraft:coarse_dirt
-fill ~39 ~6 ~-74 ~43 ~6 ~-72 minecraft:gravel
 setblock ~39 ~6 ~-45 minecraft:spruce_leaves[persistent=true]
 setblock ~39 ~6 ~-44 minecraft:spruce_log
 setblock ~39 ~6 ~-43 minecraft:spruce_leaves[persistent=true]
@@ -2595,7 +2587,6 @@ setblock ~40 ~6 ~-92 minecraft:spruce_log
 setblock ~40 ~6 ~-91 minecraft:spruce_leaves[persistent=true]
 setblock ~40 ~6 ~-83 minecraft:spruce_log
 fill ~40 ~6 ~-82 ~45 ~6 ~-82 minecraft:spruce_leaves[persistent=true]
-fill ~40 ~6 ~-75 ~41 ~6 ~-75 minecraft:gravel
 fill ~40 ~6 ~-68 ~43 ~6 ~-68 minecraft:gravel
 fill ~40 ~6 ~-67 ~42 ~6 ~-66 minecraft:coarse_dirt
 setblock ~40 ~6 ~-63 minecraft:grass_block
@@ -2606,6 +2597,7 @@ fill ~42 ~6 ~-90 ~46 ~6 ~-90 minecraft:spruce_leaves[persistent=true]
 fill ~42 ~6 ~-89 ~43 ~6 ~-88 minecraft:spruce_leaves[persistent=true]
 fill ~42 ~6 ~-77 ~47 ~6 ~-77 minecraft:grass_block
 fill ~42 ~6 ~-75 ~46 ~6 ~-75 minecraft:coarse_dirt
+fill ~42 ~6 ~-74 ~43 ~6 ~-70 minecraft:gravel
 setblock ~42 ~6 ~-1 minecraft:spruce_leaves[persistent=true]
 fill ~43 ~6 ~-91 ~45 ~6 ~-91 minecraft:spruce_leaves[persistent=true]
 fill ~43 ~6 ~-87 ~45 ~6 ~-87 minecraft:spruce_leaves[persistent=true]
@@ -2620,6 +2612,7 @@ fill ~44 ~6 ~-88 ~46 ~6 ~-88 minecraft:spruce_leaves[persistent=true]
 fill ~44 ~6 ~-83 ~45 ~6 ~-83 minecraft:spruce_leaves[persistent=true]
 fill ~44 ~6 ~-74 ~46 ~6 ~-74 minecraft:coarse_dirt
 fill ~44 ~6 ~-73 ~45 ~6 ~-72 minecraft:gravel
+fill ~44 ~6 ~-71 ~44 ~6 ~-70 minecraft:gravel
 fill ~44 ~6 ~-69 ~52 ~6 ~-68 minecraft:andesite_slab[type=bottom]
 setblock ~44 ~6 ~-35 minecraft:spruce_leaves[persistent=true]
 fill ~44 ~6 ~-29 ~46 ~6 ~-29 minecraft:spruce_leaves[persistent=true]

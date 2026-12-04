@@ -24,11 +24,11 @@ SLOTS = OrderedDict([
     ("rear_bumper", ("Rear Bumper", "Задний бампер", [
         ("Standard", "Стандартный"), ("Sport Valance", "Спортивная юбка"), ("Carbon Diffuser", "Карбоновый диффузор")])),
     ("skirts", ("Side Skirts", "Пороги", [
-        ("None", "Нет"), ("Sport Skirts", "Спортивные пороги"), ("Wide Arch Kit", "Расширители арок")])),
+        ("None", "Нет"), ("Sport Skirts", "Спортивные пороги"), ("Wide Arch Kit", "Расширители арок"), ("Rally Mud Flaps", "Раллийные брызговики")])),
     ("spoiler", ("Spoiler", "Спойлер", [
         ("None", "Нет"), ("Roof Spoiler", "Спойлер на крыше"), ("Ducktail", "«Утиный хвост»"), ("Carbon GT Wing", "Карбоновое антикрыло")])),
     ("bonnet", ("Bonnet", "Капот", [
-        ("Standard", "Стандартный"), ("Louvred Vents", "Жабры"), ("Ram-Air Scoop", "Воздухозаборник")])),
+        ("Standard", "Стандартный"), ("Louvred Vents", "Жабры"), ("Ram-Air Scoop", "Воздухозаборник"), ("Rally Lamp Pod", "Раллийная люстра на капоте")])),
     ("wheels", ("Wheels", "Диски", [
         ("Standard Alloys", "Стандартные"), ("Monza 5-Spoke", "Monza, 5 спиц"), ("Cross-Spoke Mesh", "Сетчатые"),
         ("Deep Dish", "С глубокой полкой"), ("Turbine", "Турбина"), ("Rally 8-Spoke", "Раллийные, 8 спиц")])),

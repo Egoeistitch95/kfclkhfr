@@ -38,6 +38,17 @@ class TuningTest {
 	}
 
 	@Test
+	void theRoadCarsTakeRallyFittingsAsAFourthOption() {
+		for (String id : new String[] {"saloon", "estate", "coupe", "police_car"}) {
+			VehicleSpec spec = VehicleSpec.byId(id);
+			assertEquals(4, Tuning.options(spec, Tuning.Slot.SKIRTS), id);
+			assertEquals(4, Tuning.options(spec, Tuning.Slot.BONNET), id);
+		}
+		assertEquals(4, Tuning.options(VehicleSpec.GOLF, Tuning.Slot.SKIRTS));
+		assertEquals(3, Tuning.options(VehicleSpec.byId("pickup"), Tuning.Slot.SKIRTS), "the off-roaders keep their own set");
+	}
+
+	@Test
 	void theTrailerIsNotAFleetVehicle() {
 		assertFalse(VehicleSpec.all().contains(TRAILER));
 		assertEquals(VehicleSpec.GOLF, VehicleSpec.byId("car_trailer"));

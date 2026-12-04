@@ -1636,6 +1636,7 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 	final BlockSmash smash = new BlockSmash(this);
 	final CarCollision collision = new CarCollision(this);
 	final Winch winch = new Winch(this);
+	final Rally rally = new Rally(this);
 	final CrashDamage crash = new CrashDamage(this);
 	final BodyWork bodywork = new BodyWork(this);
 	final CarOwnership ownership = new CarOwnership(this);
